@@ -5,10 +5,11 @@ D=json.load(open('build/pedals_def.json',encoding='utf-8'))
 src=open('build/src_pedals.js',encoding='utf-8').read().replace('/*PEDALS_DEF*/null',json.dumps(D,ensure_ascii=False,separators=(',',':'))).rstrip()+'\n'
 a=h.index('/*<ae-pedals>*/\n')+len('/*<ae-pedals>*/\n');b=h.index('/*</ae-pedals>*/');h=h[:a]+src+h[b:]
 U=D['ui'];J=lambda x:x[0]
-sec=('<details id="pedalSection" data-tier="pro"><summary><span>ペダル / PEDALS</span><span class="micro">30種類から、使うものだけ</span></summary>'
+sec=('<details id="pedalSection" data-tier="pro"><summary><span>ペダル / PEDALS</span><span class="micro">100種類から、使うものだけ</span></summary>'
  '<div class="pdTop"><label class="micro" for="pdTarget">'+J(U['target'])+'</label><select id="pdTarget"></select>'
  '<button type="button" id="pdAdd" aria-expanded="false" aria-controls="pdCatalog">'+J(U['add'])+'</button><button type="button" id="pdAllOff">'+J(U['alloff'])+'</button><span class="micro pdCount" id="pdCount" data-i18n-skip></span></div>'
  '<div id="pdCatalog" class="pdCatalog" hidden></div>'
+ '<p class="micro pdLoudNote"><span aria-hidden="true">⚠ </span><span>'+J(U['loudNote'])+'</span></p><p id="pdLoud" class="pdLoud" role="status" hidden></p>'
  '<p class="micro pdStatus" id="pdStatus" role="status"></p><div id="pdBoard" class="pdBoard"></div>'
  '<details class="help"><summary>ⓘ 詳しく</summary><p class="micro">'+J(U['intro'])+'</p><p class="micro">'+J(U['help1'])+'</p><p class="micro">'+J(U['help2'])+'</p><p class="micro">'+J(U['help3'])+'</p></details></details>')
 i=h.index('<details id="pedalSection"');j=h.index('<details id="tracksSection"');h=h[:i]+sec+h[j:]
@@ -30,6 +31,7 @@ css=('.pdTop{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0
  '.pdEmpty{grid-column:1/-1;border:1px dashed currentColor;border-radius:14px;padding:12px;opacity:.9}.pdSuggest{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pdChip{min-height:40px;border-radius:999px;border:1px solid var(--pd);background:color-mix(in srgb,var(--pd) 14%,#0000)}'
  '.pdSearch{width:100%;font-size:16px;min-height:44px;margin:0 0 6px}.pdCatalog{border:1px solid currentColor;border-radius:14px;padding:10px 12px;margin:6px 0 12px;max-height:min(70vh,640px);overflow:auto}.pdCatH{margin:10px 0 6px;font-size:12px;letter-spacing:.08em;opacity:.8}'
  '.pdCatList{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}.pdCatItem{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:56px;padding:8px 10px;border-radius:10px;border:1px solid #ffffff1f;border-left:4px solid var(--pd)}.pdCatItem:disabled{opacity:.45}.pdCatItem strong{font-size:13px}.pdFull{color:#e6a86a}')
+css+='.pdLoudNote{margin:6px 0;padding:8px 10px;border-left:3px solid #e8b860;border-radius:8px;background:#e8b86012;line-height:1.6}.pdLoud{margin:6px 0;padding:10px 12px;border:1px solid #f08a70;border-radius:10px;background:#f08a7018;color:var(--ink);font-size:14px;font-weight:600}.pdLoud[hidden]{display:none}'
 k=h.index('.pdTop{');l=h.index('.shareOut{');h=h[:k]+css+h[l:]
 # 試聴をペダルに通す
 a2="  previewMessage('読み込み中：'+r.jp+' · '+label);\n  return playPart();"
@@ -47,7 +49,7 @@ for p in D['pedals'].values():
         for lb in p['steps'].get('labels',[]):E[lb[0]]=lb[1]
     for a_ in p.get('actions',[]):E[a_['l'][0]]=a_['l'][1]
 for v in U.values():E[v[0]]=v[1]
-E['30種類から、使うものだけ']='30 effects — show only the ones you use';E['70種類から、使うものだけ']='70 effects — show only the ones you use'
+E['30種類から、使うものだけ']='30 effects — show only the ones you use';E['100種類から、使うものだけ']='100 effects — show only the ones you use';E['70種類から、使うものだけ']='70 effects — show only the ones you use'
 E['歪み']='Drive';E['明るさ']='Brightness';E['元の音']='Dry';E['音量']='Volume';E['ビット数']='Bit depth'
 def q(s):return s.replace('\\','\\\\').replace("'","\\'")
 tag='<script id="ae-i18n">';A=h.index(tag);seg=h[A:]
@@ -77,7 +79,7 @@ if '/*<ae-looper>*/' in h:
 else:
     h=h.replace("/*</ae-share>*/\n","/*</ae-share>*/\n/*<ae-looper>*/\n"+LP+"/*</ae-looper>*/\n",1)
 h=h.replace('<span>サンプラー / SAMPLER</span><span class="micro">8パッド · 切り取り · ループ</span>','<span>サンプラー / ルーパー</span><span class="micro">8パッド · 6chルーパー · 保存</span>')
-h=h.replace('<span class="micro">30種類から、使うものだけ</span>','<span class="micro">70種類から、使うものだけ</span>')
+h=h.replace('<span class="micro">70種類から、使うものだけ</span>','<span class="micro">100種類から、使うものだけ</span>')
 LUI=('<div id="looperBlock" class="looperBlock"><h3 class="lpTitle">ルーパー（6ch）</h3>'
  '<p class="micro">いま聞こえている音（ペダルを通った音）を録って、6つのチャンネルでループさせます。●で録り始め、もう一度●でループになります。再生中に●を押すと重ねて録ります。</p>'
  '<div id="lpChannels" class="lpChannels"></div><p class="micro" id="lpMsg" role="status"></p>'

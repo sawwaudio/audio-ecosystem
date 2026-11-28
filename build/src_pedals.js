@@ -418,6 +418,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 function preset(){return {v:2,target:st.target,chain:st.chain.map(e=>({id:e.id,on:P_[e.id].mode==='freeze'?false:e.on,v:{...e.v}}))}}
 function applyPreset(o){if(!o||typeof o!=='object')return false;const chain=Array.isArray(o.chain)?o.chain:(o.p&&typeof o.p==='object'?fromV1(o):null);if(!chain)return false;
  if(TARGETS.includes(o.target)&&o.target!==st.target){st.target=o.target;teardown()}st.chain=cleanChain(chain,true);save();attach();renderAll();return true}
-window.__pedals={ready:c=>ensureWorklet(c),preset,applyPreset,attach,add,remove,move,setOn,setVal,action,setTarget,allOff,routePreview,probe,ids:ALL.slice(),def:P_,cats:DEF.cats,makePedal,shifter,
+// v0.94 急に大きくなった時の知らせ：音は変えずに、知らせるだけ（表現の幅を狭めない）。
+// ペダルがオンで鳴っている間、出口の音量（RMS）を 0.4 秒ごとに見て、直前の落ち着いた音量の約3倍（+9dB）かつ聞こえる大きさ（0.012）を超えたか、とても大きい（0.35）時が1.2秒続いた時（鳥の一声のような短い音では出さない）に、10秒だけ知らせる。続けて出さない（45秒あける）。
+let _lvBase=0,_lvShown=-1e9,_lvHi=0;
+function loudWatch(){const box=$('pdLoud');const c=ctxNow();if(!box||!c||c.state!=='running'||!st.chain.some(e=>e.on)){_lvBase=0;return {idle:true,box:!!box,c:!!c,state:c&&c.state}}
+ const v=probe();if(v==null)return;const now=performance.now();
+ const hi=_lvBase>0.0002&&(v>Math.max(_lvBase*2.8,0.012)||v>0.35);_lvHi=hi?_lvHi+1:0;if(_lvHi>=3&&now-_lvShown>45000){_lvShown=now;box.textContent='';box.append(document.createTextNode(J(UI.loudNow)));box.hidden=false;setTimeout(()=>{if(performance.now()-_lvShown>=9900)box.hidden=true},10000)}
+ if(!hi)_lvBase=_lvBase?_lvBase+(v-_lvBase)*.08:v;else if(_lvHi>6)_lvBase=v;return {v,base:_lvBase}}
+setInterval(loudWatch,400);
+window.__pedals={ready:c=>ensureWorklet(c),loudWatch,preset,applyPreset,attach,add,remove,move,setOn,setVal,action,setTarget,allOff,routePreview,probe,ids:ALL.slice(),def:P_,cats:DEF.cats,makePedal,shifter,
  state:()=>JSON.parse(JSON.stringify(st)),built:()=>built?{target:st.target,pedals:st.chain.filter(e=>built.pedals.has(e.id)).map(e=>e.id)}:null,instance:id=>built&&built.pedals.get(id)};
 })();

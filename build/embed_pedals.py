@@ -144,3 +144,55 @@ i=h.index('const EXACT={',A)+len('const EXACT={')
 if add3:h=h[:i]+'\n// v0.89 アカウントのライブラリ\n'+','.join("'"+q(k)+"':'"+q(E3[k])+"'" for k in add3)+',\n'+h[i:]
 A=h.index(tag)+len(tag);B=h.index('</script>',A);open('build/src_i18n.js','w',encoding='utf-8').write(h[A:B])
 open(P,'w',encoding='utf-8').write(h);print('cloud i18n added',len(add3))
+
+# ── v0.93：みんなの声。BILL と同じ場所（☁ の直後）に入れ、欄は「06 公式サイト」の下に置く ──
+h=open(P,encoding='utf-8').read()
+VS=open('build/src_voices.js',encoding='utf-8').read().rstrip()+'\n'
+if '/*<ae-voices>*/' in h:
+    a=h.index('/*<ae-voices>*/\n')+len('/*<ae-voices>*/\n');b=h.index('/*</ae-voices>*/');h=h[:a]+VS+h[b:]
+else:
+    mk='/*</ae-cloud>*/\n';assert h.count(mk)==1
+    h=h.replace(mk,mk+'/*<ae-voices>*/\n'+VS+'/*</ae-voices>*/\n')
+VH=('<section id="voicesSection" class="voices" hidden aria-labelledby="voicesH"><h2 id="voicesH">みんなの声</h2>'
+ '<p class="micro">使ってみた感想を、名前と文章だけで送れます。</p>'
+ '<div id="voicesTrack" class="voicesTrack" role="list" aria-label="みんなの声" tabindex="0"></div>'
+ '<p id="voicesEmpty" class="micro" hidden>まだ声はありません。最初のひとことをどうぞ。</p>'
+ '<div id="voicesDone" class="voicesDone" hidden><h3>声から直したこと</h3><ul id="voicesDoneList"></ul></div>'
+ '<details id="voicesForm" class="voicesForm"><summary>✎ 声を送る</summary>'
+ '<div class="voiceKinds" role="group" aria-label="送る内容"><button type="button" class="voiceKind" data-kind="voice" aria-pressed="true">使用感（みんなに見える）</button><button type="button" class="voiceKind" data-kind="idea" aria-pressed="false">改善してほしいこと（公開されない）</button></div>'
+ '<p id="voiceHintVoice" class="micro">名前と文章が「みんなの声」に表示されます。</p>'
+ '<p id="voiceHintIdea" class="micro" hidden>公開されず、開発に届きます。直したら「声から直したこと」に載せます。</p>'
+ '<label class="voiceLabel">名前（公開されます。ニックネームで構いません）<input id="voiceName" type="text" maxlength="24" autocomplete="nickname"></label>'
+ '<label class="voiceLabel">本文<textarea id="voiceText" maxlength="400" rows="4" placeholder="感じたこと・うれしかったこと・困ったこと"></textarea></label>'
+ '<span id="voiceCount" class="micro voiceCount" data-i18n-skip>0 / 400</span>'
+ '<div class="voiceHp" aria-hidden="true"><label>website<input id="voiceHp" type="text" tabindex="-1" autocomplete="off"></label></div>'
+ '<p class="micro">リンク・URL・メールアドレス・電話番号は書けません。不適切な声は表示を取り下げます。</p>'
+ '<button type="button" id="voiceSend">声を送る</button><p class="micro" id="voiceMsg" role="status"></p></details></section><div id="voicesSentinel" aria-hidden="true"></div>')
+if 'id="voicesSection"' not in h:
+    a=h.index('id="siteSection"');k=h.index('</section>',a)+len('</section>');h=h[:k]+VH+h[k:]
+CSS4=('.voices{margin:28px 0 12px;padding:14px 14px 8px}.voices h2{margin:0 0 4px}.voicesTrack{display:flex;gap:12px;overflow-x:auto;padding:10px 2px 14px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}'
+ '.voiceCard{flex:0 0 min(270px,78vw);margin:0;padding:12px 14px;border:1px solid var(--edge);border-radius:12px;background:var(--panel);display:flex;flex-direction:column;justify-content:space-between;gap:8px}'
+ '.voiceText{margin:0;font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;max-height:12.5em;overflow:auto}.voiceWho{display:flex;justify-content:space-between;gap:8px;font-size:12px;opacity:.8}.voiceName{font-weight:600;overflow-wrap:anywhere}'
+ '.voicesDone{margin:6px 0 10px}.voicesDone h3{font-size:14px;margin:0 0 4px}.voicesDone ul{margin:0;padding-left:1.2em;font-size:13px;line-height:1.7}'
+ '.voicesForm summary{min-height:44px}.voiceKinds{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.voiceKind{min-height:44px}.voiceKind[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}'
+ '.voiceLabel{display:flex;flex-direction:column;gap:4px;margin:8px 0;font-size:13px}.voiceLabel input,.voiceLabel textarea{font-size:16px;width:100%;box-sizing:border-box}.voiceCount{display:block;text-align:right}.voiceHp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}#voiceSend{min-height:44px;padding:8px 20px}')
+if '.voicesTrack{' not in h:h=h.replace('.shareOut{',CSS4+'.shareOut{',1)
+E4={'みんなの声':'Voices from players','使ってみた感想を、名前と文章だけで送れます。':'Share how it feels to play — just a name and a few words.','まだ声はありません。最初のひとことをどうぞ。':'No voices yet. Be the first to say something.',
+ '声から直したこと':'Changed thanks to your voices','✎ 声を送る':'✎ Send your voice','送る内容':'What you are sending','使用感（みんなに見える）':'How it feels (shown to everyone)','改善してほしいこと（公開されない）':'Something to improve (not shown)',
+ '名前と文章が「みんなの声」に表示されます。':'Your name and words will appear in “Voices from players”.','公開されず、開発に届きます。直したら「声から直したこと」に載せます。':'Not shown publicly — it goes straight to development. Once fixed, it will be listed under “Changed thanks to your voices”.',
+ '名前（公開されます。ニックネームで構いません）':'Name (shown publicly; a nickname is fine)','本文':'Message','感じたこと・うれしかったこと・困ったこと':'What you felt, liked or struggled with',
+ 'リンク・URL・メールアドレス・電話番号は書けません。不適切な声は表示を取り下げます。':'Links, URLs, email addresses and phone numbers can’t be posted. Inappropriate posts will be taken down.',
+ '声を送る':'Send','改善案を送る':'Send idea','送っています…':'Sending…','ありがとうございます。みんなの声に載りました。':'Thank you! Your voice is now shown.','ありがとうございます。開発に届きました。直したら「声から直したこと」に載せます。':'Thank you! It has reached development. Once fixed, it will be listed under “Changed thanks to your voices”.',
+ '送れませんでした。':'Could not send.','送れませんでした。電波を確かめてください。':'Could not send. Check your connection.','リンク・URL・メールアドレス・@名前は書けません。':'Links, URLs, email addresses and @handles can’t be posted.','電話番号などの長い数字は書けません。':'Long numbers such as phone numbers can’t be posted.',
+ '人を傷つける言葉は送れません。':'Hurtful words can’t be posted.','もう少し書いてください（4文字以上）。':'Please write a little more (at least 4 characters).','名前を入れてください（ニックネームで構いません）。':'Please enter a name (a nickname is fine).','送れる回数の上限です。少し時間をおいてください。':'You have reached the posting limit. Please try again later.','長すぎます。':'Too long.'}
+tag='<script id="ae-i18n">';A=h.index(tag);seg=h[A:];add4=[]
+for k in E4:
+    key="'"+q(k)+"':"
+    if key in seg:
+        j=seg.index(key)+len(key);old=seg[j:seg.index("'",j+1)+1]
+        if old!="'"+q(E4[k])+"'":print('override',k,old,'->',E4[k])
+    else:add4.append(k)
+i=h.index('const EXACT={',A)+len('const EXACT={')
+if add4:h=h[:i]+'\n// v0.93 みんなの声\n'+','.join("'"+q(k)+"':'"+q(E4[k])+"'" for k in add4)+',\n'+h[i:]
+A=h.index(tag)+len(tag);B=h.index('</script>',A);open('build/src_i18n.js','w',encoding='utf-8').write(h[A:B])
+open(P,'w',encoding='utf-8').write(h);print('voices i18n added',len(add4))

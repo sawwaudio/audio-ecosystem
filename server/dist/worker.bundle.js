@@ -1181,27 +1181,197 @@ async function recordingsRoute(req, env, deps) {
   return out({ ok: false, error: "not found" }, 404, h);
 }
 
+// server/voices.mjs
+var VOICE_LIMITS = { name: 24, text: 400, minText: 4, perHour: 3, perDay: 8, globalPerDay: 300, pub: 200, done: 30 };
+var enc2 = new TextEncoder();
+var out2 = (obj, status, h) => new Response(JSON.stringify(obj), { status: status || 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...h || {} } });
+function corsFor2(env, req) {
+  const origin = req.headers.get("Origin") || "";
+  const allow = String(env.ALLOWED_ORIGINS || (env.APP_URL ? new URL(env.APP_URL).origin : "")).split(",").map((s) => s.trim()).filter(Boolean);
+  if (env.TEST_ORIGIN) allow.push(env.TEST_ORIGIN);
+  return allow.includes(origin) ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, X-Saww-Admin", "Access-Control-Max-Age": "600", Vary: "Origin" } : {};
+}
+var tidy = (v, n) => String(v == null ? "" : v).normalize("NFKC").replace(/[\u0000-\u0009\u000b-\u001f\u007f​-‏‪-‮⁠-⁯﻿]/g, "").replace(/[ \t　]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, n);
+var TLD = "com|net|org|jp|io|co|me|ly|gg|app|dev|xyz|info|biz|tv|link|site|online|shop|store|page|fm|to|cc|us|uk|de|fr|cn|kr|ru|in|ai|be|gl|sh|tk|top|club|live|work|world|blog|art|news|ink|asia|tokyo";
+var LINKY = new RegExp("(https?|ftp|ttps?)\\s*:|:\\s*/\\s*/|www\\s*\\.|[a-z0-9-](\\.|\u3002|\uFF0E)(" + TLD + ")\\b|[a-z0-9-]\\s*(\\(dot\\)|\\[dot\\]| dot |\u30C9\u30C3\u30C8|\u3069\u3063\u3068)\\s*(" + TLD + ")\\b|\\[\\s*url|<\\s*a\\s|@\\s*[a-z0-9_.]{2,}|[a-z0-9._%+-]+\\s*@\\s*[a-z0-9.-]+|\\b(line|discord|telegram|whatsapp|wechat)\\s*(id\\b|:)|bit\\s*\\.\\s*ly", "i");
+var hasLink = (s) => LINKY.test(String(s).normalize("NFKC"));
+var hasLongDigits = (s) => /(\d[\s-]?){10,}/.test(String(s).normalize("NFKC"));
+var BAD = ["\u6B7B\u306D", "\u3057\u306D", "\u6BBA\u3059", "\u3053\u308D\u3059", "kill yourself", "kys"];
+var hasBad = (s) => {
+  const t = String(s).normalize("NFKC").toLowerCase();
+  return BAD.some((w) => t.includes(w));
+};
+async function hashIp(req, env) {
+  const ip = req.headers.get("CF-Connecting-IP") || req.headers.get("X-Forwarded-For") || "none";
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", enc2.encode((env.MAGIC_SECRET || "saww") + "|voices|" + ip)));
+  return Array.from(d.slice(0, 10), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+var dayJST = (t = Date.now()) => new Date(t + 9 * 36e5).toISOString().slice(0, 10);
+var hourJST = (t = Date.now()) => new Date(t + 9 * 36e5).toISOString().slice(0, 13);
+async function getJSON(env, k, d) {
+  const v = await env.SAWW_KV.get(k);
+  if (!v) return d;
+  try {
+    return JSON.parse(v);
+  } catch (e) {
+    return d;
+  }
+}
+async function bump(env, k, ttl) {
+  const n = Number(await env.SAWW_KV.get(k)) || 0;
+  await env.SAWW_KV.put(k, String(n + 1), { expirationTtl: ttl });
+  return n + 1;
+}
+async function listAll2(env, prefix) {
+  const keys = [];
+  let cursor;
+  do {
+    const r = await env.SAWW_KV.list({ prefix, cursor });
+    keys.push(...r.keys);
+    cursor = r.list_complete ? null : r.cursor;
+  } while (cursor);
+  return keys;
+}
+async function voicesRoute(req, env) {
+  const url = new URL(req.url), path = url.pathname;
+  if (!(path === "/voices" || path.startsWith("/admin/voices") || path.startsWith("/admin/ideas"))) return null;
+  const h = corsFor2(env, req);
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
+  if (path === "/voices" && req.method === "GET") {
+    const items = (await getJSON(env, "voices:pub", [])).slice(0, 60);
+    const done = (await getJSON(env, "ideas:done", [])).slice(0, 12);
+    const stat = await getJSON(env, "ideas:stat", { received: 0, done: 0 });
+    return out2({ ok: true, items, done, ideas: stat }, 200, { ...h, "Cache-Control": "public, max-age=30" });
+  }
+  if (path === "/voices" && req.method === "POST") {
+    let b = {};
+    try {
+      b = await req.json();
+    } catch (e) {
+      return out2({ ok: false, error: "body" }, 400, h);
+    }
+    const kind = b.kind === "idea" ? "idea" : b.kind === "voice" ? "voice" : "";
+    const name = tidy(b.name, VOICE_LIMITS.name).replace(/\n/g, " "), text = tidy(b.text, VOICE_LIMITS.text);
+    if (!kind) return out2({ ok: false, error: "kind" }, 400, h);
+    if (b.hp) return out2({ ok: true, kind }, 200, h);
+    if (!name) return out2({ ok: false, error: "name" }, 400, h);
+    if ([...text].length < VOICE_LIMITS.minText) return out2({ ok: false, error: "short" }, 400, h);
+    if (String(b.name || "").length > VOICE_LIMITS.name * 2 || String(b.text || "").length > VOICE_LIMITS.text * 2) return out2({ ok: false, error: "long" }, 400, h);
+    if (hasLink(name) || hasLink(text)) return out2({ ok: false, error: "link" }, 400, h);
+    if (hasLongDigits(name) || hasLongDigits(text)) return out2({ ok: false, error: "digits" }, 400, h);
+    if (hasBad(name) || hasBad(text)) return out2({ ok: false, error: "words" }, 400, h);
+    const who = await hashIp(req, env), now2 = Date.now();
+    const hk = "vrl:" + who + ":" + hourJST(now2), dk = "vrd:" + who + ":" + dayJST(now2), gk = "vday:" + dayJST(now2);
+    const [nh, nd, ng] = [Number(await env.SAWW_KV.get(hk)) || 0, Number(await env.SAWW_KV.get(dk)) || 0, Number(await env.SAWW_KV.get(gk)) || 0];
+    if (nh >= VOICE_LIMITS.perHour || nd >= VOICE_LIMITS.perDay || ng >= VOICE_LIMITS.globalPerDay) return out2({ ok: false, error: "limit" }, 429, h);
+    await bump(env, hk, 3700);
+    await bump(env, dk, 9e4);
+    await bump(env, gk, 9e4);
+    const id = now2.toString(36) + Math.random().toString(36).slice(2, 8), at = Math.floor(now2 / 1e3), lang = tidy(b.lang, 8);
+    if (kind === "voice") {
+      const pub = await getJSON(env, "voices:pub", []);
+      if (pub.some((x) => x.text === text && x.name === name)) return out2({ ok: true, kind, id: pub.find((x) => x.text === text).id, dup: true }, 200, h);
+      const rec = { id, name, text, at };
+      await env.SAWW_KV.put("voice:" + id, JSON.stringify({ ...rec, lang, who }));
+      pub.unshift(rec);
+      await env.SAWW_KV.put("voices:pub", JSON.stringify(pub.slice(0, VOICE_LIMITS.pub)));
+      return out2({ ok: true, kind, id, item: rec }, 200, h);
+    }
+    await env.SAWW_KV.put("idea:" + String(at).padStart(12, "0") + ":" + id, JSON.stringify({ id, name, text, at, lang, status: "new", note: "" }), { metadata: { status: "new" } });
+    const stat = await getJSON(env, "ideas:stat", { received: 0, done: 0 });
+    stat.received = (stat.received || 0) + 1;
+    await env.SAWW_KV.put("ideas:stat", JSON.stringify(stat));
+    return out2({ ok: true, kind, id }, 200, h);
+  }
+  if (path.startsWith("/admin/")) {
+    if (!await verifyAdmin(req, env)) return out2({ ok: false, error: "admin" }, 401, h);
+    if (path === "/admin/voices" && req.method === "GET") {
+      const vk = await listAll2(env, "voice:"), ik = await listAll2(env, "idea:");
+      const voices = [], ideas = [];
+      for (const k of vk.slice(-300)) {
+        const v = await getJSON(env, k.name, null);
+        if (v) voices.push(v);
+      }
+      for (const k of ik.slice(-300)) {
+        const v = await getJSON(env, k.name, null);
+        if (v) ideas.push({ key: k.name, ...v });
+      }
+      voices.sort((a, b) => b.at - a.at);
+      ideas.sort((a, b) => b.at - a.at);
+      return out2({ ok: true, voices, ideas }, 200, h);
+    }
+    const m = path.match(/^\/admin\/voices\/([a-z0-9]{6,20})\/hide$/);
+    if (m && req.method === "POST") {
+      let b = {};
+      try {
+        b = await req.json();
+      } catch (e) {
+      }
+      const hide = b.hidden !== false, v = await getJSON(env, "voice:" + m[1], null);
+      if (!v) return out2({ ok: false, error: "not found" }, 404, h);
+      v.hidden = hide;
+      await env.SAWW_KV.put("voice:" + m[1], JSON.stringify(v));
+      let pub = await getJSON(env, "voices:pub", []);
+      pub = pub.filter((x) => x.id !== v.id);
+      if (!hide) {
+        pub.push({ id: v.id, name: v.name, text: v.text, at: v.at });
+        pub.sort((a, b2) => b2.at - a.at);
+      }
+      await env.SAWW_KV.put("voices:pub", JSON.stringify(pub.slice(0, VOICE_LIMITS.pub)));
+      return out2({ ok: true, id: v.id, hidden: hide }, 200, h);
+    }
+    const mi = path.match(/^\/admin\/ideas\/([a-z0-9]{6,20})$/);
+    if (mi && req.method === "POST") {
+      let b = {};
+      try {
+        b = await req.json();
+      } catch (e) {
+      }
+      const k = (await listAll2(env, "idea:")).find((x) => x.name.endsWith(":" + mi[1]));
+      if (!k) return out2({ ok: false, error: "not found" }, 404, h);
+      const v = await getJSON(env, k.name, null), st = ["new", "seen", "done", "skip"].includes(b.status) ? b.status : v.status;
+      const was = v.status;
+      v.status = st;
+      if (b.note != null) v.note = tidy(b.note, 200);
+      await env.SAWW_KV.put(k.name, JSON.stringify(v), { metadata: { status: st } });
+      if (st === "done" && was !== "done") {
+        const stat = await getJSON(env, "ideas:stat", { received: 0, done: 0 });
+        stat.done = (stat.done || 0) + 1;
+        await env.SAWW_KV.put("ideas:stat", JSON.stringify(stat));
+        if (v.note) {
+          const done = await getJSON(env, "ideas:done", []);
+          done.unshift({ note: v.note, at: Math.floor(Date.now() / 1e3), ver: tidy(b.ver, 12) });
+          await env.SAWW_KV.put("ideas:done", JSON.stringify(done.slice(0, VOICE_LIMITS.done)));
+        }
+      }
+      return out2({ ok: true, idea: v }, 200, h);
+    }
+    return null;
+  }
+  return null;
+}
+
 // server/library.mjs
 var LIB_LIMITS = { presets: 100, presetBytes: 200 * 1024, loops: 20, loopBytes: 12 * 1024 * 1024, totalLoopBytes: 80 * 1024 * 1024 };
 var ID = /^[A-Za-z0-9_-]{1,40}$/;
-var enc2 = new TextEncoder();
+var enc3 = new TextEncoder();
 var dec2 = new TextDecoder();
 var unb64u2 = (s) => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/") + "===".slice((String(s).length + 3) % 4)), (c) => c.charCodeAt(0));
 var b64uText = (s) => {
-  const b = enc2.encode(s);
+  const b = enc3.encode(s);
   let t = "";
   for (const x of b) t += String.fromCharCode(x);
   return btoa(t).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
 var clip2 = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
-function corsFor2(env, req) {
+function corsFor3(env, req) {
   const origin = req.headers.get("Origin") || "";
   const allow = String(env.ALLOWED_ORIGINS || (env.APP_URL ? new URL(env.APP_URL).origin : "")).split(",").map((s) => s.trim()).filter(Boolean);
   if (env.TEST_ORIGIN) allow.push(env.TEST_ORIGIN);
   return allow.includes(origin) ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "GET, PUT, DELETE, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Saww-Meta", "Access-Control-Expose-Headers": "X-Saww-Meta", "Access-Control-Max-Age": "600", Vary: "Origin" } : {};
 }
-var out2 = (obj, status, h) => new Response(JSON.stringify(obj), { status: status || 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...h || {} } });
-async function listAll2(env, prefix) {
+var out3 = (obj, status, h) => new Response(JSON.stringify(obj), { status: status || 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...h || {} } });
+async function listAll3(env, prefix) {
   const keys = [];
   let cursor;
   do {
@@ -1214,14 +1384,14 @@ async function listAll2(env, prefix) {
 async function libraryRoute(req, env, deps) {
   const url = new URL(req.url), path = url.pathname;
   if (!(path === "/library" || path.startsWith("/library/"))) return null;
-  const h = corsFor2(env, req);
+  const h = corsFor3(env, req);
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
   const tok = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   const pl = await deps.readToken(env, tok);
-  if (!pl || !pl.sub || pl.typ || pl.exp < Date.now() / 1e3) return out2({ ok: false, error: "token" }, 401, h);
+  if (!pl || !pl.sub || pl.typ || pl.exp < Date.now() / 1e3) return out3({ ok: false, error: "token" }, 401, h);
   const cus = pl.sub, base = "lib:" + cus + ":";
   if (path === "/library" && req.method === "GET") {
-    const keys2 = await listAll2(env, base);
+    const keys2 = await listAll3(env, base);
     const presets = [], loops = [];
     for (const k of keys2) {
       const m2 = k.metadata || {};
@@ -1231,10 +1401,10 @@ async function libraryRoute(req, env, deps) {
     }
     presets.sort((a, b) => b.created - a.created);
     loops.sort((a, b) => b.created - a.created);
-    return out2({ ok: true, presets, loops, limits: LIB_LIMITS, used: { loopBytes: loops.reduce((s, x) => s + (x.size || 0), 0) } }, 200, h);
+    return out3({ ok: true, presets, loops, limits: LIB_LIMITS, used: { loopBytes: loops.reduce((s, x) => s + (x.size || 0), 0) } }, 200, h);
   }
   const m = path.match(/^\/library\/(preset|loop)\/([^/]+)$/);
-  if (!m || !ID.test(m[2])) return out2({ ok: false, error: "path" }, 404, h);
+  if (!m || !ID.test(m[2])) return out3({ ok: false, error: "path" }, 404, h);
   const kind = m[1], id = m[2], key = base + (kind === "preset" ? "p:" : "l:") + id;
   if (req.method === "GET") {
     if (kind === "preset") {
@@ -1244,58 +1414,58 @@ async function libraryRoute(req, env, deps) {
         v = t ? JSON.parse(t) : null;
       } catch (e) {
       }
-      return v ? out2({ ok: true, id, ...v }, 200, h) : out2({ ok: false, error: "missing" }, 404, h);
+      return v ? out3({ ok: true, id, ...v }, 200, h) : out3({ ok: false, error: "missing" }, 404, h);
     }
     const r = await env.SAWW_KV.getWithMetadata(key, "arrayBuffer");
-    if (!r || !r.value) return out2({ ok: false, error: "missing" }, 404, h);
+    if (!r || !r.value) return out3({ ok: false, error: "missing" }, 404, h);
     const md = r.metadata || {};
     return new Response(r.value, { status: 200, headers: { "Content-Type": "application/octet-stream", "Cache-Control": "no-store", "X-Saww-Meta": b64uText(JSON.stringify({ name: md.name, sr: md.sr, len: md.len })), ...h } });
   }
   if (req.method === "DELETE") {
     await env.SAWW_KV.delete(key);
-    return out2({ ok: true }, 200, h);
+    return out3({ ok: true }, 200, h);
   }
-  if (req.method !== "PUT") return out2({ ok: false, error: "method" }, 405, h);
+  if (req.method !== "PUT") return out3({ ok: false, error: "method" }, 405, h);
   const rec = await deps.freshRec(env, cus, 3600);
-  if (!deps.isPro(rec)) return out2({ ok: false, error: "plan" }, 403, h);
-  if (kind === "loop" && rec.plan === "semi") return out2({ ok: false, error: "plan_pro" }, 403, h);
-  const keys = await listAll2(env, base + (kind === "preset" ? "p:" : "l:"));
+  if (!deps.isPro(rec)) return out3({ ok: false, error: "plan" }, 403, h);
+  if (kind === "loop" && rec.plan === "semi") return out3({ ok: false, error: "plan_pro" }, 403, h);
+  const keys = await listAll3(env, base + (kind === "preset" ? "p:" : "l:"));
   const exists = keys.some((k) => k.name === key);
   const created = Math.floor(Date.now() / 1e3);
   if (kind === "preset") {
-    if (!exists && keys.length >= LIB_LIMITS.presets) return out2({ ok: false, error: "limit" }, 429, h);
+    if (!exists && keys.length >= LIB_LIMITS.presets) return out3({ ok: false, error: "limit" }, 429, h);
     const text = await req.text();
-    if (enc2.encode(text).length > LIB_LIMITS.presetBytes) return out2({ ok: false, error: "size" }, 413, h);
+    if (enc3.encode(text).length > LIB_LIMITS.presetBytes) return out3({ ok: false, error: "size" }, 413, h);
     let body;
     try {
       body = JSON.parse(text);
     } catch (e) {
-      return out2({ ok: false, error: "json" }, 400, h);
+      return out3({ ok: false, error: "json" }, 400, h);
     }
-    if (!body || typeof body.data !== "object" || Array.isArray(body.data) || body.data.format !== "audio-ecosystem-preset") return out2({ ok: false, error: "data" }, 400, h);
+    if (!body || typeof body.data !== "object" || Array.isArray(body.data) || body.data.format !== "audio-ecosystem-preset") return out3({ ok: false, error: "data" }, 400, h);
     const name2 = clip2(body.name, 80) || "Preset";
     const val = JSON.stringify({ name: name2, created, data: body.data });
     await env.SAWW_KV.put(key, val, { metadata: { name: name2, created, size: val.length } });
-    return out2({ ok: true, id, name: name2, created }, 200, h);
+    return out3({ ok: true, id, name: name2, created }, 200, h);
   }
   let meta;
   try {
     meta = JSON.parse(dec2.decode(unb64u2(req.headers.get("X-Saww-Meta") || "")));
   } catch (e) {
-    return out2({ ok: false, error: "meta" }, 400, h);
+    return out3({ ok: false, error: "meta" }, 400, h);
   }
   const sr = Number(meta && meta.sr), len = Number(meta && meta.len);
-  if (!(sr >= 8e3 && sr <= 192e3 && Number.isInteger(sr)) || !(len > 0 && Number.isInteger(len) && len <= sr * 60)) return out2({ ok: false, error: "meta" }, 400, h);
+  if (!(sr >= 8e3 && sr <= 192e3 && Number.isInteger(sr)) || !(len > 0 && Number.isInteger(len) && len <= sr * 60)) return out3({ ok: false, error: "meta" }, 400, h);
   const declared = Number(req.headers.get("Content-Length") || 0);
-  if (declared > LIB_LIMITS.loopBytes) return out2({ ok: false, error: "size" }, 413, h);
+  if (declared > LIB_LIMITS.loopBytes) return out3({ ok: false, error: "size" }, 413, h);
   const buf = await req.arrayBuffer();
-  if (buf.byteLength !== len * 4 || buf.byteLength > LIB_LIMITS.loopBytes) return out2({ ok: false, error: "size" }, 413, h);
+  if (buf.byteLength !== len * 4 || buf.byteLength > LIB_LIMITS.loopBytes) return out3({ ok: false, error: "size" }, 413, h);
   const used = keys.filter((k) => k.name !== key).reduce((s, k) => s + (k.metadata && k.metadata.size || 0), 0);
-  if (!exists && keys.length >= LIB_LIMITS.loops) return out2({ ok: false, error: "limit" }, 429, h);
-  if (used + buf.byteLength > LIB_LIMITS.totalLoopBytes) return out2({ ok: false, error: "quota" }, 429, h);
+  if (!exists && keys.length >= LIB_LIMITS.loops) return out3({ ok: false, error: "limit" }, 429, h);
+  if (used + buf.byteLength > LIB_LIMITS.totalLoopBytes) return out3({ ok: false, error: "quota" }, 429, h);
   const name = clip2(meta.name, 80) || "Loop";
   await env.SAWW_KV.put(key, buf, { metadata: { name, sr, len, created, size: buf.byteLength } });
-  return out2({ ok: true, id, name, created }, 200, h);
+  return out3({ ok: true, id, name, created }, 200, h);
 }
 
 // server/worker.js
@@ -1303,7 +1473,7 @@ var ACTIVE = /* @__PURE__ */ new Set(["active", "trialing", "past_due"]);
 var MAX_TOKEN = 40 * 86400;
 var MAGIC_TTL = 20 * 60;
 var REFRESH_WINDOW = 60 * 86400;
-var enc3 = new TextEncoder();
+var enc4 = new TextEncoder();
 var dec3 = new TextDecoder();
 var b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 var unb64u3 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
@@ -1311,8 +1481,8 @@ var now = () => Math.floor(Date.now() / 1e3);
 var normEmail = (e) => String(e || "").trim().toLowerCase();
 var okEmail = (e) => /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/.test(e) && e.length <= 254;
 async function hmac(secret, data) {
-  const k = await crypto.subtle.importKey("raw", enc3.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return new Uint8Array(await crypto.subtle.sign("HMAC", k, enc3.encode(data)));
+  const k = await crypto.subtle.importKey("raw", enc4.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", k, enc4.encode(data)));
 }
 var hex = (a) => [...a].map((x) => x.toString(16).padStart(2, "0")).join("");
 function safeEq(a, b) {
@@ -1346,8 +1516,8 @@ async function privKey(env) {
 }
 async function signToken(env, payload) {
   const k = await privKey(env);
-  const h = b64u(enc3.encode(JSON.stringify({ alg: "ES256", typ: "JWT", kid: k.kid }))), p = b64u(enc3.encode(JSON.stringify(payload)));
-  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, k.key, enc3.encode(h + "." + p));
+  const h = b64u(enc4.encode(JSON.stringify({ alg: "ES256", typ: "JWT", kid: k.kid }))), p = b64u(enc4.encode(JSON.stringify(payload)));
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, k.key, enc4.encode(h + "." + p));
   return h + "." + p + "." + b64u(sig);
 }
 async function readToken(env, tok) {
@@ -1356,7 +1526,7 @@ async function readToken(env, tok) {
   const k = await privKey(env);
   let ok = false;
   try {
-    ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, k.vkey, unb64u3(s), enc3.encode(h + "." + p));
+    ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, k.vkey, unb64u3(s), enc4.encode(h + "." + p));
   } catch (e) {
     ok = false;
   }
@@ -1501,7 +1671,7 @@ async function login(req, env) {
   const cus = await env.SAWW_KV.get("email:" + email);
   const rec = cus && await freshRec(env, cus);
   if (!isPro(rec)) return reply;
-  const body = b64u(enc3.encode(JSON.stringify({ c: rec.cus, e: email, exp: now() + MAGIC_TTL })));
+  const body = b64u(enc4.encode(JSON.stringify({ c: rec.cus, e: email, exp: now() + MAGIC_TTL })));
   const t = body + "." + b64u(await hmac(env.MAGIC_SECRET, body));
   const link = new URL("/magic?t=" + t, req.url).toString();
   const html = `<p>saww audio ecosystem \u306B\u30ED\u30B0\u30A4\u30F3\u3059\u308B\u305F\u3081\u306E\u30EA\u30F3\u30AF\u3067\u3059\uFF0820\u5206\u9593\u30FB1\u56DE\u3060\u3051\u4F7F\u3048\u307E\u3059\uFF09\u3002</p><p><a href="${link}">\u30ED\u30B0\u30A4\u30F3\u3059\u308B</a></p><p>\u5FC3\u5F53\u305F\u308A\u304C\u306A\u3044\u5834\u5408\u306F\u3001\u3053\u306E\u30E1\u30FC\u30EB\u3092\u7121\u8996\u3057\u3066\u304F\u3060\u3055\u3044\u3002</p><hr><p>This link signs you in to saww audio ecosystem (valid for 20 minutes, once).</p>`;
@@ -1569,6 +1739,8 @@ var worker_default = {
       if (growth) return growth;
       const recs = await recordingsRoute(req, env, { readToken, freshRec, isPro });
       if (recs) return recs;
+      const voices = await voicesRoute(req, env);
+      if (voices) return voices;
       const lib = await libraryRoute(req, env, { readToken, freshRec, isPro });
       if (lib) return lib;
       if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(env, req) });

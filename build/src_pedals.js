@@ -33,23 +33,30 @@ const entry=id=>st.chain.find(e=>e.id===id);
 // ── 部品 ──
 const G=(c,v=1)=>{const n=c.createGain();n.gain.value=v;return n};
 const BQ=(c,t,f,q=.707)=>{const n=c.createBiquadFilter();n.type=t;n.frequency.value=f;n.Q.value=q;return n};
+// 帰還（やまびこの繰り返し）の中で使う飽和：小さい音では増幅しない（傾き1）。tanhCurve は最大値を1にそろえるため小さい音を k/tanh(k) 倍し、繰り返しが育ち続ける原因になっていた
+const loopCurve=(k,n=4097)=>{const cv=new Float32Array(n);for(let i=0;i<n;i++){const x=-1+2*i/(n-1);cv[i]=Math.tanh(k*x)/k}return cv};
 const tanhCurve=(k,n=4097)=>{const cv=new Float32Array(n),m=Math.tanh(k);for(let i=0;i<n;i++){const x=-1+2*i/(n-1);cv[i]=Math.tanh(k*x)/m}return cv};
 const hardCurve=(n=4097)=>{const cv=new Float32Array(n);for(let i=0;i<n;i++){const x=-1+2*i/(n-1);cv[i]=Math.max(-.8,Math.min(.8,x))/.8}return cv};
 const stepCurve=(bits,n=16385)=>{const cv=new Float32Array(n),q=Math.pow(2,bits-1);for(let i=0;i<n;i++){const x=-1+2*i/(n-1);cv[i]=Math.round(x*q)/q}return cv};
 const T=(c,prm,v,tc=.03)=>prm.setTargetAtTime(v,c.currentTime,tc);
 // 音程を変える部品：ディレイの長さを、のこぎり波で連続して伸び縮みさせる。2本の読み出しを半周期ずらし、sin² で重ねて継ぎ目を消す（sin²(πx)+sin²(π(x+½))＝1）。
-function shifter(c,ratio,W=.06){const input=G(c),output=G(c),n=c.sampleRate,up=ratio>1;
+// 音の高さを変える部品（遅れを鋸歯状に動かす）。窓（sin²）を3つ、1/3ずつずらして重ねる：振幅の和（1.5）も、力の和（9/8）も一定になるので、
+// 鳥の声のような音でも、風のような雑音でも「ぶるぶる」したゆれが出にくい（2つの窓だと、雑音の音量が窓の速さで約3dBゆれていた）。窓の長さは 75ms。
+function shifter(c,ratio,W=.075){const input=G(c),output=G(c,2/3),n=c.sampleRate,up=ratio>1;
  const rb=c.createBuffer(1,n,n),gb=c.createBuffer(1,n,n),rd=rb.getChannelData(0),gd=gb.getChannelData(0);
  for(let i=0;i<n;i++){const x=i/n;rd[i]=up?W*(1-x):W*x;gd[i]=Math.sin(Math.PI*x)**2}
  const rate=Math.abs(1-ratio)/W,srcs=[],t0=c.currentTime+.01;
- for(const off of [0,.5]){const d=c.createDelay(W+.02),g=G(c,0);d.delayTime.value=0;const r=c.createBufferSource(),gg=c.createBufferSource();r.buffer=rb;gg.buffer=gb;r.loop=gg.loop=true;r.playbackRate.value=gg.playbackRate.value=rate;r.connect(d.delayTime);gg.connect(g.gain);r.start(t0,off);gg.start(t0,off);input.connect(d);d.connect(g);g.connect(output);srcs.push(r,gg)}
+ for(const off of [0,1/3,2/3]){const d=c.createDelay(W+.02),g=G(c,0);d.delayTime.value=0;const r=c.createBufferSource(),gg=c.createBufferSource();r.buffer=rb;gg.buffer=gb;r.loop=gg.loop=true;r.playbackRate.value=gg.playbackRate.value=rate;r.connect(d.delayTime);gg.connect(g.gain);r.start(t0,off);gg.start(t0,off);input.connect(d);d.connect(g);g.connect(output);srcs.push(r,gg)}
  return {input,output,srcs,stop(){for(const s of srcs)try{s.stop()}catch(e){}}}}
 function noiseBuf(c,secs){const n=Math.floor(c.sampleRate*secs),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return b}
-function reverbIR(c,secs,reverse=false){const n=Math.max(256,Math.floor(c.sampleRate*secs)),b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let lp=0;for(let i=0;i<n;i++){const x=i/n,att=Math.min(1,i/(c.sampleRate*.012));lp+=(Math.random()*2-1-lp)*.55;d[i]=lp*att*Math.exp(-6.9*x)}if(reverse){d.reverse();const f=Math.floor(c.sampleRate*.02);for(let i=0;i<f;i++)d[n-1-i]*=i/f}}return b}
+// 残響の素（インパルス応答）：左右で別の雑音。時間とともにローパスを閉じ、高い音ほど早く消える（本物の部屋・森と同じ）。直流を除く。
+// k0→k1：一極ローパスの係数（大きいほど明るい）。明るさが変わっても、全体の力は exp の減り方に従うよう補う
+function tailFill(d,sr,n,k0,k1,atk,shape=.6){let lp=0,hp=0,pv=0;const c0=Math.sqrt(k0/(2-k0));for(let i=0;i<n;i++){const x=i/n,k=k0+(k1-k0)*Math.pow(x,shape);lp+=(Math.random()*2-1-lp)*k;const y=lp*Math.sqrt((2-k)/k)*c0*Math.min(1,i/(sr*atk))*Math.exp(-6.9*x);hp=.9985*(hp+y-pv);pv=y;d[i]=hp}}
+function reverbIR(c,secs,reverse=false){const sr=c.sampleRate,n=Math.max(256,Math.floor(sr*secs)),b=c.createBuffer(2,n,sr);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);tailFill(d,sr,n,.55,.1,.012);if(reverse){d.reverse();const f=Math.floor(sr*.02);for(let i=0;i<f;i++)d[n-1-i]*=i/f}}return b}
 function crackleBuf(c,secs){const sr=c.sampleRate,n=Math.floor(sr*secs),b=c.createBuffer(1,n,sr),d=b.getChannelData(0);for(let i=0;i<n;i++){if(Math.random()<60/sr){const a=(Math.random()*.8+.2)*(Math.random()<.5?-1:1),len=2+Math.floor(Math.random()*14);for(let j=0;j<len&&i+j<n;j++)d[i+j]+=a*Math.exp(-j/3)}}return b}
 const SEMIS=[[4,7],[3,7],[5,7],[7,12],[-12,7]];
 // 高さを連続して変えられる部品：上げる用と下げる用を1組ずつ持ち、比に応じて片方だけ鳴らす（のこぎり波の速さ＝|1−比|/W を AudioParam で動かす）
-function bender(c,W=.05){const input=G(c),output=G(c),parts=[];for(const up of [true,false]){const s=shifter(c,up?2:.5,W),g=G(c,0);input.connect(s.input);s.output.connect(g);g.connect(output);parts.push({s,g,up})}
+function bender(c,W=.075){const input=G(c),output=G(c),parts=[];for(const up of [true,false]){const s=shifter(c,up?2:.5,W),g=G(c,0);input.connect(s.input);s.output.connect(g);g.connect(output);parts.push({s,g,up})}
  const api={input,output,parts,set(r,tc=.05){const t=c.currentTime;for(const p of parts){const on=p.up?r>1.0005:r<.9995;p.g.gain.setTargetAtTime(on?1:0,t,.02);for(const src of p.s.srcs)src.playbackRate.setTargetAtTime(Math.abs(1-r)/W||.0001,t,tc)}
   const pass=Math.abs(r-1)<=.0005;by.gain.setTargetAtTime(pass?1:0,t,.02)},stop(){for(const p of parts)p.s.stop()}};
  const by=G(c,0);input.connect(by);by.connect(output);return api}
@@ -57,7 +64,8 @@ function bender(c,W=.05){const input=G(c),output=G(c),parts=[];for(const up of [
 const asymCurve=(n=4097)=>{const cv=new Float32Array(n);for(let i=0;i<n;i++){const x=-1+2*i/(n-1);cv[i]=x>0?Math.tanh(4*x)/Math.tanh(4):Math.max(-.6,Math.tanh(2.2*x))/.6*.8}return cv};
 // マルチリバーブの残響の形：0部屋 1ホール 2プレート 3スプリング 4シマー（ホール）5リバース 6クラウド 7暗い
 function verbIR(c,t,decay){const sr=c.sampleRate,len=t===0?Math.min(decay,2.5)*.8:t===6?decay*1.5:decay,n=Math.max(256,Math.floor(sr*len)),b=c.createBuffer(2,n,sr),sm=[.5,.55,.92,.6,.55,.55,.3,.15][t],atk=[.004,.03,.002,.004,.03,.03,.35,.03][t];
- for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let lp=0;for(let i=0;i<n;i++){const x=i/n,a=Math.min(1,i/(sr*atk));lp+=(Math.random()*2-1-lp)*sm;d[i]=lp*a*Math.exp(-6.9*x)}
+ const sm1=sm*[.3,.22,.55,.4,.3,.3,.35,.6][t];
+ for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);tailFill(d,sr,n,sm,sm1,atk)
   if(t===0)for(const [tm,g] of [[.007,.8],[.013,.6],[.021,.5],[.029,.4],[.037,.3]]){const i=Math.floor(sr*(tm+ch*.0013));if(i<n)d[i]+=g*(ch?-1:1)}
   if(t===3){for(let k=0;k*sr*.034<n;k++){const st=Math.floor(k*sr*.034),amp=Math.exp(-k*.12)*.5,L=Math.floor(sr*.03);for(let j=0;j<L&&st+j<n;j++){const tt=j/sr;d[st+j]+=amp*Math.sin(2*Math.PI*(3200-60000*tt)*tt)*(1-j/L)}}}
   if(t===5){d.reverse();const f=Math.floor(sr*.02);for(let i=0;i<f;i++)d[n-1-i]*=i/f}}
@@ -73,7 +81,10 @@ function makePedal(c,id,v){const D=P_[id],mode=D.mode,input=G(c),output=G(c),dry
  P.mix=()=>{const ov=P.mixOverride&&P.mixOverride();if(ov!=null&&mode==='blend'){T(c,dry.gain,1-ov,.012);T(c,wet.gain,ov,.012);return}if(mode==='insert'){T(c,dry.gain,0,.012);T(c,wet.gain,1,.012)}else if(mode==='blend'){T(c,dry.gain,1-mixV(),.012);T(c,wet.gain,mixV(),.012)}else if(mode==='trails')T(c,wet.gain,mixV(),.02)};
  if(mode==='insert'||mode==='blend'){P.setOn=on=>{P.on=on;T(c,send.gain,on?1:0,.012);if(on)P.mix();else{T(c,dry.gain,1,.012);T(c,wet.gain,0,.012)}}}
  else if(mode==='trails'){P.setOn=on=>{P.on=on;T(c,send.gain,on?1:0,.012);if(on)P.mix()}}
- const o=G(c);o.connect(wet); // 加工した音の出口
+ // 加工した音の出口。trim（dB）は、既定のつまみで素通しとほぼ同じ大きさになるよう測って決めた値（build/audit_pedals.js）。つまみの幅は狭めない
+ const o=G(c,D.trim?Math.pow(10,D.trim/20):1);o.connect(wet);
+ // 左右で揺れを逆にする（片方が近づく時、もう片方は遠ざかる）。モノの音でも左右に広がる。分ける前に、モノは左右へ配る
+ const stereo=build=>{const up=G(c),sp=c.createChannelSplitter(2),mg=c.createChannelMerger(2);up.channelCount=2;up.channelCountMode='explicit';up.channelInterpretation='speakers';send.connect(up);up.connect(sp);for(const ch of [0,1]){const i=G(c),oo=G(c);sp.connect(i,ch);build(i,oo,ch?-1:1);oo.connect(mg,0,ch)}mg.connect(o)};
  // AudioWorklet の台：読み込みが済んでいればすぐ、まだならあとでつなぐ（その間は鳴らない）
  // 最初の設定は processorOptions で渡す（ポートの知らせは遅れて届くので、オフラインの描画では間に合わない）。読み込み済みなら、makePedal の最後に作る
  const wk=(opts,dest=o,src=send)=>{const mk=()=>{if(P.dead||P.node)return;const n=new AudioWorkletNode(c,'saww-fx',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{...opts,cfg:{...(opts.cfg||{}),...(P.pend||{})}}});P.pend=null;src.connect(n);n.connect(dest);P.node=n;if(P.held||P.stopped)n.parameters.get('hold').setValueAtTime(1,c.currentTime)};if(wkReady.get(c)===true)P.mkNode=mk;else ensureWorklet(c).then(mk,()=>{})};
@@ -120,10 +131,12 @@ function makePedal(c,id,v){const D=P_[id],mode=D.mode,input=G(c),output=G(c),dry
    const M=[[.014,.006,2,0,0,0],[.006,.004,1,0,0,0],[.012,.003,3,.0003,0,0],[.008,.0012,2,0,0,0],[.012,.0015,1,0,.009,0],[.003,.0008,1,0,0,1]][t];
    P.vs.forEach((q,ix)=>{T(c,q.d.delayTime,M[0]+ix*.003);T(c,q.osc.frequency,(t===3?r*.4:t===5?r*1.5:r)*q.hz);T(c,q.dep.gain,M[1]*dp);T(c,q.fdep.gain,M[3]*dp);T(c,q.g.gain,ix<M[2]?(M[2]===1?1:.8):0);T(c,q.p.pan,t===1||t===5?0:q.pn*(t===3?1:.6))});
    T(c,wdep.gain,M[4]*dp);T(c,tone.frequency,1200*Math.pow(14,P.v.tone/100));T(c,slow.frequency,Math.max(.05,r*1.5));T(c,tdep.gain,M[5]?.25*dp:0);T(c,trem.gain,M[5]?1-.25*dp:1);T(c,pdep.gain,M[5]?.7*dp:0)}},
- flanger(){const sum=G(c),d=c.createDelay(.03),fb=G(c,0),dep=G(c,0),osc=lfo(v.rate,'triangle');d.delayTime.value=.004;osc.connect(dep);dep.connect(d.delayTime);send.connect(sum);sum.connect(d);d.connect(fb);fb.connect(sum);d.connect(o);
-  P.ap=()=>{T(c,osc.frequency,P.v.rate);T(c,dep.gain,.0035*P.v.depth/100);T(c,fb.gain,P.v.feedback/100)}},
- phaser(){const sum=G(c),fb=G(c,0),dep=G(c,0),osc=lfo(v.rate),dl=c.createDelay(.01);dl.delayTime.value=.0005;osc.connect(dep);send.connect(sum);let prev=sum;for(const f of [300,700,1500,3000]){const a=BQ(c,'allpass',f,.6);dep.connect(a.detune);prev.connect(a);prev=a}prev.connect(dl);dl.connect(fb);fb.connect(sum);prev.connect(o);
-  P.ap=()=>{T(c,osc.frequency,P.v.rate);T(c,dep.gain,P.v.depth/100*1800);T(c,fb.gain,P.v.feedback/100)}},
+ flanger(){const dep=G(c,0),osc=lfo(v.rate,'triangle'),fbs=[];osc.connect(dep);
+  stereo((i,oo,sg)=>{const sum=G(c),d=c.createDelay(.03),fb=G(c,0),k=G(c,sg);d.delayTime.value=.004;dep.connect(k);k.connect(d.delayTime);i.connect(sum);sum.connect(d);d.connect(fb);fb.connect(sum);d.connect(oo);fbs.push(fb)});
+  P.ap=()=>{T(c,osc.frequency,P.v.rate);T(c,dep.gain,.0035*P.v.depth/100);for(const fb of fbs)T(c,fb.gain,P.v.feedback/100)}},
+ phaser(){const dep=G(c,0),osc=lfo(v.rate),fbs=[];osc.connect(dep);
+  stereo((i,oo,sg)=>{const sum=G(c),fb=G(c,0),k=G(c,sg),dl=c.createDelay(.01);dl.delayTime.value=.0005;dep.connect(k);i.connect(sum);let prev=sum;for(const f of [300,700,1500,3000]){const a=BQ(c,'allpass',f,.6);k.connect(a.detune);prev.connect(a);prev=a}prev.connect(dl);dl.connect(fb);fb.connect(sum);prev.connect(oo);fbs.push(fb)});
+  P.ap=()=>{T(c,osc.frequency,P.v.rate);T(c,dep.gain,P.v.depth/100*1800);for(const fb of fbs)T(c,fb.gain,P.v.feedback/100)}},
  autopan(){const pn=c.createStereoPanner(),dep=G(c,0),osc=lfo(v.rate);pn.pan.value=0;osc.connect(dep);dep.connect(pn.pan);send.connect(pn);pn.connect(o);
   P.ap=()=>{T(c,osc.frequency,P.v.rate);T(c,dep.gain,P.v.width/100)}},
  ringmod(){const vca=G(c,0),osc=lfo(v.freq),mk=G(c,1.6);osc.connect(vca.gain);send.connect(vca);vca.connect(mk);mk.connect(o);P.ap=()=>{T(c,osc.frequency,P.v.freq)}},
@@ -148,10 +161,10 @@ function makePedal(c,id,v){const D=P_[id],mode=D.mode,input=G(c),output=G(c),dry
  pingpong(){const mono=G(c);mono.channelCount=1;mono.channelCountMode='explicit';mono.channelInterpretation='speakers';const dl=c.createDelay(1.3),dr=c.createDelay(1.3),lr=G(c,1),rl=G(c,0),mg=c.createChannelMerger(2),lp=BQ(c,'lowpass',7000);
   send.connect(mono);mono.connect(dl);dl.connect(mg,0,0);dl.connect(lr);lr.connect(dr);dr.connect(mg,0,1);dr.connect(rl);rl.connect(dl);mg.connect(lp);lp.connect(o);
   P.ap=()=>{T(c,dl.delayTime,P.v.time/1000,.08);T(c,dr.delayTime,P.v.time/1000,.08);T(c,lr.gain,Math.sqrt(P.v.repeats/100));T(c,rl.gain,Math.sqrt(P.v.repeats/100))}},
- analog(){const sum=G(c),d=c.createDelay(1.5),fb=G(c,0),lp=BQ(c,'lowpass',2400),hp=BQ(c,'highpass',90),sat=c.createWaveShaper(),mg=G(c),post=G(c);sat.curve=tanhCurve(1.2);
+ analog(){const sum=G(c),d=c.createDelay(1.5),fb=G(c,0),lp=BQ(c,'lowpass',2400),hp=BQ(c,'highpass',90),sat=c.createWaveShaper(),mg=G(c),post=G(c);sat.curve=loopCurve(1.2);
   d.delayTime.value=v.time/1000;send.connect(sum);sum.connect(d);lfo(.9).connect(mg);mg.connect(d.delayTime);d.connect(lp);lp.connect(hp);hp.connect(sat);sat.connect(post);post.connect(fb);fb.connect(sum);post.connect(o);
   P.ap=()=>{T(c,d.delayTime,P.v.time/1000,.08);T(c,fb.gain,P.v.repeats/100);T(c,mg.gain,.0035*P.v.mod/100)}},
- pitchdelay(){const sum=G(c),d=c.createDelay(1.5),fb=G(c,0),lp=BQ(c,'lowpass',5200),hp=BQ(c,'highpass',150),sat=c.createWaveShaper(),post=G(c);sat.curve=tanhCurve(1.2);
+ pitchdelay(){const sum=G(c),d=c.createDelay(1.5),fb=G(c,0),lp=BQ(c,'lowpass',5200),hp=BQ(c,'highpass',150),sat=c.createWaveShaper(),post=G(c);sat.curve=loopCurve(1.2);
   d.delayTime.value=v.time/1000;send.connect(sum);sum.connect(d);let sh=shifter(c,2**(v.interval/12));d.connect(sh.input);sh.output.connect(lp);lp.connect(hp);hp.connect(sat);sat.connect(post);post.connect(fb);fb.connect(sum);post.connect(o);P.stops.push({stop(){sh.stop()}});
   P.ap=()=>{T(c,d.delayTime,P.v.time/1000,.08);T(c,fb.gain,P.v.repeats/100)};
   P.set=(k,x)=>{P.v[k]=x;if(k==='interval'){const old=sh;sh=shifter(c,2**(x/12));d.connect(sh.input);sh.output.connect(lp);try{d.disconnect(old.input)}catch(e){}try{old.output.disconnect()}catch(e){}old.stop()}else P.ap();if(P.on)P.mix()}},
@@ -241,15 +254,16 @@ function makePedal(c,id,v){const D=P_[id],mode=D.mode,input=G(c),output=G(c),dry
   wh.frequency.value=1800;wh.start();P.stops.push(wh);wl.connect(wdrift);wdrift.connect(wh.frequency);wh.connect(whg);whg.connect(o);fo.connect(fdep);fdep.connect(fade.gain);
   send.connect(bp);bp.connect(ws);ws.connect(fade);fade.connect(o);nz.buffer=noiseBuf(c,3);nz.loop=true;nz.start();P.stops.push(nz);nz.connect(nb);nb.connect(ng);ng.connect(o);
   P.ap=()=>{const f=P.v.fade/100;T(c,fade.gain,1-f*.45);T(c,fdep.gain,f*.45);T(c,whg.gain,.02*P.v.whistle/100);T(c,wdrift.gain,400*P.v.tune/100+50);T(c,wh.frequency,900+P.v.tune*20);T(c,bp.frequency,700+P.v.tune*14);T(c,ng.gain,.05*P.v.noise/100)}},
- blur(){const cv=c.createConvolver();send.connect(cv);cv.connect(o);let a=-1;
-  P.ap=()=>{if(Math.abs(P.v.amount-a)>.01){a=P.v.amount;const sr=c.sampleRate,n=Math.floor(sr*a),b=c.createBuffer(2,n,sr);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++){const x=i/n;d[i]=(Math.random()*2-1)*Math.sin(Math.PI*x)}}cv.buffer=b}}},
- tapeecho(){const sum=G(c),d=c.createDelay(2.2),sat=c.createWaveShaper(),lp=BQ(c,'lowpass',3500),hp=BQ(c,'highpass',90),fb=G(c,0),wg=G(c),wl=lfo(.6),hs=[1,2,3].map(()=>({d:c.createDelay(2.2),g:G(c,0)}));sat.curve=tanhCurve(1.4);
+ blur(){const cv=c.createConvolver();cv.normalize=false; // にじみの素は力を1にそろえる（自動の正規化だと、短い雑音の素で −26dB まで小さくなっていた）
+ send.connect(cv);cv.connect(o);let a=-1;
+  P.ap=()=>{if(Math.abs(P.v.amount-a)>.01){a=P.v.amount;const sr=c.sampleRate,n=Math.floor(sr*a),b=c.createBuffer(2,n,sr);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let e=0;for(let i=0;i<n;i++){const x=i/n;d[i]=(Math.random()*2-1)*Math.sin(Math.PI*x);e+=d[i]*d[i]}const k=1/Math.sqrt(e||1);for(let i=0;i<n;i++)d[i]*=k}cv.buffer=b}}},
+ tapeecho(){const sum=G(c),d=c.createDelay(2.2),sat=c.createWaveShaper(),lp=BQ(c,'lowpass',3500),hp=BQ(c,'highpass',90),fb=G(c,0),wg=G(c),wl=lfo(.6),hs=[1,2,3].map(()=>({d:c.createDelay(2.2),g:G(c,0)}));sat.curve=loopCurve(1.4);
   send.connect(sum);sum.connect(sat);sat.connect(lp);lp.connect(hp);wl.connect(wg);for(const h of hs){hp.connect(h.d);h.d.connect(h.g);h.g.connect(o);h.g.connect(fb);wg.connect(h.d.delayTime)}fb.connect(sum);
   P.ap=()=>{const H=[[1],[2],[3],[1,3],[1,2,3]][P.v.heads];hs.forEach((h,k)=>{T(c,h.d.delayTime,P.v.time/1000*[1,1.5,2][k],.08);T(c,h.g.gain,H.includes(k+1)?1/Math.sqrt(H.length):0)});T(c,fb.gain,P.v.repeats/100*.9);T(c,wg.gain,.003*P.v.wow/100)}},
  multitap(){const PAT=[[1,2,3,4],[.75,1.5,2.25,3],[.667,1.333,2,2.667],[.5,1.25,2.6,3.3]],sum=G(c),taps=[0,1,2,3].map(()=>({d:c.createDelay(3.5),g:G(c,0)})),fb=G(c,0),lp=BQ(c,'lowpass',6000);send.connect(sum);
   taps.forEach((t,k)=>{sum.connect(t.d);t.d.connect(t.g);t.g.connect(o)});taps[3].g.connect(lp);lp.connect(fb);fb.connect(sum);
   P.ap=()=>{const p=PAT[P.v.pattern];taps.forEach((t,k)=>{T(c,t.d.delayTime,P.v.time/1000*p[k],.08);T(c,t.g.gain,[.8,.6,.45,.35][k])});T(c,fb.gain,P.v.repeats/100)}},
- dub(){const sum=G(c),d=c.createDelay(1.5),lp=BQ(c,'lowpass',2500,2),sat=c.createWaveShaper(),fb=G(c,0),mdep=G(c,0),ml=lfo(.15);sat.curve=tanhCurve(1.1);send.connect(sum);sum.connect(d);d.connect(lp);lp.connect(sat);sat.connect(fb);fb.connect(sum);sat.connect(o);ml.connect(mdep);mdep.connect(lp.detune);
+ dub(){const sum=G(c),d=c.createDelay(1.5),lp=BQ(c,'lowpass',2500,.9),sat=c.createWaveShaper(),fb=G(c,0),mdep=G(c,0),ml=lfo(.15);sat.curve=loopCurve(1.1);send.connect(sum);sum.connect(d);d.connect(lp);lp.connect(sat);sat.connect(fb);fb.connect(sum);sat.connect(o);ml.connect(mdep);mdep.connect(lp.detune);
   P.ap=()=>{T(c,d.delayTime,P.v.time/1000,.1);T(c,fb.gain,P.v.feedback/100);T(c,lp.frequency,600+4000*(1-P.v.filter/100));T(c,mdep.gain,600)}},
  slapback(){const d=c.createDelay(.3),lp=BQ(c,'lowpass',5000);send.connect(d);d.connect(lp);lp.connect(o);P.ap=()=>{T(c,d.delayTime,P.v.time/1000);T(c,lp.frequency,1500*Math.pow(8,P.v.tone/100))}},
  gatedreverb(){const cv=c.createConvolver();send.connect(cv);cv.connect(o);let L=-1;
@@ -288,7 +302,8 @@ function makePedal(c,id,v){const D=P_[id],mode=D.mode,input=G(c),output=G(c),dry
  tilteq(){const lo=BQ(c,'lowshelf',900),hi=BQ(c,'highshelf',900);send.connect(lo);lo.connect(hi);hi.connect(o);P.ap=()=>{T(c,lo.frequency,P.v.center);T(c,hi.frequency,P.v.center);T(c,lo.gain,-P.v.tilt/2);T(c,hi.gain,P.v.tilt/2)}},
  hightamer(){const lo=BQ(c,'lowpass',5000,.5),hi=BQ(c,'highpass',5000,.5),cp=c.createDynamicsCompressor();cp.attack.value=.002;cp.release.value=.08;cp.knee.value=6;send.connect(lo);send.connect(hi);hi.connect(cp);lo.connect(o);cp.connect(o);
   P.ap=()=>{T(c,lo.frequency,P.v.freq);T(c,hi.frequency,P.v.freq);T(c,cp.threshold,-6-P.v.amount/100*40);T(c,cp.ratio,1+P.v.amount/100*9)}},
- vibe(){const sum=G(c),dep=G(c,0),osc=lfo(v.speed,'triangle'),am=G(c,1),adep=G(c,0);osc.connect(dep);osc.connect(adep);adep.connect(am.gain);send.connect(sum);let prev=sum;for(const f of [120,460,1100,3200]){const a=BQ(c,'allpass',f,.4);dep.connect(a.detune);prev.connect(a);prev=a}prev.connect(am);am.connect(o);
+ vibe(){const dep=G(c,0),osc=lfo(v.speed,'triangle'),adep=G(c,0);osc.connect(dep);osc.connect(adep);
+  stereo((i,oo,sg)=>{const k=G(c,sg),ka=G(c,sg),am=G(c,1);dep.connect(k);adep.connect(ka);ka.connect(am.gain);let prev=i;for(const f of [120,460,1100,3200]){const a=BQ(c,'allpass',f,.4);k.connect(a.detune);prev.connect(a);prev=a}prev.connect(am);am.connect(oo)});
   P.mixOverride=()=>P.v.type===1?1:null;P.ap=()=>{T(c,osc.frequency,P.v.speed);T(c,dep.gain,P.v.intensity/100*2400);T(c,adep.gain,P.v.intensity/100*.15)}},
  underwater(){const lp=BQ(c,'lowpass',600,4),d=c.createDelay(.05),wd=G(c),wl=lfo(.4),fd=G(c),fl=lfo(.13),cv=c.createConvolver(),vg=G(c,.4),dg=G(c),wg=G(c);d.delayTime.value=.012;wl.connect(wd);wd.connect(d.delayTime);fl.connect(fd);fd.connect(lp.detune);cv.buffer=reverbIR(c,1.2);
   send.connect(d);d.connect(lp);lp.connect(wg);wg.connect(o);lp.connect(cv);cv.connect(vg);vg.connect(o);send.connect(dg);dg.connect(o);
@@ -309,11 +324,11 @@ function makePedal(c,id,v){const D=P_[id],mode=D.mode,input=G(c),output=G(c),dry
  glitchdelay(){const sum=G(c),d=c.createDelay(2),fb=G(c,0),hp=BQ(c,'highpass',80);send.connect(sum);sum.connect(d);d.connect(hp);hp.connect(fb);fb.connect(sum);hp.connect(o);let last=0;
   P.ap=()=>{T(c,fb.gain,P.v.repeats/100);d.delayTime.setTargetAtTime(P.v.time/1000,c.currentTime,.01)};
   P.timer=setInterval(()=>{const now=performance.now();if(now-last<P.v.time*.9)return;last=now;if(Math.random()<P.v.chaos/100*.5){const k=[.25,.5,.75,1.5,2][Math.floor(Math.random()*5)];d.delayTime.setValueAtTime(Math.min(1.9,P.v.time/1000*k),c.currentTime)}else d.delayTime.setTargetAtTime(P.v.time/1000,c.currentTime,.005)},30)},
- lofidelay(){const sum=G(c),d=c.createDelay(1.5),bp=BQ(c,'bandpass',1200,.7),ws=c.createWaveShaper(),sat=c.createWaveShaper(),fb=G(c,0);sat.curve=tanhCurve(1.5);send.connect(sum);sum.connect(d);d.connect(bp);bp.connect(ws);ws.connect(sat);sat.connect(fb);fb.connect(sum);sat.connect(o);let k=-1;
+ lofidelay(){const sum=G(c),d=c.createDelay(1.5),bp=BQ(c,'bandpass',1200,.7),ws=c.createWaveShaper(),sat=c.createWaveShaper(),fb=G(c,0);sat.curve=loopCurve(1.5);send.connect(sum);sum.connect(d);d.connect(bp);bp.connect(ws);ws.connect(sat);sat.connect(fb);fb.connect(sum);sat.connect(o);let k=-1;
   P.ap=()=>{T(c,d.delayTime,P.v.time/1000,.08);T(c,fb.gain,P.v.repeats/100);const cr=P.v.crush/100;if(Math.abs(cr-k)>.02){k=cr;ws.curve=stepCurve(Math.round(12-cr*9))}T(c,bp.Q,.5+cr*1.5)}},
  longdelay(){const sum=G(c),d=c.createDelay(9),lp=BQ(c,'lowpass',5000),fb=G(c,0);send.connect(sum);sum.connect(d);d.connect(lp);lp.connect(fb);fb.connect(sum);lp.connect(o);P.ap=()=>{T(c,d.delayTime,P.v.time,.2);T(c,fb.gain,P.v.repeats/100);T(c,lp.frequency,1200*Math.pow(12,P.v.tone/100))}},
  cave(){const cv=c.createConvolver(),lp=BQ(c,'lowpass',3000);send.connect(cv);cv.connect(lp);lp.connect(o);let dk=-1;
-  P.ap=()=>{T(c,lp.frequency,800*Math.pow(10,P.v.tone/100));if(P.v.decay!==dk){dk=P.v.decay;const sr=c.sampleRate,n=Math.floor(sr*dk),b=c.createBuffer(2,n,sr);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let lp2=0;for(let i=0;i<n;i++){lp2+=(Math.random()*2-1-lp2)*.2;d[i]=lp2*Math.exp(-6.9*i/n)*Math.min(1,i/(sr*.06))*.8}for(let k=0;k<14;k++){const i=Math.floor(sr*(.018+Math.random()*.16));if(i<n)d[i]+=(Math.random()<.5?-1:1)*(.7-k*.04)}}cv.buffer=b}}},
+  P.ap=()=>{T(c,lp.frequency,800*Math.pow(10,P.v.tone/100));if(P.v.decay!==dk){dk=P.v.decay;const sr=c.sampleRate,n=Math.floor(sr*dk),b=c.createBuffer(2,n,sr);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);tailFill(d,sr,n,.3,.04,.06);for(let i=0;i<n;i++)d[i]*=.8;for(let k=0;k<14;k++){const i=Math.floor(sr*(.018+Math.random()*.16));if(i<n)d[i]+=(Math.random()<.5?-1:1)*(.7-k*.04)}}cv.buffer=b}}},
  cathedral(){const cv=c.createConvolver(),lp=BQ(c,'lowpass',8000),md=c.createDelay(.03),mdep=G(c,.003),ml=lfo(.25);md.delayTime.value=.008;ml.connect(mdep);mdep.connect(md.delayTime);send.connect(cv);cv.connect(lp);lp.connect(md);md.connect(o);let dk=-1;
   P.ap=()=>{T(c,lp.frequency,2000*Math.pow(8,P.v.tone/100));if(P.v.decay!==dk){dk=P.v.decay;cv.buffer=verbIR(c,1,dk)}}},
  springverb(){const cv=c.createConvolver(),hp=BQ(c,'highpass',200);send.connect(hp);hp.connect(cv);cv.connect(o);let key='';
@@ -404,7 +419,7 @@ let query='';
 function renderCatalog(){const cat=$('pdCatalog');if(!cat||cat.hidden)return;let inp=$('pdSearch');const had=document.activeElement===inp;cat.textContent='';
  inp=el('input','pdSearch');inp.id='pdSearch';inp.type='search';inp.value=query;inp.placeholder=J(UI.search);inp.setAttribute('aria-label',J(UI.search));inp.oninput=()=>{query=inp.value;renderCatalog();const n=$('pdSearch');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}};cat.append(inp);if(had)setTimeout(()=>inp.focus(),0);
  const full=st.chain.length>=MAXN;if(full)cat.append(el('p','micro pdFull',J(UI.full)));const q=query.trim().toLowerCase();let hits=0;
- for(const [ck,ja] of DEF.cats){const ids=ALL.filter(id=>P_[id].cat===ck&&(!q||[...P_[id].name,...P_[id].desc,id].some(t=>String(t).toLowerCase().includes(q))));if(!ids.length)continue;hits+=ids.length;const g=el('div','pdCatGroup');g.append(el('h4','pdCatH',ja));const list=el('div','pdCatList');
+ for(const [ck,ja] of DEF.cats){const ids=ALL.filter(id=>P_[id].cat===ck&&(!P_[id].hidden||!!entry(id))&&(!q||[...P_[id].name,...P_[id].desc,id].some(t=>String(t).toLowerCase().includes(q))));if(!ids.length)continue;hits+=ids.length;const g=el('div','pdCatGroup');g.append(el('h4','pdCatH',ja));const list=el('div','pdCatList');
   for(const id of ids){const d=P_[id],has=!!entry(id),b=el('button','pdCatItem');b.type='button';b.dataset.pedal=id;b.style.setProperty('--pd',d.color);b.disabled=has||full;b.append(el('strong',null,J(d.name)),el('span','micro',has?J(UI.added):J(d.desc)));b.onclick=()=>{if(add(id)){const c=document.querySelector('.pdCard[data-pedal="'+id+'"]');if(c)c.scrollIntoView({block:'nearest'})}};list.append(b)}
   g.append(list);cat.append(g)}
  if(!hits)cat.append(el('p','micro',J(UI.nohit)))}

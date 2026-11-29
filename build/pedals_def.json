@@ -622,7 +622,8 @@
      7,
      12
     ]
-   }
+   },
+   "trim": 3.5
   },
   "harmonizer": {
    "cat": "pitch",
@@ -877,7 +878,8 @@
      "def": 50,
      "u": "%"
     }
-   ]
+   ],
+   "trim": 3.2
   },
   "pitchbend": {
    "cat": "pitch",
@@ -916,7 +918,8 @@
      "def": 100,
      "u": "%"
     }
-   ]
+   ],
+   "trim": 3.5
   },
   "arpeggio": {
    "cat": "pitch",
@@ -1133,7 +1136,8 @@
       "Jump"
      ]
     ]
-   }
+   },
+   "trim": 3.5
   },
   "pitchdrift": {
    "cat": "pitch",
@@ -1235,7 +1239,8 @@
      "def": 60,
      "u": "%"
     }
-   ]
+   ],
+   "hidden": true
   },
   "dualdrive": {
    "cat": "drive",
@@ -1320,7 +1325,8 @@
       "Parallel"
      ]
     ]
-   }
+   },
+   "hidden": true
   },
   "distortion": {
    "cat": "drive",
@@ -1371,7 +1377,8 @@
      "def": 45,
      "u": "%"
     }
-   ]
+   ],
+   "hidden": true
   },
   "fuzz": {
    "cat": "drive",
@@ -1422,7 +1429,8 @@
      "def": 50,
      "u": "%"
     }
-   ]
+   ],
+   "hidden": true
   },
   "bitcrush": {
    "cat": "drive",
@@ -1575,7 +1583,8 @@
      "def": 55,
      "u": "%"
     }
-   ]
+   ],
+   "trim": -2.3
   },
   "octavefuzz": {
    "cat": "drive",
@@ -1638,7 +1647,8 @@
      "def": 45,
      "u": "%"
     }
-   ]
+   ],
+   "hidden": true
   },
   "wavefolder": {
    "cat": "drive",
@@ -1689,7 +1699,8 @@
      "def": 45,
      "u": "%"
     }
-   ]
+   ],
+   "hidden": true
   },
   "decimator": {
    "cat": "drive",
@@ -1742,7 +1753,8 @@
      "u": "%"
     }
    ],
-   "wk": "crush"
+   "wk": "crush",
+   "hidden": true
   },
   "rectifier": {
    "cat": "drive",
@@ -1793,7 +1805,8 @@
      "def": 50,
      "u": "%"
     }
-   ]
+   ],
+   "hidden": true
   },
   "crossover": {
    "cat": "drive",
@@ -1844,7 +1857,8 @@
      "def": 60,
      "u": "%"
     }
-   ]
+   ],
+   "hidden": true
   },
   "tapesat": {
    "cat": "drive",
@@ -1895,7 +1909,8 @@
      "def": 65,
      "u": "%"
     }
-   ]
+   ],
+   "trim": -6.3
   },
   "starved": {
    "cat": "drive",
@@ -1946,7 +1961,8 @@
      "def": 45,
      "u": "%"
     }
-   ]
+   ],
+   "hidden": true
   },
   "compressor": {
    "cat": "dyn",
@@ -1997,7 +2013,8 @@
      "def": 8,
      "u": "dB"
     }
-   ]
+   ],
+   "trim": -12.5
   },
   "swell": {
    "cat": "dyn",
@@ -2154,7 +2171,8 @@
      "def": 4,
      "u": "dB"
     }
-   ]
+   ],
+   "trim": -7.1
   },
   "gate": {
    "cat": "dyn",
@@ -2469,7 +2487,8 @@
      "def": 6,
      "u": "dB"
     }
-   ]
+   ],
+   "trim": -11.4
   },
   "filter": {
    "cat": "filter",
@@ -2560,7 +2579,8 @@
       "Band-pass"
      ]
     ]
-   }
+   },
+   "trim": 1.6
   },
   "autowah": {
    "cat": "filter",
@@ -2623,7 +2643,8 @@
      "def": 85,
      "u": "%"
     }
-   ]
+   ],
+   "trim": 9.4
   },
   "eq3": {
    "cat": "filter",
@@ -2762,7 +2783,8 @@
       "O"
      ]
     ]
-   }
+   },
+   "trim": 3
   },
   "combfilter": {
    "cat": "filter",
@@ -2909,7 +2931,8 @@
       "Whole tone"
      ]
     ]
-   }
+   },
+   "trim": 3.9
   },
   "stepfilter": {
    "cat": "filter",
@@ -2960,7 +2983,8 @@
      "def": 6,
      "u": ""
     }
-   ]
+   ],
+   "trim": 1.4
   },
   "envfilter": {
    "cat": "filter",
@@ -3046,7 +3070,8 @@
      ]
     ]
    },
-   "wk": "envf"
+   "wk": "envf",
+   "trim": 2
   },
   "vocoder": {
    "cat": "filter",
@@ -3124,7 +3149,8 @@
       "Fifths"
      ]
     ]
-   }
+   },
+   "trim": 7.7
   },
   "wahpedal": {
    "cat": "filter",
@@ -3175,7 +3201,8 @@
      "def": 90,
      "u": "%"
     }
-   ]
+   ],
+   "trim": 8.8
   },
   "tilteq": {
    "cat": "filter",
@@ -3255,7 +3282,8 @@
      "u": "Hz",
      "log": true
     }
-   ]
+   ],
+   "trim": -4.7
   },
   "chorus": {
    "cat": "mod",
@@ -3360,7 +3388,8 @@
       "Rotary"
      ]
     ]
-   }
+   },
+   "trim": 2.1
   },
   "flanger": {
    "cat": "mod",
@@ -3423,7 +3452,8 @@
      "def": 50,
      "u": "%"
     }
-   ]
+   ],
+   "trim": 1.6
   },
   "phaser": {
    "cat": "mod",
@@ -3486,7 +3516,8 @@
      "def": 50,
      "u": "%"
     }
-   ]
+   ],
+   "trim": 1.8
   },
   "autopan": {
    "cat": "mod",
@@ -3565,7 +3596,8 @@
      "def": 70,
      "u": "%"
     }
-   ]
+   ],
+   "trim": 1.7
   },
   "freqshift": {
    "cat": "mod",
@@ -3605,7 +3637,8 @@
      "u": "%"
     }
    ],
-   "wk": "fshift"
+   "wk": "fshift",
+   "trim": 2.7
   },
   "doppler": {
    "cat": "mod",
@@ -3717,7 +3750,8 @@
       "Fast"
      ]
     ]
-   }
+   },
+   "trim": 2.2
   },
   "widener": {
    "cat": "mod",
@@ -3829,7 +3863,8 @@
       "Vibrato"
      ]
     ]
-   }
+   },
+   "trim": 2.8
   },
   "tape": {
    "cat": "texture",
@@ -3892,7 +3927,8 @@
      "def": 15,
      "u": "%"
     }
-   ]
+   ],
+   "trim": -3.9
   },
   "vinyl": {
    "cat": "texture",
@@ -3943,7 +3979,8 @@
      "def": 20,
      "u": "%"
     }
-   ]
+   ],
+   "trim": 1.8
   },
   "lossy": {
    "cat": "texture",
@@ -3994,7 +4031,8 @@
      "def": 30,
      "u": "%"
     }
-   ]
+   ],
+   "trim": 3.6
   },
   "stutter": {
    "cat": "texture",
@@ -4096,7 +4134,8 @@
      "def": 25,
      "u": "%"
     }
-   ]
+   ],
+   "trim": -12
   },
   "shortwave": {
    "cat": "texture",
@@ -4159,7 +4198,8 @@
      "def": 50,
      "u": "%"
     }
-   ]
+   ],
+   "trim": 5.6
   },
   "blur": {
    "cat": "texture",
@@ -4198,7 +4238,8 @@
      "def": 60,
      "u": "%"
     }
-   ]
+   ],
+   "trim": 2.5
   },
   "underwater": {
    "cat": "texture",
@@ -4249,7 +4290,8 @@
      "def": 100,
      "u": "%"
     }
-   ]
+   ],
+   "trim": 2.2
   },
   "distance": {
    "cat": "texture",
@@ -4288,7 +4330,8 @@
      "def": 50,
      "u": "%"
     }
-   ]
+   ],
+   "trim": 4.7
   },
   "wind": {
    "cat": "texture",
@@ -4327,7 +4370,8 @@
      "def": 25,
      "u": "%"
     }
-   ]
+   ],
+   "trim": 2
   },
   "cassette": {
    "cat": "texture",
@@ -4378,7 +4422,8 @@
      "def": 30,
      "u": "%"
     }
-   ]
+   ],
+   "trim": -2.9
   },
   "digitaldelay": {
    "cat": "delay",
@@ -4999,7 +5044,8 @@
      "def": 50,
      "u": "%"
     }
-   ]
+   ],
+   "trim": -1.8
   },
   "slapback": {
    "cat": "delay",
@@ -5603,7 +5649,8 @@
       "Hold / release"
      ]
     }
-   ]
+   ],
+   "trim": -12.5
   },
   "ambience": {
    "cat": "verb",
@@ -5983,7 +6030,8 @@
       "Steep"
      ]
     ]
-   }
+   },
+   "trim": 1.4
   },
   "humremover": {
    "cat": "util",

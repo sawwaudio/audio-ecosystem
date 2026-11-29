@@ -14,6 +14,9 @@ let XL={};try{XL=JSON.parse(document.getElementById('ae-i18n-x').textContent)}ca
 function pickLang(v){v=String(v||'').toLowerCase();if(LANGS.includes(v))return v;const p=v.split(/[-_]/)[0];return LANGS.includes(p)?p:null}
 const EXACT={
 // v0.87 ペダル 第2版
+'90種類から、使うものだけ':'90 effects — show only the ones you use',
+
+// v0.87 ペダル 第2版
 '重ね方によっては、急に音が大きくなることがあります（やまびこや残響の繰り返しを強くした時、歪み・圧縮・持ち上げる台を重ねた時など）。新しい組み合わせは、音量を少し下げてから試してください。音づくりの幅を狭めないよう、ペダルの音量は自動では抑えていません（出口のリミッターが音割れだけを防ぎます）。':'Some combinations can suddenly get much louder (strong echo or reverb repeats, or stacking drive, compression and boost pedals). Turn the volume down a little before trying a new combination. To keep your sound design open, pedal levels are not reduced automatically — the output limiter only prevents clipping.','⚠ 音が急に大きくなりました。耳に気をつけて、音量やペダルのつまみを確かめてください。':'⚠ The sound just got much louder. Mind your ears and check the volume and pedal knobs.','100種類から、使うものだけ':'100 effects — show only the ones you use',
 
 // v0.93 みんなの声

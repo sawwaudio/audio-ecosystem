@@ -6,7 +6,7 @@ const pg=await b.newPage({viewport:{width:390,height:900}});pg.on('pageerror',e=
 await pg.goto('http://localhost:8765/index.html?lang=ja');await pg.waitForTimeout(1200);
 await pg.evaluate(()=>{document.getElementById('pedalSection').open=true});
 R.note=await pg.evaluate(()=>{const n=document.querySelector('#pedalSection .pdLoudNote');const r=n.getBoundingClientRect();return {txt:n.textContent,vis:r.height>0,loudHidden:document.getElementById('pdLoud').hidden,sum:document.querySelector('#pedalSection summary .micro').textContent}});
-ok('note_visible',R.note.vis&&R.note.txt.includes('急に音が大きくなる')&&R.note.txt.includes('自動では抑えていません')&&R.note.loudHidden&&R.note.sum.startsWith('100種類'));
+ok('note_visible',R.note.vis&&R.note.txt.includes('急に音が大きくなる')&&R.note.txt.includes('自動では抑えていません')&&R.note.loudHidden&&R.note.sum.startsWith('90種類'));
 // 静かな状態でペダルを1台オン → 知らせない
 await pg.evaluate(()=>{for(const id of [...__pedals.state().chain.map(e=>e.id)])__pedals.remove(id);__pedals.add('utility');__pedals.setVal('utility','gain',-18);__pedals.setOn('utility',true)});
 await pg.click('#play');await pg.waitForTimeout(5000);

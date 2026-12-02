@@ -47,7 +47,7 @@ window.step=(E,on,draw)=>{v.on=on;v.dt=V2_DT;if(!draw){const B=v2Buf(v);const P=
   const srt=[...L].sort((a,b)=>a-b),med=srt[srt.length>>1],mn=srt[0];console.error(`seed ${SEED} 明るさ 最小/中央値 ${(mn/med).toFixed(2)}`);
   if(mn>=med*.35)break;SEED+=7919}
  await pg.evaluate(s=>window.reset(s),SEED);await warm();
- const ff=cp.spawn('ffmpeg',['-v','error','-y','-f','image2pipe','-framerate',String(FPS),'-c:v','mjpeg','-i','-','-i',AUDIO,'-t',String(NF/FPS),'-map','0:v','-map','1:a','-c:v','libx264','-preset','veryfast','-crf','18','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-ar','48000','-movflags','+faststart',OUT],{stdio:['pipe','inherit','inherit']});
+ const ff=cp.spawn('ffmpeg',['-v','error','-y','-f','image2pipe','-framerate',String(FPS),'-c:v','mjpeg','-i','-','-i',AUDIO,'-t',String(NF/FPS),'-map','0:v','-map','1:a','-c:v','libx264','-preset','fast','-crf','12','-pix_fmt','yuv420p','-c:a','aac','-b:a','320k','-ar','48000','-movflags','+faststart',OUT],{stdio:['pipe','inherit','inherit']});
  const t0=Date.now();
  for(let f=0;f<NF;f++){const url=await pg.evaluate(([E,on])=>window.step(E,on,true),[feats[f].E,feats[f].on]);
   if(!ff.stdin.write(Buffer.from(url.slice(url.indexOf(',')+1),'base64')))await new Promise(r=>ff.stdin.once('drain',r));

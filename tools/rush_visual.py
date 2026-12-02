@@ -6,6 +6,7 @@
 どちらも：最初のコマから明るい絵がある。画面全体の明るさの急な変化は1秒3回以下（光過敏への配慮・tools/reels/qa.py で確認）。
 使い方：python3 tools/rush_visual.py --look burst --audio a.wav --events ev.json --out v.mp4 [--seed 0] [--hue 0.6]
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'reels')); import encode as ENC  # 書き出しの設定（tools/reels/encode.py）
 import argparse, json, subprocess
 import numpy as np, cv2
 
@@ -34,8 +35,8 @@ def since(arr, t):
 
 def ff(path):
     return subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-i', a.audio,
-                             '-vf', 'scale=1080:1920:flags=lanczos,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-maxrate', '12M', '-bufsize', '24M',
-                             '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', path], stdin=subprocess.PIPE)
+                             '-vf', 'scale=1080:1920:flags=lanczos,format=yuv420p', *ENC.V_FINAL,
+                             *ENC.A_FINAL, '-shortest', '-movflags', '+faststart', path], stdin=subprocess.PIPE)
 
 def burst():
     P = np.zeros((0, 7), np.float32)   # x, y, vx, vy, life, hue, size

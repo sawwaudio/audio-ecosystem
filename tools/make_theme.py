@@ -6,6 +6,7 @@
 - 映像は毎日動画と同じ（render_visual.js のシェーダー＋specimen_mask.py の標本）。
 使い方：python3 tools/make_theme.py --app ../audio-ecosystem-sounds-1/index.html --out <出力フォルダ> [--theme japan-summer ...]
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'reels')); import encode as ENC  # 書き出しの設定（tools/reels/encode.py）
 import argparse, hashlib, json, os, re, subprocess, sys, textwrap
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 B = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'; R = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
@@ -105,12 +106,12 @@ for key in a.theme:
     dt(f'{n} field recordings · {" / ".join(lic)} · credits in caption', R, 26, 60, 1580, al(.4, E), '0xdfe9e3')
     dt(f'Didgeridoo, organ pedal, {name.lower()}: VCSL (Versilian Studios) · CC0 1.0', R, 24, 60, 1620, al(.4, E), '0xa9c1b6')
     vf = os.path.join(od, 'vf.txt'); out = os.path.join(od, f'saww_theme_{key}.mp4')
-    open(vf, 'w').write(f'[0:v]eq=contrast=1.12:brightness=0.03,format=yuva420p[b];[1:v]scale=1080:1920:flags=bicubic,format=gray[m];[b][m]alphamerge[bm];'
-                        f'[4:v]scale=1080:1920:flags=bicubic,gblur=sigma=1.1,format=gray[rm];[5:v]format=yuva420p[rc];[rc][rm]alphamerge[rg];'
+    open(vf, 'w').write(f'[0:v]eq=contrast=1.12:brightness=0.03,format=yuva420p[b];[1:v]scale=1080:1920:flags=lanczos,format=gray[m];[b][m]alphamerge[bm];'
+                        f'[4:v]scale=1080:1920:flags=lanczos,gblur=sigma=1.1,format=gray[rm];[5:v]format=yuva420p[rc];[rc][rm]alphamerge[rg];'
                         f'[2:v][bm]overlay=shortest=1[x];[x][rg]overlay=shortest=1,' + ','.join(fs) + ',format=yuv420p[v]')
     run(['ffmpeg', '-v', 'error', '-y', '-i', base, '-i', mask, '-f', 'lavfi', '-i', f'color=black:s=1080x1920:r=30:d={S}', '-i', wav, '-i', rim,
-         '-f', 'lavfi', '-i', f'color=0xf3e6d2:s=1080x1920:r=30:d={S}', '-filter_complex_script', vf, '-map', '[v]', '-map', '3:a', '-c:a', 'aac', '-b:a', '192k',
-         '-c:v', 'libx264', '-preset', 'medium', '-crf', '22', '-maxrate', '10M', '-bufsize', '20M', '-movflags', '+faststart', out])
+         '-f', 'lavfi', '-i', f'color=0xf3e6d2:s=1080x1920:r=30:d={S}', '-filter_complex_script', vf, '-map', '[v]', '-map', '3:a', *ENC.A_FINAL,
+         *ENC.V_FINAL, '-movflags', '+faststart', out])
     # ── 説明文 ──
     cred = []
     for i in T['fields']:

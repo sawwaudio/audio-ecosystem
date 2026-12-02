@@ -11,6 +11,7 @@
 
 使い方：python3 tools/pattern_visual.py --mode komorebi --audio a.wav --out v.mp4 --sec 30 --seed 1 [--params '{"sway":1.2}']
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'reels')); import encode as ENC  # 書き出しの設定（tools/reels/encode.py）
 import argparse, json, subprocess, wave
 import numpy as np, cv2
 
@@ -19,7 +20,8 @@ ap.add_argument('--audio', required=True); ap.add_argument('--out', required=Tru
 ap.add_argument('--sec', type=float, default=30); ap.add_argument('--fps', type=int, default=30); ap.add_argument('--seed', type=int, default=0)
 ap.add_argument('--params', default='{}', help='patterns.json の visual.params（JSON）')
 a = ap.parse_args(); P = json.loads(a.params)
-W, H = 360, 640; N = int(a.sec * a.fps); rng = np.random.default_rng(a.seed)
+# 2026-12-03：描く解像度を 360×640 → 540×960 に（広げた時のにじみを減らす）
+W, H = 540, 960;  N = int(a.sec * a.fps); rng = np.random.default_rng(a.seed)
 pr = lambda k, d: float(P.get(k, d))
 
 # ---- 音の特徴：低域・中域・高域（0.5秒の平均） ----
@@ -117,7 +119,7 @@ else:
         return img
 
 proc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(a.fps), '-i', '-',
-                         '-vf', 'scale=1080:1920:flags=bicubic,gblur=sigma=1.6,noise=alls=4:allf=t,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', a.out], stdin=subprocess.PIPE)
+                         '-vf', 'scale=1080:1920:flags=lanczos,gblur=sigma=1.6,noise=alls=4:allf=t,format=yuv420p', *ENC.V_INTER, a.out], stdin=subprocess.PIPE)
 fin, fout = pr('fade_in', 1.2), pr('fade_out', 1.5)
 # 文字の下だけ、なだらかに暗くする（明るい光の上でも題名・クレジットが読めるように。title_y は 1080×1920 の座標）
 ty = pr('title_y', 820) / 3 + 30; scrim = (1 - pr('scrim', .5) * np.exp(-((yy - ty) / 62) ** 2) - .45 * np.exp(-((yy - 573) / 26) ** 2))[..., None]

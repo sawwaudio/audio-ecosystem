@@ -6,6 +6,7 @@
 - 録音は CC0・PD・CC BY だけ。環境音（雨・水・風・森）を中心に選ぶ。tools/calm_history.json に記録し、毎日動画（daily_history.json）の直近14本とも重ならないようにする。
 使い方：python3 tools/make_calm.py --app ../audio-ecosystem-sounds-1/index.html --out <出力> --start 2026-11-15 --days 7
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'reels')); import encode as ENC  # 書き出しの設定（tools/reels/encode.py）
 import argparse, datetime, hashlib, json, os, re, subprocess, sys, textwrap
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 B = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'; R = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'; L = '/usr/share/fonts/opentype/noto/NotoSansCJK-Light.ttc'
@@ -119,8 +120,8 @@ for d in range(a.days):
     dt(cut(f'Recording: {r["author"]} · {r["license"]}', 52), R, 26, '(w-text_w)/2', 1700, al(1.0, E), '0xcfc8b5')
     vf = os.path.join(od, 'vf.txt'); open(vf, 'w').write(','.join(fs) + ',format=yuv420p')
     out = os.path.join(od, f'saww_calm_{date}_{i}.mp4')
-    run(['ffmpeg', '-v', 'error', '-y', '-i', vsrc, '-i', asrc, '-filter_script:v', vf, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20',
-         '-maxrate', '10M', '-bufsize', '20M', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out])
+    run(['ffmpeg', '-v', 'error', '-y', '-i', vsrc, '-i', asrc, '-filter_script:v', vf, '-map', '0:v', '-map', '1:a', *ENC.V_FINAL,
+         *ENC.A_FINAL, '-shortest', '-movflags', '+faststart', out])
     cap = f"""[YouTube Shorts title]
 {(cut(main, 56) + ' — ' + str(int(round(S))) + ' seconds ' + UEN) if ts == 'use' else (cut(main, 62) + ' | real nature sound, ' + str(int(round(S))) + ' sec')} #Shorts
 

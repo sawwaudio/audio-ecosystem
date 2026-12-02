@@ -16,6 +16,7 @@ v2（同日「俯瞰して神改善できるか？」）で、ショートとし
 使い方（アプリ本体 sawwaudio/audio-ecosystem のフォルダで python3 -m http.server 8765 を起動し、直下に audio-ecosystem-sounds-1 をリンクしてから）：
   python3 tools/make_pedal.py --app ../audio-ecosystem/index.html --out <出力フォルダ> --start 2026-12-04 --days 7 [--recipe loop-echo] [--rec <録音id>] [--no-history]
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'reels')); import encode as ENC  # 書き出しの設定（tools/reels/encode.py）
 import argparse, datetime, hashlib, json, math, os, re, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -191,7 +192,7 @@ def build(day, rid, rk, n_made):
     last = [-9] * n
     ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-i', bg, '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-i', wav,
                            '-filter_complex', '[0:v]scale=1080:1920,format=rgba,colorchannelmixer=rr=.78:gg=.78:bb=.78[b];[b][1:v]overlay=0:0:format=auto,format=yuv420p[v]', '-map', '[v]', '-map', '2:a',
-                           '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-profile:v', 'high', '-r', str(FPS), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-t', str(SEC), '-movflags', '+faststart', os.path.join(od, 'video.mp4')], stdin=subprocess.PIPE)
+                           *ENC.V_FINAL, '-r', str(FPS), *ENC.A_FINAL, '-ar', '48000', '-t', str(SEC), '-movflags', '+faststart', os.path.join(od, 'video.mp4')], stdin=subprocess.PIPE)
     nfr = int(SEC * FPS); prev_on = [None] * n
     for f in range(nfr):
         t = f / FPS; im = titl.copy(); d = ImageDraw.Draw(im); stt = state_at(t); ev_on = on_for(stt[1])

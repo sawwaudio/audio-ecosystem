@@ -4,6 +4,7 @@
 音に合わせて：低域で大きな光がゆっくり明るくなり、高域で小さな光がまたたく。動きはどれも遅く、急な変化は平滑化する。
 使い方：python3 tools/calm_visual.py --audio a.wav --out v.mp4 --sec 30 --palette forest --seed 1
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'reels')); import encode as ENC  # 書き出しの設定（tools/reels/encode.py）
 import argparse, subprocess, wave
 import numpy as np
 ap = argparse.ArgumentParser(); ap.add_argument('--audio', required=True); ap.add_argument('--out', required=True)
@@ -19,7 +20,8 @@ PAL = {
     'dawn':   ((0.12, 0.07, 0.06), (0.02, 0.02, 0.04), [(1.0, .75, .55), (1.0, .88, .70), (.95, .70, .75), (1.0, .97, .88)]),
 }
 top, bot, cols = PAL[a.palette]
-W, H = 360, 640; N = int(a.sec * a.fps); rng = np.random.default_rng(a.seed)
+# 2026-12-03：描く解像度を 360×640 → 540×960 に（広げた時のにじみを減らす）
+W, H = 540, 960;  N = int(a.sec * a.fps); rng = np.random.default_rng(a.seed)
 
 w = wave.open(a.audio); sr = w.getframerate(); ch = w.getnchannels()
 x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32).reshape(-1, ch).mean(1) / 32768
@@ -40,7 +42,7 @@ g = (yy / H)[..., None]; bg = (1 - g) * np.array(top) + g * np.array(bot)
 cols = np.array(cols)
 vig = (1 - .55 * (((xx - W / 2) / (W * .75)) ** 2 + ((yy - H / 2) / (H * .7)) ** 2))[..., None].clip(.25, 1)
 p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(a.fps), '-i', '-',
-                      '-vf', 'scale=1080:1920:flags=bicubic,gblur=sigma=2,noise=alls=5:allf=t,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', a.out], stdin=subprocess.PIPE)
+                      '-vf', 'scale=1080:1920:flags=lanczos,gblur=sigma=2,noise=alls=5:allf=t,format=yuv420p', *ENC.V_INTER, a.out], stdin=subprocess.PIPE)
 lx, ly = W * rng.uniform(.6, .9), H * rng.uniform(.05, .2)   # 斜め上から差す光
 for f in range(N):
     t = f / a.fps; img = bg.copy()

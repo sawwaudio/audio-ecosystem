@@ -11,6 +11,7 @@
 - 録音は CC0・PD・CC BY のみ。帰属表示を画面と説明欄に。効能はうたわない。事実でない言い方（「人の声に聞こえる」等）はしない。
 使い方：python3 tools/make_wow.py --app ../audio-ecosystem/index.html --out <出力> --ids yellowstone-lake-sings,bat-slowed [--start 2026-12-04]
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'reels')); import encode as ENC  # 書き出しの設定（tools/reels/encode.py）
 import argparse, datetime, json, math, os, re, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -111,7 +112,7 @@ def build(day, rid):
         return o
     ovq = overlay('q', 0); ova = {}
     ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-i', wav, '-map', '0:v', '-map', '1:a',
-                           '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-t', str(SEC), '-movflags', '+faststart', os.path.join(od, 'video.mp4')], stdin=subprocess.PIPE)
+                           *ENC.V_FINAL, '-pix_fmt', 'yuv420p', *ENC.A_FINAL, '-ar', '48000', '-t', str(SEC), '-movflags', '+faststart', os.path.join(od, 'video.mp4')], stdin=subprocess.PIPE)
     fade = np.linspace(0.25, 1, 140)[None, :, None]  # 左端を少し暗く
     for f in range(int(SEC * FPS)):
         t = f / FPS; c1 = int(VIS * PPS + t * PPS); c0 = c1 - play

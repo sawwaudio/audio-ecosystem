@@ -6,6 +6,7 @@
 - 使った録音は tools/daily_history.json に記録し、同じ録音・同じ分類・同じ映像が続かないように回す。
 使い方：python3 tools/make_daily.py --app ../audio-ecosystem-sounds-1/index.html --out <出力フォルダ> --start 2026-11-14 --days 7
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'reels')); import encode as ENC  # 書き出しの設定（tools/reels/encode.py）
 import argparse, datetime, hashlib, json, os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 B = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'; R = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
@@ -108,14 +109,14 @@ for d in range(a.days):
     dt('Play this sound yourself.', B, 58, '(w-text_w)/2', 220, al(TE, E)); dt('saww audio ecosystem', B, 50, '(w-text_w)/2', 315, al(TE, E)); dt(URL, R, 32, '(w-text_w)/2', 400, al(TE, E), '0xa9c1b6')
     dt(cut(f'Recording: {r["author"]} · {r["license"]}', 52), R, 30, 60, 1560, al(.4, E), '0xdfe9e3'); dt('Didgeridoo & organ pedal: VCSL (Versilian Studios) · CC0 1.0' if a.mix == 'didge' else 'Real field recording · full credits in caption', R, 24, 60, 1610, al(.4, E), '0xa9c1b6')
     vf = os.path.join(od, 'vf.txt'); out = os.path.join(od, f'saww_{date}_{i}.mp4')
-    enc = ['-c:v', 'libx264', '-preset', 'medium', '-crf', '22', '-maxrate', '10M', '-bufsize', '20M', '-movflags', '+faststart', out]
+    enc = [*ENC.V_FINAL, '-movflags', '+faststart', out]
     if a.look == 'specimen':
-        open(vf, 'w').write(f'[0:v]eq=contrast=1.12:brightness=0.03,format=yuva420p[b];[1:v]scale=1080:1920:flags=bicubic,format=gray[m];[b][m]alphamerge[bm];'
-                            f'[4:v]scale=1080:1920:flags=bicubic,gblur=sigma=1.1,format=gray[rm];[5:v]format=yuva420p[rc];[rc][rm]alphamerge[rg];'
+        open(vf, 'w').write(f'[0:v]eq=contrast=1.12:brightness=0.03,format=yuva420p[b];[1:v]scale=1080:1920:flags=lanczos,format=gray[m];[b][m]alphamerge[bm];'
+                            f'[4:v]scale=1080:1920:flags=lanczos,gblur=sigma=1.1,format=gray[rm];[5:v]format=yuva420p[rc];[rc][rm]alphamerge[rg];'
                             f'[2:v][bm]overlay=shortest=1[x];[x][rg]overlay=shortest=1,' + ','.join(fs) + ',format=yuv420p[v]')
         run(['ffmpeg', '-v', 'error', '-y', '-i', base, '-i', mask, '-f', 'lavfi', '-i', f'color=black:s=1080x1920:r=30:d={a.sec}', '-i', wav,
              '-i', os.path.join(od, 'rim.mp4'), '-f', 'lavfi', '-i', f'color=0xf3e6d2:s=1080x1920:r=30:d={a.sec}',
-             '-filter_complex_script', vf, '-map', '[v]', '-map', '3:a', '-c:a', 'aac', '-b:a', '192k'] + enc)
+             '-filter_complex_script', vf, '-map', '[v]', '-map', '3:a', *ENC.A_FINAL] + enc)
     else:
         open(vf, 'w').write(('eq=gamma=1.25:saturation=1.1,' if a.look == 'v2' else '') + ','.join(fs) + ',format=yuv420p')   # v2：暗い地に光を積む絵なので、全テンプレート共通で少し持ち上げる（最初の1秒の明るさ）
         run(['ffmpeg', '-v', 'error', '-y', '-i', base, '-filter_script:v', vf, '-c:a', 'copy'] + enc)

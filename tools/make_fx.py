@@ -10,6 +10,7 @@ make_wow.py（聞いたことない自然の音：日本語の問いかけ・音
 使い方（アプリ本体のフォルダで python3 -m http.server 8765、直下に audio-ecosystem-sounds-1 のリンク）：
   python3 tools/make_fx.py --app ../audio-ecosystem/index.html --out <出力> --ids yellowstone-lake-sings,ricefield-frogs [--start 2026-12-04]
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'reels')); import encode as ENC  # 書き出しの設定（tools/reels/encode.py）
 import argparse, datetime, json, math, os, re, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -144,7 +145,7 @@ def build(day, rid):
         if sub: d.text((CX, py + 92), sub, font=font(FR, 30), fill=(235, 235, 235, int(255 * al)), anchor='ma')
         chips(d, state == 'on', k); ov[key] = o; return o
     ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-i', wav, '-map', '0:v', '-map', '1:a',
-                           '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-t', str(SEC), '-movflags', '+faststart', os.path.join(od, 'video.mp4')], stdin=subprocess.PIPE)
+                           *ENC.V_FINAL, '-pix_fmt', 'yuv420p', *ENC.A_FINAL, '-ar', '48000', '-t', str(SEC), '-movflags', '+faststart', os.path.join(od, 'video.mp4')], stdin=subprocess.PIPE)
     fade = np.linspace(0.25, 1, 140)[None, :, None]
     for f_ in range(int(SEC * FPS)):
         t = f_ / FPS; c1 = int(VIS * PPS + t * PPS); c0 = c1 - play

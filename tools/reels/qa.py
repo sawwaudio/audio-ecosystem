@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """書き出したリールの品質チェック（動画全体を磨くための、毎回の最低線）。結果は動画と同じフォルダの qa.json。
 - 形式：1080×1920・H.264・AAC・長さ
+- 画質（2026-12-03〜）：色の情報が BT.709、映像 6Mbps 以上、音声 AAC 200kbps 以上（320k で書き出す）・48kHz（tools/reels/encode.py の設定で書き出したか）
 - 音量：統合ラウドネス −20〜−13 LUFS、トゥルーピーク −1 dBTP 以下
 - 最初の1秒：真っ黒でない（平均輝度 0.04 以上）＝フィードで止まってもらう最初の絵があるか
 - 点滅：明るさの急な変化（前のコマとの差 0.10 以上）が1秒に3回を超えない（光過敏への配慮）
@@ -15,6 +16,10 @@ v = next(s for s in pr['streams'] if s['codec_type'] == 'video'); au = [s for s 
 R['size'] = f"{v['width']}x{v['height']}"; R['codec'] = v['codec_name']; R['audio'] = au[0]['codec_name'] if au else None; R['sec'] = round(float(pr['format']['duration']), 2)
 if R['size'] != '1080x1920': bad.append('size')
 if R['codec'] != 'h264' or R['audio'] != 'aac': bad.append('codec')
+R['color'] = v.get('color_primaries'); R['v_kbps'] = round(int(v.get('bit_rate') or pr['format'].get('bit_rate') or 0) / 1000); R['a_kbps'] = round(int(au[0].get('bit_rate') or 0) / 1000) if au else 0; R['a_rate'] = int(au[0].get('sample_rate') or 0) if au else 0
+if R['color'] != 'bt709': bad.append('color')
+if R['v_kbps'] < 6000: bad.append('video_bitrate')
+if au and (R['a_kbps'] < 200 or R['a_rate'] != 48000): bad.append('audio_quality')  # 320k で書き出しても、静かな音では実際の値が 240k 前後になる
 el = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', f, '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr
 m = re.findall(r'I:\s+(-?[\d.]+) LUFS', el); pk = re.findall(r'Peak:\s+(-?[\d.]+) dBFS', el)
 R['lufs'] = float(m[-1]) if m else None; R['true_peak'] = float(pk[-1]) if pk else None

@@ -11,6 +11,7 @@
 音は録音そのもの（slow だけ速さを変える）。映像は音から作る。録音は CC0・PD・CC BY だけ。クレジットは画面と説明欄に。効能はうたわない。
 使い方：python3 tools/make_variety.py --app ../audio-ecosystem/index.html --out <出力> --styles scope,ripple,list3,slow,pov,radial [--only <style>:<id>[+id2+id3]]
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'reels')); import encode as ENC  # 書き出しの設定（tools/reels/encode.py）
 import argparse, json, math, os, re, subprocess, sys, colorsys
 import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
@@ -136,7 +137,7 @@ class Out:
     def __init__(s, od, name, wav, sec):
         s.path = os.path.join(od, name)
         s.ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-i', wav, '-map', '0:v', '-map', '1:a',
-                                 '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-c:a', 'aac', '-b:a', '192k', '-ar', str(SR), '-t', str(sec), '-movflags', '+faststart', s.path], stdin=subprocess.PIPE)
+                                 *ENC.V_FINAL, *ENC.A_FINAL, '-t', str(sec), '-movflags', '+faststart', s.path], stdin=subprocess.PIPE)
     def put(s, fr): s.ff.stdin.write(np.ascontiguousarray(fr).tobytes())
     def close(s): s.ff.stdin.close(); s.ff.wait()
 

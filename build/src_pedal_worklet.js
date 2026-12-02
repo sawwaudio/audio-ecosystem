@@ -12,12 +12,13 @@ class SawwFx extends AudioWorkletProcessor{
   if(this.t==='envf'){this.ev=[0,0];this.sv=[[0,0],[0,0]]}
   if(this.t==='gate'){this.ev=0;this.g=0;this.hold=0}
   if(this.t==='trans'){this.f=0;this.s=0}
+  if(this.t==='fdn')this.fdnInit()
   if(this.t==='crush'){this.acc=0;this.hold=[0,0]}
   if(this.t==='tstop'){this.N=Math.floor(sr*(p.bufSec||12));this.b=[new Float32Array(this.N),new Float32Array(this.N)];this.w=0;this.r=0;this.s=1;this.eng=false}}
  rnd(){this.seed=(this.seed*1664525+1013904223)>>>0;return this.seed/4294967296}
  rd(ch,pos){const N=this.N;pos=((pos%N)+N)%N;const i=Math.floor(pos),f=pos-i,b=this.b[ch];return b[i]*(1-f)+b[(i+1)%N]*f}
  process(inputs,outputs,params){const inp=inputs[0]||[],out=outputs[0];const n=out[0].length,chs=out.length;const ins=[inp[0]||new Float32Array(n),inp[1]||inp[0]||new Float32Array(n)];
-  if(this.t==='micro'||this.t==='glitch')this.micro(ins,out,n,chs,params.hold[0]);else if(this.t==='memory')this.memory(ins,out,n,chs);else if(this.t==='swell')this.swell(ins,out,n,chs);else if(this.t==='mel')this.mel(ins,out,n,chs);else if(this.t==='fshift')this.fshift(ins,out,n,chs);else if(this.t==='envf')this.envf(ins,out,n,chs);else if(this.t==='gate')this.gatep(ins,out,n,chs);else if(this.t==='trans')this.trans(ins,out,n,chs);else if(this.t==='crush')this.crush(ins,out,n,chs);else if(this.t==='tstop')this.tstop(ins,out,n,chs,params.hold[0]);return true}
+  if(this.t==='micro'||this.t==='glitch')this.micro(ins,out,n,chs,params.hold[0]);else if(this.t==='memory')this.memory(ins,out,n,chs);else if(this.t==='swell')this.swell(ins,out,n,chs);else if(this.t==='mel')this.mel(ins,out,n,chs);else if(this.t==='fshift')this.fshift(ins,out,n,chs);else if(this.t==='envf')this.envf(ins,out,n,chs);else if(this.t==='gate')this.gatep(ins,out,n,chs);else if(this.t==='trans')this.trans(ins,out,n,chs);else if(this.t==='fdn')this.fdn(ins,out,n,chs);else if(this.t==='crush')this.crush(ins,out,n,chs);else if(this.t==='tstop')this.tstop(ins,out,n,chs,params.hold[0]);return true}
  // 窓の長さ L のループを2つの読み出しで交互に（sin² で重ねる）。つかんでいない間は書き続ける。u は「書き込み位置からどれだけ後ろか」を窓の中の割合で表す
  micro(ins,out,n,chs,holdP){const c=this.c,sr=this.sr,N=this.N;let L=Math.max(256,Math.min(N-512,Math.floor((c.len||1)*sr))),fb=c.fb||0;
   for(let i=0;i<n;i++){let hold=holdP>.5,s=c.speed==null?1:c.speed;
@@ -79,6 +80,30 @@ class SawwFx extends AudioWorkletProcessor{
  trans(ins,out,n,chs){const c=this.c,sr=this.sr,fa=1-Math.exp(-1/(sr*.0008)),fr=1-Math.exp(-1/(sr*.02)),sa=1-Math.exp(-1/(sr*.025)),sr2=1-Math.exp(-1/(sr*.25)),A=(c.attack||0),S=(c.sustain||0);
   for(let i=0;i<n;i++){const x=Math.max(Math.abs(ins[0][i]),Math.abs(ins[1][i]));this.f+=(x-this.f)*(x>this.f?fa:fr);this.s+=(x-this.s)*(x>this.s?sa:sr2);const r=(this.f+1e-5)/(this.s+1e-5);
    let g=Math.pow(Math.min(8,Math.max(.125,r)),A*1.2)*Math.pow(Math.min(8,Math.max(.125,1/r)),S*1.2);g=Math.min(6,Math.max(.05,g));out[0][i]=ins[0][i]*g;if(chs>1)out[1][i]=ins[1][i]*g}}
+ // v0.96 なめらかな残響（FDN：8本の遅延線を、ハウスホルダー行列で混ぜて戻す）。雑音の素を畳み込む残響より、
+ // 響きが時間とともに自然に密になり、高い音から消え（遅延線ごとのローパス）、遅延線の長さをゆっくり揺らすので金属的な鳴りが出にくい。
+ // 入口：プリディレイ → 4段のオールパス（拡散）。森の響き（early>0）は、木や地面に当たった最初の反射（0〜130ms の不規則な数本）を足す。
+ // 設定：decay（RT60 秒）・size（0.3〜2：部屋の大きさ）・damp（Hz：響きの中のローパス）・mod（0〜1）・pre（ms）・early（0〜1）・width（0〜1）・diff（0〜1：拡散）
+ fdnInit(){const sr=this.sr;this.L=[.0297,.0371,.0411,.0437,.0530,.0593,.0679,.0793];this.fb=this.L.map(l=>new Float32Array(Math.ceil(l*2.05*sr)+64));this.fw=0;this.lp=new Float32Array(8);this.ph=this.L.map((_,i)=>i*.77);this.rt=[.31,.47,.53,.67,.71,.83,.97,1.13];
+  this.PN=Math.ceil(sr*.4);this.pb=[new Float32Array(this.PN),new Float32Array(this.PN)];this.pw=0;
+  this.apL=[142,107,379,277].map(x=>Math.round(x*sr/29761));this.ap=[0,1].map(()=>this.apL.map(l=>({b:new Float32Array(l),i:0})));
+  let s=777;const r=()=>{s=(s*16807)%2147483647;return s/2147483647};this.er=[];for(let k=0;k<11;k++)this.er.push({t:Math.round(sr*(.006+r()*.124)),g:(.75-k*.045)*(r()<.5?-1:1),ch:k%2})}
+ fdn(ins,out,n,chs){const c=this.c,sr=this.sr,size=Math.min(2,Math.max(.3,c.size||1)),rt=Math.max(.2,c.decay||3),a=1-Math.exp(-2*Math.PI*Math.min(18000,Math.max(300,c.damp||6000))/sr),
+  md=(c.mod==null?.4:c.mod)*10,pre=Math.min(this.PN-2,Math.round((c.pre||0)*sr/1000)),er=c.early||0,wd=c.width==null?1:c.width,dg=.45+.25*(c.diff==null?.7:c.diff);
+  const N=8,len=this.L.map(l=>l*size*sr),g=len.map(l=>Math.pow(10,-3*l/(rt*sr))),inc=this.rt.map(x=>2*Math.PI*x/sr),fb=this.fb;
+  for(let i=0;i<n;i++){const xl=ins[0][i],xr=ins[1][i];this.pb[0][this.pw]=xl;this.pb[1][this.pw]=xr;
+   let il=this.pb[0][(this.pw-pre+this.PN)%this.PN],ir=this.pb[1][(this.pw-pre+this.PN)%this.PN];
+   // 最初の反射（森の響き）
+   let el=0,erR=0;if(er>0){for(const e of this.er){const v=this.pb[e.ch][(this.pw-pre-e.t+this.PN*2)%this.PN]*e.g;if(e.ch)erR+=v;else el+=v}el*=er*.35;erR*=er*.35}
+   this.pw=(this.pw+1)%this.PN;
+   // 拡散
+   for(let ch=0;ch<2;ch++){let x=ch?ir:il;for(const A of this.ap[ch]){const d=A.b[A.i],y=d-dg*x;A.b[A.i]=x+dg*y;A.i=(A.i+1)%A.b.length;x=y}if(ch)ir=x;else il=x}
+   const s=this.sv||(this.sv=new Float32Array(8));let sum=0;
+   for(let k=0;k<N;k++){const B=fb[k],M=B.length;this.ph[k]+=inc[k];if(this.ph[k]>6.283185307)this.ph[k]-=6.283185307;let pos=this.fw-len[k]-md*(1+Math.sin(this.ph[k]));pos=((pos%M)+M)%M;const j=Math.floor(pos),f=pos-j,v=B[j]*(1-f)+B[(j+1)%M]*f;
+    this.lp[k]+=a*(v-this.lp[k]);s[k]=this.lp[k]*g[k];sum+=s[k]}
+   const h=sum*2/N;for(let k=0;k<N;k++){const B=fb[k];B[this.fw%B.length]=s[k]-h+((k&1)?ir:il)*.5}
+   this.fw++;if(this.fw>1e9)this.fw=0;
+   const oL=(s[0]-s[2]+s[4]-s[6])*.5+el,oR=(s[1]-s[3]+s[5]-s[7])*.5+erR,m=(oL+oR)*.5,sd=(oL-oR)*.5*wd;out[0][i]=m+sd;if(chs>1)out[1][i]=m-sd}}
  // デシメーター：サンプルレートを下げて（同じ値を保つ）、ビット数を減らす
  crush(ins,out,n,chs){const c=this.c,step=Math.max(1,this.sr/Math.max(200,c.rate||8000)),q=Math.pow(2,(c.bits||8)-1);
   for(let i=0;i<n;i++){this.acc+=1;if(this.acc>=step){this.acc-=step;this.hold[0]=Math.round(ins[0][i]*q)/q;this.hold[1]=Math.round(ins[1][i]*q)/q}out[0][i]=this.hold[0];if(chs>1)out[1][i]=this.hold[1]}}

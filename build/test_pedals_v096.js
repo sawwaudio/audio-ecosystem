@@ -1,4 +1,4 @@
-// v0.95 ペダルボード 第6版（100種のうち、歪みの10台はカタログから隠し90種を表示・10の分類。音質の改善：残響・高さの部品・帰還・左右の揺れ・音量合わせ）の回帰テスト。python3 -m http.server 8765 で本体を配信して実行する。
+// v0.96 ペダルボード 第7版（定義110種、カタログに100種を表示。v0.96 でなめらかな残響 FDN・にじむ／左右別／ダッキングのディレイ・テープの揺らぎ・3バンドコンプ・ローパスゲートを追加）
 // 音：30台すべてをオフラインで鳴らす（数値が壊れない・大きすぎない・鳴る・オフは素通し）。主な台は中身も確かめる。
 // つなぎ：自然の録音を含む全体の音がペダルを通ること、試聴（audio 要素）もペダルを通ること。
 // 画面：空のボード→おすすめ→カタログで足す・外す・並べ替え・8台まで・つまみ（キー・ダブルクリック）・プリセット（旧形式も）・英語・はみ出し。
@@ -6,7 +6,7 @@ const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(
 const R={},fail=[];const ok=(k,c)=>{R[k+'_ok']=!!c;if(!c)fail.push(k)};const errs=[];
 const pg=await b.newPage({viewport:{width:390,height:900}});pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
 await pg.goto('http://localhost:8765/index.html?lang=ja');await pg.waitForTimeout(1200);
-R.count=await pg.evaluate(()=>__pedals.ids.length);ok('hundred',R.count===100);
+R.count=await pg.evaluate(()=>__pedals.ids.length);ok('count',R.count===110);
 // ── 音（オフライン） ──
 R.all=await pg.evaluate(async()=>{const P=__pedals,sr=44100,out={};const defs=id=>{const d=P.def[id],v={};for(const k of d.knobs)v[k.k]=k.def;if(d.steps)v[d.steps.k]=d.steps.def;return v};
  for(const id of P.ids){const d=P.def[id],v={};if(id==='tapeensemble')v.sens=-80;for(const k of d.knobs)v[k.k]=k.def;if(d.steps)v[d.steps.k]=d.steps.def;
@@ -92,13 +92,23 @@ R.dsp=await pg.evaluate(async()=>{const P=__pedals,sr=48000,out={};
  a=await run('tapeecho',{repeats:85},9,burst(.2));out.tapeecho=[+rms(a,sr*.3,sr*1.2).toFixed(4),+rms(a,sr*7,sr*9).toFixed(5)];
  {const [L,Rr]=await run('flanger',{mix:100},2,noise(.3),null,2);let sxy=0,sxx=0,syy=0;for(let i=sr;i<sr*2;i++){sxy+=L[i]*Rr[i];sxx+=L[i]*L[i];syy+=Rr[i]*Rr[i]}out.flangerCorr=+(sxy/Math.sqrt(sxx*syy)).toFixed(3)}
  {const [L,Rr]=await run('phaser',{mix:100},2,noise(.3),null,2);let sxy=0,sxx=0,syy=0;for(let i=sr;i<sr*2;i++){sxy+=L[i]*Rr[i];sxx+=L[i]*L[i];syy+=Rr[i]*Rr[i]}out.phaserCorr=+(sxy/Math.sqrt(sxx*syy)).toFixed(3)}
- {a=await run('reverb',{mix:100,decay:4},3,burst(.02));const zc=(s,e)=>{let z=0;for(let i=s+1;i<e;i++)if((a[i-1]<0)!==(a[i]<0))z++;return z/(e-s)};out.verbZc=[+zc(sr*.05,sr*.3).toFixed(4),+zc(sr*1.5,sr*2.5).toFixed(4)]}
+ {a=await run('reverb',{mix:100,decay:4},3,burst(.02));const zc=(s,e)=>{let d=0,x=0;for(let i=s+1;i<e;i++){d+=(a[i]-a[i-1])**2;x+=a[i]**2}return d/(x||1)};out.verbZc=[+zc(sr*.05,sr*.3).toFixed(4),+zc(sr*1.5,sr*2.5).toFixed(4)]}
+ // ── v0.96 ──
+ {const ir=await run('hallfdn',{decay:2,size:110,tone:60,mod:40,pre:0,mix:100},5,burst(.01),null,2);const [L,Rr]=ir;const e=(a,s,t)=>rms(a,sr*s,sr*t);out.fdn={early:+e(L,.1,.3).toFixed(4),mid:+e(L,1.1,1.3).toFixed(5),late:+e(L,2.1,2.3).toFixed(6)};
+  let sxy=0,sxx=0,syy=0;for(let i=sr*.1;i<sr*1.5;i++){sxy+=L[i]*Rr[i];sxx+=L[i]*L[i];syy+=Rr[i]*Rr[i]}out.fdn.corr=+(sxy/Math.sqrt(sxx*syy)).toFixed(3)}
+ {const a2=await run('hallfdn',{decay:15,size:200,tone:100,mod:100,pre:200,mix:100},6,noise(.5,2));let mx=0,fin=true;for(const x of a2){if(!Number.isFinite(x))fin=false;mx=Math.max(mx,Math.abs(x))}out.fdnMax={mx:+mx.toFixed(2),fin}}
+ a=await run('forest',{decay:2,trees:100,tone:40,mix:100},2,burst(.005));out.forest=+rms(a,0,sr*.15).toFixed(4);
+ a=await run('octaverb',{decay:3,up:100,down:100,mix:100},2.5,sine(440,1));out.octaverb=+rms(a,sr*1.2,sr*2).toFixed(4);
+ {const [L,Rr]=await run('dualdelay',{timeL:200,timeR:500,repeats:0,cross:0,mix:100},1.2,burst(.02),null,2);const pk=(a)=>{let m=0,j=0;for(let i=sr*.05;i<sr;i++)if(Math.abs(a[i])>m){m=Math.abs(a[i]);j=i}return +(j/sr).toFixed(2)};out.dual=[pk(L),pk(Rr)]}
+ {const held=await run('duckdelay',{time:300,repeats:60,duck:100,mix:100},3,sine(440,2)),free=await run('duckdelay',{time:300,repeats:60,duck:0,mix:100},3,sine(440,2));out.duck=[+rms(held,sr*1,sr*1.9).toFixed(4),+rms(free,sr*1,sr*1.9).toFixed(4),+rms(held,sr*2.1,sr*2.6).toFixed(4)]}
+ a=await run('lowpassgate',{sens:80,decay:10,reso:1.5,floor:200},1.5,noise(.3,99));out.lpg=+rms(a,sr*.5,sr*1.4).toFixed(4);
  // 既定のつまみで、自然の音に近いピンクノイズを通した時、素通しとの差が ±3.5dB に収まる
  const pinkBuf=oc=>{const n=sr*4,bf=oc.createBuffer(1,n,sr),d=bf.getChannelData(0);let b0=0,b1=0,b2=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;b0=.99765*b0+w*.099;b1=.963*b1+w*.2965;b2=.57*b2+w*1.0526;d[i]=(b0+b1+b2+w*.1848)*.05}return bf};
- out.lv={};for(const id of ['compressor','leveler','radio','autowah','vocoder','wahpedal','infinite','tapesat','shortwave','distance','blur']){const d0=P.def[id];const res=[];for(const on of [false,true]){const oc=new OfflineAudioContext(2,sr*4,sr);await P.ready(oc);const base={};for(const k of d0.knobs)base[k.k]=k.def;if(d0.steps)base[d0.steps.k]=d0.steps.def;const p=P.makePedal(oc,id,base);const s=oc.createBufferSource();s.buffer=pinkBuf(oc);s.connect(p.input);s.start();p.output.connect(oc.destination);p.setOn(on);res.push(rms((await oc.startRendering()).getChannelData(0),sr*1.5,sr*3.8))}out.lv[id]=+(20*Math.log10(res[1]/res[0])).toFixed(1)}
+ out.lv={};for(const id of ['compressor','leveler','radio','autowah','vocoder','wahpedal','infinite','tapesat','shortwave','distance','blur','hallfdn','platefdn','forest','octaverb','diffusedelay','dualdelay','duckdelay','wowflutter','multiband','lowpassgate']){const d0=P.def[id];const res=[];for(const on of [false,true]){const oc=new OfflineAudioContext(2,sr*4,sr);await P.ready(oc);const base={};for(const k of d0.knobs)base[k.k]=k.def;if(d0.steps)base[d0.steps.k]=d0.steps.def;const p=P.makePedal(oc,id,base);const s=oc.createBufferSource();s.buffer=pinkBuf(oc);s.connect(p.input);s.start();p.output.connect(oc.destination);p.setOn(on);res.push(rms((await oc.startRendering()).getChannelData(0),sr*1.5,sr*3.8))}out.lv[id]=+(20*Math.log10(res[1]/res[0])).toFixed(1)}
  return out});
 const D=R.dsp;
-ok('reverser',D.rvs>.01);ok('shifter_smooth',D.pump7<.06&&D.pumpM12<.07);ok('dub_no_runaway',D.dub[1]<D.dub[0]*.3);ok('tapeecho_no_runaway',D.tapeecho[1]<D.tapeecho[0]*.3);ok('stereo_mod',D.flangerCorr<.9&&D.phaserCorr<.9);ok('reverb_darkens',D.verbZc[1]<D.verbZc[0]*.85);ok('levels_matched',Object.entries(D.lv).every(([k,x])=>k==='distance'?x<-3&&x>-9:Math.abs(x)<3.5));
+ok('reverser',D.rvs>.01);ok('fdn_decay',D.fdn.early>D.fdn.mid*4&&D.fdn.mid>D.fdn.late*4&&D.fdn.late>0&&D.fdn.corr<.5);ok('fdn_stable',D.fdnMax.fin&&D.fdnMax.mx<4);ok('forest_early',D.forest>.002);ok('octaverb',D.octaverb>.005);ok('dual_delay',D.dual[0]>.15&&D.dual[0]<.25&&D.dual[1]>.45&&D.dual[1]<.55);ok('duck_delay',D.duck[0]<D.duck[1]*.95&&D.duck[2]>.05);ok('lowpassgate',D.lpg>.005);
+ok('shifter_smooth',D.pump7<.06&&D.pumpM12<.07);ok('dub_no_runaway',D.dub[1]<D.dub[0]*.3);ok('tapeecho_no_runaway',D.tapeecho[1]<D.tapeecho[0]*.3);ok('stereo_mod',D.flangerCorr<.9&&D.phaserCorr<.9);ok('reverb_darkens',D.verbZc[1]<D.verbZc[0]*.7);ok('levels_matched',Object.entries(D.lv).every(([k,x])=>k==='distance'?x<-3&&x>-9:Math.abs(x)<3.5));
 ok('expander',D.exp<.002);ok('transient',D.tr[1]>D.tr[0]*1.3&&D.tr[3]>D.tr[2]*1.3);ok('vocoder',D.voc>.003&&D.vocSilent<.0005);ok('hum_remover',D.hum50<D.hum440*.1);ok('band_limit',D.blHi<.02);ok('long_delay',D.ld[0]<.002&&D.ld[1]>.01);ok('utility_pan',D.utPan[1]<.01&&D.utPan[0]>.1);ok('tilt_eq',D.tilt>.5);ok('whammy',D.wham>.05);
 ok('freqshift',Math.abs(D.fsh-540)<15);ok('pitchbend',Math.abs(D.bend-880)<25);ok('subharmonic',Math.abs(D.sub-220)<12);ok('gate_cuts_quiet',D.gate<.0005);ok('decimator',D.dec<700);
 ok('infinite_hold',D.inf[1]>D.inf[0]*.2);ok('tapestop',D.ts[0]<430&&D.ts[1]<D.ts[0]*.6);ok('resonator',D.reso>.003);ok('combfilter',Math.abs(D.comb-220)<20);
@@ -111,7 +121,7 @@ await pg.evaluate(()=>{document.getElementById('pedalSection').open=true});
 R.empty=await pg.evaluate(()=>({cards:document.querySelectorAll('.pdCard').length,chips:[...document.querySelectorAll('.pdChip')].map(b=>b.dataset.pedal)}));ok('empty_board',R.empty.cards===0&&R.empty.chips.join()==='microloop,reverb,tape,freeze');
 await pg.click('.pdChip[data-pedal="tape"]');await pg.click('#pdAdd');await pg.waitForTimeout(200);
 R.cat=await pg.evaluate(()=>({items:document.querySelectorAll('.pdCatItem').length,groups:document.querySelectorAll('.pdCatGroup').length,tapeDisabled:document.querySelector('.pdCatItem[data-pedal="tape"]').disabled}));R.hiddenCat=await pg.evaluate(()=>['overdrive','fuzz','distortion','starved'].every(id=>!document.querySelector('.pdCatItem[data-pedal="'+id+'"]'))&&!!document.querySelector('.pdCatItem[data-pedal="tapesat"]'));ok('hidden_drives',R.hiddenCat);
-ok('catalog',R.cat.items===90&&R.cat.groups===10&&R.cat.tapeDisabled);
+ok('catalog',R.cat.items===100&&R.cat.groups===10&&R.cat.tapeDisabled);
 await pg.fill('#pdSearch','ドップラー');await pg.waitForTimeout(150);R.search=await pg.evaluate(()=>[...document.querySelectorAll('.pdCatItem')].map(b=>b.dataset.pedal).join());
 await pg.fill('#pdSearch','rotary');await pg.waitForTimeout(150);R.search2=await pg.evaluate(()=>[...document.querySelectorAll('.pdCatItem')].map(b=>b.dataset.pedal).join());
 await pg.fill('#pdSearch','zzzz');await pg.waitForTimeout(150);R.search3=await pg.evaluate(()=>document.getElementById('pdCatalog').textContent.includes('見つかりませんでした'));

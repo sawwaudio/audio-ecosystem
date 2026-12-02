@@ -5,7 +5,7 @@ D=json.load(open('build/pedals_def.json',encoding='utf-8'))
 src=open('build/src_pedals.js',encoding='utf-8').read().replace('/*PEDALS_DEF*/null',json.dumps(D,ensure_ascii=False,separators=(',',':'))).rstrip()+'\n'
 a=h.index('/*<ae-pedals>*/\n')+len('/*<ae-pedals>*/\n');b=h.index('/*</ae-pedals>*/');h=h[:a]+src+h[b:]
 U=D['ui'];J=lambda x:x[0]
-sec=('<details id="pedalSection" data-tier="pro"><summary><span>ペダル / PEDALS</span><span class="micro">90種類から、使うものだけ</span></summary>'
+sec=('<details id="pedalSection" data-tier="pro"><summary><span>ペダル / PEDALS</span><span class="micro">100種類から、使うものだけ</span></summary>'
  '<div class="pdTop"><label class="micro" for="pdTarget">'+J(U['target'])+'</label><select id="pdTarget"></select>'
  '<button type="button" id="pdAdd" aria-expanded="false" aria-controls="pdCatalog">'+J(U['add'])+'</button><button type="button" id="pdAllOff">'+J(U['alloff'])+'</button><span class="micro pdCount" id="pdCount" data-i18n-skip></span></div>'
  '<div id="pdCatalog" class="pdCatalog" hidden></div>'
@@ -79,7 +79,7 @@ if '/*<ae-looper>*/' in h:
 else:
     h=h.replace("/*</ae-share>*/\n","/*</ae-share>*/\n/*<ae-looper>*/\n"+LP+"/*</ae-looper>*/\n",1)
 h=h.replace('<span>サンプラー / SAMPLER</span><span class="micro">8パッド · 切り取り · ループ</span>','<span>サンプラー / ルーパー</span><span class="micro">8パッド · 6chルーパー · 保存</span>')
-h=h.replace('<span class="micro">70種類から、使うものだけ</span>','<span class="micro">90種類から、使うものだけ</span>').replace('<span class="micro">100種類から、使うものだけ</span>','<span class="micro">90種類から、使うものだけ</span>')
+h=h.replace('<span class="micro">70種類から、使うものだけ</span>','<span class="micro">100種類から、使うものだけ</span>').replace('<span class="micro">90種類から、使うものだけ</span>','<span class="micro">100種類から、使うものだけ</span>')
 LUI=('<div id="looperBlock" class="looperBlock"><h3 class="lpTitle">ルーパー（6ch）</h3>'
  '<p class="micro">いま聞こえている音（ペダルを通った音）を録って、6つのチャンネルでループさせます。●で録り始め、もう一度●でループになります。再生中に●を押すと重ねて録ります。</p>'
  '<div id="lpChannels" class="lpChannels"></div><p class="micro" id="lpMsg" role="status"></p>'

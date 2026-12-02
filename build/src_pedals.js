@@ -342,6 +342,35 @@ function makePedal(c,id,v){const D=P_[id],mode=D.mode,input=G(c),output=G(c),dry
    h2.disconnect();l2.disconnect();if(st){h2.connect(m1);l2.connect(m2)}}},
  humremover(){const hp=BQ(c,'highpass',40),ns=[1,2,3,4].map(k=>BQ(c,'notch',50*k,20));send.connect(hp);let prev=hp;for(const n of ns){prev.connect(n);prev=n}prev.connect(o);
   P.ap=()=>{const f0=P.v.mains?60:50;ns.forEach((n,k)=>{T(c,n.frequency,f0*(k+1));T(c,n.Q,4+P.v.depth/100*40)});T(c,hp.frequency,P.v.low)}},
+ // ── v0.96 追加（なめらかな残響 FDN・にじむ／左右別／ダッキングのディレイ・テープの揺らぎ・3バンドコンプ・ローパスゲート） ──
+ hallfdn(){wk({type:'fdn',cfg:{}});P.ap=()=>cfg({decay:P.v.decay,size:P.v.size/100,damp:1200*Math.pow(15,P.v.tone/100),mod:P.v.mod/100,pre:P.v.pre,early:0,width:1,diff:.75})},
+ platefdn(){wk({type:'fdn',cfg:{}});P.ap=()=>cfg({decay:P.v.decay,size:.45,damp:2000*Math.pow(9,P.v.tone/100),mod:P.v.mod/100,pre:0,early:0,width:1,diff:1})},
+ forest(){wk({type:'fdn',cfg:{}});P.ap=()=>cfg({decay:P.v.decay,size:1.45,damp:900*Math.pow(10,P.v.tone/100),mod:.25,pre:6,early:P.v.trees/100*1.4,width:1,diff:.45})},
+ octaverb(){const sum=G(c),dg=G(c,.6),up=shifter(c,2),dn=shifter(c,.5),ug=G(c,0),dgn=G(c,0),hp=BQ(c,'highpass',120),lp=BQ(c,'lowpass',5000);send.connect(dg);dg.connect(sum);send.connect(up.input);send.connect(dn.input);up.output.connect(hp);hp.connect(ug);dn.output.connect(lp);lp.connect(dgn);ug.connect(sum);dgn.connect(sum);P.stops.push(up,dn);
+  wk({type:'fdn',cfg:{}},o,sum);P.ap=()=>{T(c,ug.gain,P.v.up/100*.9);T(c,dgn.gain,P.v.down/100*.9);cfg({decay:P.v.decay,size:1.3,damp:7000,mod:.5,pre:20,early:0,width:1,diff:.8})}},
+ diffusedelay(){const sum=G(c),d=c.createDelay(1.5),fb=G(c,0),lp=BQ(c,'lowpass',6000),aps=[613,1201,2207,3803].map(f=>BQ(c,'allpass',f,.7)),post=G(c);send.connect(sum);sum.connect(d);d.connect(lp);let prev=lp;for(const a of aps){prev.connect(a);prev=a}prev.connect(post);post.connect(fb);fb.connect(sum);post.connect(o);
+  // にじみ：オールパスの Q を下げるほど、位相が広い帯域でずれて輪郭がほどける（音量は変わらない）
+  P.ap=()=>{T(c,d.delayTime,P.v.time/1000,.08);T(c,fb.gain,P.v.repeats/100);T(c,lp.frequency,1500*Math.pow(10,P.v.tone/100));const q=2.5-P.v.diffuse/100*2.3;for(const a of aps)T(c,a.Q,q)}},
+ dualdelay(){const up=G(c),sp=c.createChannelSplitter(2),mg=c.createChannelMerger(2);up.channelCount=2;up.channelCountMode='explicit';up.channelInterpretation='speakers';send.connect(up);up.connect(sp);
+  const ch=[0,1].map(i=>{const sum=G(c),d=c.createDelay(1.5),fb=G(c,0),x=G(c,0),lp=BQ(c,'lowpass',7000);sp.connect(sum,i);sum.connect(d);d.connect(lp);lp.connect(fb);fb.connect(sum);lp.connect(mg,0,i);return {sum,d,fb,x,lp}});
+  ch[0].lp.connect(ch[0].x);ch[0].x.connect(ch[1].sum);ch[1].lp.connect(ch[1].x);ch[1].x.connect(ch[0].sum);mg.connect(o);
+  // 自分への帰還と交差の和が 0.9 を超えないように分ける（育ち続けない）
+  P.ap=()=>{T(c,ch[0].d.delayTime,P.v.timeL/1000,.08);T(c,ch[1].d.delayTime,P.v.timeR/1000,.08);const r=P.v.repeats/100*.9,x=P.v.cross/100;for(const h of ch){T(c,h.fb.gain,r*(1-x));T(c,h.x.gain,r*x)}}},
+ duckdelay(){const sum=G(c),d=c.createDelay(1.5),fb=G(c,0),lp=BQ(c,'lowpass',6500),vca=G(c,1),ab=c.createWaveShaper(),el=BQ(c,'lowpass',6),dk=G(c,0);{const n=257,cv=new Float32Array(n);for(let i=0;i<n;i++)cv[i]=Math.abs(-1+2*i/(n-1));ab.curve=cv}
+  send.connect(sum);sum.connect(d);d.connect(lp);lp.connect(fb);fb.connect(sum);lp.connect(vca);vca.connect(o);send.connect(ab);ab.connect(el);el.connect(dk);dk.connect(vca.gain);
+  // 入ってくる音の大きさ（包絡）だけ、やまびこの音量を下げる。vca.gain = 1 − duck × 包絡（下は 0 で止まる）
+  P.ap=()=>{T(c,d.delayTime,P.v.time/1000,.08);T(c,fb.gain,P.v.repeats/100);T(c,dk.gain,-P.v.duck/100*9)}},
+ wowflutter(){const d=c.createDelay(.1),wg=G(c,0),fg=G(c,0),rg=G(c,0);d.delayTime.value=.02;lfo(.55).connect(wg);wg.connect(d.delayTime);lfo(7.3).connect(fg);fg.connect(d.delayTime);
+  const sr=c.sampleRate,n=sr*10,b=c.createBuffer(1,n,sr),dd=b.getChannelData(0);{let a=0,t=0;for(let i=0;i<n;i++){if(i%Math.floor(sr*1.3)===0)t=Math.random()*2-1;a+=(t-a)*.00008;dd[i]=a}}const rs=c.createBufferSource();rs.buffer=b;rs.loop=true;rs.start();P.stops.push(rs);rs.connect(rg);rg.connect(d.delayTime);
+  send.connect(d);d.connect(o);P.ap=()=>{T(c,wg.gain,.0035*P.v.wow/100);T(c,fg.gain,.00025*P.v.flutter/100);T(c,rg.gain,.008*P.v.drift/100)}},
+ multiband(){const xo=(t,f)=>{const a=BQ(c,t,f,.7071),b=BQ(c,t,f,.7071);a.connect(b);return {i:a,o:b}};
+  const l=xo('lowpass',250),m1=xo('highpass',250),m2=xo('lowpass',3000),h=xo('highpass',3000);send.connect(l.i);send.connect(m1.i);m1.o.connect(m2.i);send.connect(h.i);
+  const bands=[l.o,m2.o,h.o].map(src=>{const cp=c.createDynamicsCompressor(),g=G(c);cp.knee.value=10;cp.attack.value=.01;cp.release.value=.25;src.connect(cp);cp.connect(g);g.connect(o);return {cp,g}});
+  P.ap=()=>{const a=P.v.amount/100;[P.v.low,P.v.mid,P.v.high].forEach((db,i)=>{const B=bands[i];T(c,B.cp.threshold,-6-a*30);T(c,B.cp.ratio,1+a*5);T(c,B.g.gain,Math.pow(10,(db+a*4)/20))})}},
+ lowpassgate(){const lp=BQ(c,'lowpass',300,1.5),vca=G(c,0),ab=c.createWaveShaper(),el=BQ(c,'lowpass',10),eg=G(c,0),ev=G(c,0);{const n=257,cv=new Float32Array(n);for(let i=0;i<n;i++)cv[i]=Math.abs(-1+2*i/(n-1));ab.curve=cv}
+  send.connect(lp);lp.connect(vca);vca.connect(o);send.connect(ab);ab.connect(el);el.connect(eg);eg.connect(lp.detune);el.connect(ev);ev.connect(vca.gain);
+  // 包絡で、フィルターの周波数（セント）と音量の両方を開く。floor は閉じた時の明るさ
+  P.ap=()=>{T(c,lp.frequency,P.v.floor);T(c,lp.Q,P.v.reso);T(c,el.frequency,P.v.decay);const k=P.v.sens/100;T(c,eg.gain,k*60000);T(c,ev.gain,k*14)}},
  };
  B[id]();P.ap();if(P.mkNode){P.mkNode();P.mkNode=null}if(P.on)P.mix();return P}
 

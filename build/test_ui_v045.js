@@ -45,7 +45,9 @@ R.sheet.set=await pg.evaluate(id=>({rest:__bioDebug.settings[id].rest,level:__bi
 ok('sheet_auto',R.sheet.auto&&R.sheet.rest&&R.sheet.set.rest===60&&R.sheet.set.level===33);
 // 6. 実録音の楽器層：フルート・ハーモニクスは無し、低音6・打撃5を追加
 R.layers=await pg.evaluate(()=>({touch:[...document.querySelectorAll('#touchVoice option')].map(o=>o.value),music:[1].flatMap(n=>['instrBody','synthBody'].flatMap(b=>[...document.querySelectorAll('#'+b+' .layerSub')[n].querySelectorAll('input')])).map(i=>i.id.slice(6)),low:[...document.querySelectorAll('#instrBody .layerSub')[0].querySelectorAll('input')].map(i=>i.id.slice(6)),rhy:[...document.querySelectorAll('#instrBody .layerSub')[2].querySelectorAll('input')].map(i=>i.id.slice(6))}));
-ok('no_flute_harmonics',!R.layers.touch.some(k=>/flute|harmonics/.test(k))&&!R.layers.music.some(k=>/flute|harmonics/.test(k)));
+// v0.96 で実録音のフルート（キー flute、VSCO-2-CE）が入った。外した合成のフルート・倍音とは別物なので、flute は実録音の層（isRealLayer）なら許す
+R.realFlute=await pg.evaluate(()=>typeof __instrAllowed==='function'&&JSON.parse(document.getElementById('ae-instruments').textContent).some(x=>x.kind==='flute'&&x.license==='CC0 1.0'));
+ok('no_flute_harmonics',!R.layers.touch.some(k=>/harmonics/.test(k)||(k==='flute'&&!R.realFlute))&&!R.layers.music.some(k=>/harmonics/.test(k)||(k==='flute'&&!R.realFlute)));
 ok('new_layers',['didge','organPedal','timpaniRoll','gong','pianoLow','natureLow'].every(k=>R.layers.low.includes(k))&&['frameDrum','cajon','darbuka','slitDrum','conga'].every(k=>R.layers.rhy.includes(k)));
 R.inst=await pg.evaluate(()=>{const s=JSON.parse(document.getElementById('ae-instruments').textContent).filter(x=>x.added==='v0.45');return {n:s.length,cc0:s.every(x=>x.license==='CC0 1.0'&&/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/.test(x.url)),kinds:[...new Set(s.map(x=>x.kind))]}});ok('instrument_ledger',R.inst.n===37&&R.inst.cc0&&R.inst.kinds.length===10);
 const setP=(k,v)=>pg.evaluate(([k,v])=>{const el=document.getElementById('param-'+k);el.value=v;el.dispatchEvent(new Event('input'))},[k,v]);

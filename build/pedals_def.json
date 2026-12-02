@@ -2490,6 +2490,70 @@
    ],
    "trim": -11.4
   },
+  "multiband": {
+   "cat": "dyn",
+   "mode": "insert",
+   "color": "#a8d8a0",
+   "name": [
+    "3バンドコンプ",
+    "Multiband compressor"
+   ],
+   "desc": [
+    "低・中・高を別々に圧縮し、自然な厚みでそろえる",
+    "Compresses lows, mids and highs separately for an even, natural body"
+   ],
+   "knobs": [
+    {
+     "k": "amount",
+     "l": [
+      "かかり具合",
+      "Amount"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 45,
+     "u": "%"
+    },
+    {
+     "k": "low",
+     "l": [
+      "低の量",
+      "Low"
+     ],
+     "min": -12,
+     "max": 12,
+     "step": 0.5,
+     "def": 0,
+     "u": "dB"
+    },
+    {
+     "k": "mid",
+     "l": [
+      "中の量",
+      "Mid"
+     ],
+     "min": -12,
+     "max": 12,
+     "step": 0.5,
+     "def": 0,
+     "u": "dB"
+    },
+    {
+     "k": "high",
+     "l": [
+      "高の量",
+      "High"
+     ],
+     "min": -12,
+     "max": 12,
+     "step": 0.5,
+     "def": 0,
+     "u": "dB"
+    }
+   ],
+   "trim": -11
+  },
   "filter": {
    "cat": "filter",
    "mode": "insert",
@@ -3285,6 +3349,71 @@
    ],
    "trim": -4.7
   },
+  "lowpassgate": {
+   "cat": "filter",
+   "mode": "insert",
+   "color": "#78c8d8",
+   "name": [
+    "ローパスゲート",
+    "Low-pass gate"
+   ],
+   "desc": [
+    "音の強さで、明るさと音量が一緒に開いて閉じる、柔らかな粒立ち",
+    "Brightness and level open and close together with the sound, for soft plucky articulation"
+   ],
+   "knobs": [
+    {
+     "k": "sens",
+     "l": [
+      "感度",
+      "Sensitivity"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 60,
+     "u": "%"
+    },
+    {
+     "k": "decay",
+     "l": [
+      "閉じる速さ",
+      "Release"
+     ],
+     "min": 2,
+     "max": 40,
+     "step": 1,
+     "def": 10,
+     "u": "Hz"
+    },
+    {
+     "k": "reso",
+     "l": [
+      "くせ",
+      "Resonance"
+     ],
+     "min": 0.5,
+     "max": 8,
+     "step": 0.1,
+     "def": 1.5,
+     "u": ""
+    },
+    {
+     "k": "floor",
+     "l": [
+      "閉じた時の明るさ",
+      "Floor"
+     ],
+     "min": 100,
+     "max": 4000,
+     "step": 1,
+     "def": 300,
+     "u": "Hz",
+     "log": true
+    }
+   ],
+   "trim": 7.2
+  },
   "chorus": {
    "cat": "mod",
    "mode": "blend",
@@ -3865,6 +3994,57 @@
     ]
    },
    "trim": 2.8
+  },
+  "wowflutter": {
+   "cat": "mod",
+   "mode": "insert",
+   "color": "#c0b8e0",
+   "name": [
+    "テープの揺らぎ",
+    "Wow & flutter"
+   ],
+   "desc": [
+    "歪ませずに、テープのゆっくりした揺れと細かい震えだけを加える",
+    "Clean tape wow and flutter, with no saturation"
+   ],
+   "knobs": [
+    {
+     "k": "wow",
+     "l": [
+      "ゆっくりの揺れ",
+      "Wow"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 40,
+     "u": "%"
+    },
+    {
+     "k": "flutter",
+     "l": [
+      "細かい震え",
+      "Flutter"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 25,
+     "u": "%"
+    },
+    {
+     "k": "drift",
+     "l": [
+      "ふらつき",
+      "Drift"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 30,
+     "u": "%"
+    }
+   ]
   },
   "tape": {
    "cat": "texture",
@@ -5413,6 +5593,219 @@
     }
    ]
   },
+  "diffusedelay": {
+   "cat": "delay",
+   "mode": "trails",
+   "color": "#e8d0b0",
+   "name": [
+    "にじむディレイ",
+    "Diffuse delay"
+   ],
+   "desc": [
+    "繰り返すたびに輪郭がにじみ、残響へ変わっていくやまびこ",
+    "Echoes that blur a little more with every repeat until they become reverb"
+   ],
+   "knobs": [
+    {
+     "k": "time",
+     "l": [
+      "間隔",
+      "Time"
+     ],
+     "min": 60,
+     "max": 1200,
+     "step": 10,
+     "def": 420,
+     "u": "ms"
+    },
+    {
+     "k": "repeats",
+     "l": [
+      "繰り返し",
+      "Repeats"
+     ],
+     "min": 0,
+     "max": 90,
+     "step": 1,
+     "def": 55,
+     "u": "%"
+    },
+    {
+     "k": "diffuse",
+     "l": [
+      "にじみ",
+      "Smear"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 60,
+     "u": "%"
+    },
+    {
+     "k": "tone",
+     "l": [
+      "明るさ",
+      "Brightness"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 55,
+     "u": "%"
+    },
+    {
+     "k": "mix",
+     "l": [
+      "混ぜる量",
+      "Mix"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 40,
+     "u": "%"
+    }
+   ]
+  },
+  "dualdelay": {
+   "cat": "delay",
+   "mode": "trails",
+   "color": "#f0d8a8",
+   "name": [
+    "左右別ディレイ",
+    "Dual delay"
+   ],
+   "desc": [
+    "左と右で間隔の違うやまびこ。交差させると広がる",
+    "Different echo times left and right, with optional cross-feedback"
+   ],
+   "knobs": [
+    {
+     "k": "timeL",
+     "l": [
+      "左の間隔",
+      "Left time"
+     ],
+     "min": 40,
+     "max": 1200,
+     "step": 10,
+     "def": 300,
+     "u": "ms"
+    },
+    {
+     "k": "timeR",
+     "l": [
+      "右の間隔",
+      "Right time"
+     ],
+     "min": 40,
+     "max": 1200,
+     "step": 10,
+     "def": 450,
+     "u": "ms"
+    },
+    {
+     "k": "repeats",
+     "l": [
+      "繰り返し",
+      "Repeats"
+     ],
+     "min": 0,
+     "max": 85,
+     "step": 1,
+     "def": 45,
+     "u": "%"
+    },
+    {
+     "k": "cross",
+     "l": [
+      "交差",
+      "Cross"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 40,
+     "u": "%"
+    },
+    {
+     "k": "mix",
+     "l": [
+      "混ぜる量",
+      "Mix"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 40,
+     "u": "%"
+    }
+   ]
+  },
+  "duckdelay": {
+   "cat": "delay",
+   "mode": "trails",
+   "color": "#f0e0c0",
+   "name": [
+    "ダッキングディレイ",
+    "Ducking delay"
+   ],
+   "desc": [
+    "音が鳴っている間は控えめに、止まるとやまびこが立ち上がる",
+    "Echoes stay out of the way while you play and bloom in the gaps"
+   ],
+   "knobs": [
+    {
+     "k": "time",
+     "l": [
+      "間隔",
+      "Time"
+     ],
+     "min": 60,
+     "max": 1200,
+     "step": 10,
+     "def": 380,
+     "u": "ms"
+    },
+    {
+     "k": "repeats",
+     "l": [
+      "繰り返し",
+      "Repeats"
+     ],
+     "min": 0,
+     "max": 85,
+     "step": 1,
+     "def": 50,
+     "u": "%"
+    },
+    {
+     "k": "duck",
+     "l": [
+      "控えめさ",
+      "Duck"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 70,
+     "u": "%"
+    },
+    {
+     "k": "mix",
+     "l": [
+      "混ぜる量",
+      "Mix"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 50,
+     "u": "%"
+    }
+   ]
+  },
   "reverb": {
    "cat": "verb",
    "mode": "trails",
@@ -5895,6 +6288,286 @@
      "u": "%"
     }
    ]
+  },
+  "hallfdn": {
+   "cat": "verb",
+   "mode": "trails",
+   "color": "#c8d8f0",
+   "name": [
+    "なめらかホール",
+    "Smooth hall"
+   ],
+   "desc": [
+    "響きが自然に密になり、ゆらぎながら消える上質なホール",
+    "A lush hall whose tail thickens naturally and fades with gentle motion"
+   ],
+   "knobs": [
+    {
+     "k": "decay",
+     "l": [
+      "残響の長さ",
+      "Decay"
+     ],
+     "min": 0.5,
+     "max": 15,
+     "step": 0.1,
+     "def": 3.5,
+     "u": "s"
+    },
+    {
+     "k": "size",
+     "l": [
+      "広さ",
+      "Size"
+     ],
+     "min": 30,
+     "max": 200,
+     "step": 1,
+     "def": 110,
+     "u": "%"
+    },
+    {
+     "k": "tone",
+     "l": [
+      "明るさ",
+      "Brightness"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 55,
+     "u": "%"
+    },
+    {
+     "k": "mod",
+     "l": [
+      "ゆらぎ",
+      "Motion"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 40,
+     "u": "%"
+    },
+    {
+     "k": "pre",
+     "l": [
+      "プリディレイ",
+      "Pre-delay"
+     ],
+     "min": 0,
+     "max": 200,
+     "step": 1,
+     "def": 24,
+     "u": "ms"
+    },
+    {
+     "k": "mix",
+     "l": [
+      "混ぜる量",
+      "Mix"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 35,
+     "u": "%"
+    }
+   ],
+   "wk": "fdn"
+  },
+  "platefdn": {
+   "cat": "verb",
+   "mode": "trails",
+   "color": "#e0e8f8",
+   "name": [
+    "なめらかプレート",
+    "Smooth plate"
+   ],
+   "desc": [
+    "すぐに密になる、明るくなめらかな板の響き",
+    "A bright, instantly dense plate"
+   ],
+   "knobs": [
+    {
+     "k": "decay",
+     "l": [
+      "残響の長さ",
+      "Decay"
+     ],
+     "min": 0.3,
+     "max": 8,
+     "step": 0.1,
+     "def": 2.2,
+     "u": "s"
+    },
+    {
+     "k": "tone",
+     "l": [
+      "明るさ",
+      "Brightness"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 75,
+     "u": "%"
+    },
+    {
+     "k": "mod",
+     "l": [
+      "ゆらぎ",
+      "Motion"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 30,
+     "u": "%"
+    },
+    {
+     "k": "mix",
+     "l": [
+      "混ぜる量",
+      "Mix"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 35,
+     "u": "%"
+    }
+   ],
+   "wk": "fdn"
+  },
+  "forest": {
+   "cat": "verb",
+   "mode": "trails",
+   "color": "#a8c8a0",
+   "name": [
+    "森の響き",
+    "Forest"
+   ],
+   "desc": [
+    "木や地面に当たった最初の反射と、柔らかく暗い余韻",
+    "Scattered early reflections off trees and ground, with a soft dark tail"
+   ],
+   "knobs": [
+    {
+     "k": "decay",
+     "l": [
+      "残響の長さ",
+      "Decay"
+     ],
+     "min": 0.5,
+     "max": 8,
+     "step": 0.1,
+     "def": 2.4,
+     "u": "s"
+    },
+    {
+     "k": "trees",
+     "l": [
+      "木の多さ",
+      "Trees"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 60,
+     "u": "%"
+    },
+    {
+     "k": "tone",
+     "l": [
+      "明るさ",
+      "Brightness"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 35,
+     "u": "%"
+    },
+    {
+     "k": "mix",
+     "l": [
+      "混ぜる量",
+      "Mix"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 40,
+     "u": "%"
+    }
+   ],
+   "wk": "fdn"
+  },
+  "octaverb": {
+   "cat": "verb",
+   "mode": "trails",
+   "color": "#d8c8f0",
+   "name": [
+    "オクターブリバーブ",
+    "Octave reverb"
+   ],
+   "desc": [
+    "1オクターブ上と下を響きに混ぜる、きらめきと深さの残響",
+    "A reverb fed with octaves above and below for shimmer and depth"
+   ],
+   "knobs": [
+    {
+     "k": "decay",
+     "l": [
+      "残響の長さ",
+      "Decay"
+     ],
+     "min": 1,
+     "max": 15,
+     "step": 0.1,
+     "def": 5,
+     "u": "s"
+    },
+    {
+     "k": "up",
+     "l": [
+      "上のオクターブ",
+      "Octave up"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 40,
+     "u": "%"
+    },
+    {
+     "k": "down",
+     "l": [
+      "下のオクターブ",
+      "Octave down"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 30,
+     "u": "%"
+    },
+    {
+     "k": "mix",
+     "l": [
+      "混ぜる量",
+      "Mix"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 40,
+     "u": "%"
+    }
+   ],
+   "wk": "fdn"
   },
   "utility": {
    "cat": "util",

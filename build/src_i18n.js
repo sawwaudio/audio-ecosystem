@@ -13,6 +13,12 @@ const LANGS=['ja','en','es','pt','de','fr','ko','zh'],LANG_NAMES={ja:'日本語'
 let XL={};try{XL=JSON.parse(document.getElementById('ae-i18n-x').textContent)}catch(e){XL={}}
 function pickLang(v){v=String(v||'').toLowerCase();if(LANGS.includes(v))return v;const p=v.split(/[-_]/)[0];return LANGS.includes(p)?p:null}
 const EXACT={
+// v0.99 DAW
+'DAW — 並べて、重ねて、曲にする':'DAW — arrange, layer and turn it into a track','自然の録音・楽器・ルーパー・いま鳴っている音を録ったものを、トラックに並べて編集し、WAV で書き出します。':'Arrange nature recordings, instruments, looper takes and live recordings of SAE on tracks, edit them and export a WAV.','DAW を開く':'Open DAW','プロジェクト':'Project','プロジェクトの操作':'Project actions','トランスポート':'Transport','先頭へ':'Go to start','停止':'Stop','メトロノーム':'Metronome','グリッド':'Grid','1小節':'1 bar','拡大・縮小':'Zoom','縮小':'Zoom out','拡大':'Zoom in','元に戻す':'Undo','やり直す':'Redo','書き出す':'Export','自然の音':'Nature','録音・読み込み':'Takes & imports','探す':'Search','＋ 音声ファイルを読み込む':'+ Import audio files','音をタイムラインへドラッグ。スマホは音を押してから、置きたい場所を押す。':'Drag a sound onto the timeline. On a phone, tap a sound, then tap where to place it.','タイムライン':'Timeline','＋ トラック':'+ Track','トラックの名前':'Track name','ソロ':'Solo','録音待機':'Arm for recording','トラックを消す':'Delete track','ピッチ':'Pitch','フェードイン':'Fade in','フェードアウト':'Fade out','⟲ ループ':'⟲ Loop','⇄ 逆再生':'⇄ Reverse','✂ 分割':'✂ Split','⧉ 複製':'⧉ Duplicate','クリップを押すと、ここで音量・フェード・ピッチなどを変えられます。':'Select a clip to change its volume, fades, pitch and more here.','左の一覧から音をタイムラインへ。● で、いま鳴っている SAE の音を録れます。':'Bring sounds from the list onto the timeline. Press ● to record what SAE is playing now.','ルーパーに録った音がここに出ます。':'Looper recordings appear here.','録音した音・読み込んだ音がここに出ます。':'Your recordings and imported audio appear here.','新しいプロジェクト':'New project','名前を変える':'Rename','複製する':'Duplicate','このプロジェクトを消す':'Delete this project',
+
+// v0.99 楽器の詳細シート
+'▶ 試しに鳴らす':'▶ Try it','再生を始めると鳴らせます。':'Start playback to try it.','音量を上げると鳴ります。':'Raise the volume to hear it.','いまは鳴らせません（プランや権利の設定をご確認ください）。':'It can’t play right now (check your plan or rights settings).','ときどき1音（いまの和音の根音）':'An occasional note (root of the current chord)','和音の音で短い旋律':'Short phrases from the current chord','ときどき打つ':'Occasional hits','和音の音で旋律':'Melody from the current chord','詳細（頻度・長さ）':'Details (frequency & length)',
+
 // v0.98 楽器ごとの頻度と長さ
 '頻度・長さ':'Frequency & length','鳴る頻度':'How often','1音の長さ':'Note length','長さは録音の長さまで（それより長くはならない）。':'Length is limited to the recording itself (it can’t get longer than that).','標準に戻す':'Reset',
 

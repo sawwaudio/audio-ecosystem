@@ -1,0 +1,319 @@
+/* v0.99 DAW（オーナー 2026-12-03「DAW機能を追加する。エイブルトンを超えるUIクオリティのDAW機能」）
+   ・アレンジ：トラック（最大16）× 時間（小節・拍）。クリップは自然の録音・実録音の楽器・ルーパー・録った音・読み込んだ音。
+   ・クリップ：ドラッグで移動（トラックをまたぐ）・端で長さ・上の角でフェード・ループ（右へ伸ばすと繰り返す）・分割・複製・削除・音量・ピッチ（半音）・逆再生。
+   ・トランスポート：再生・停止・録音（いま鳴っている SAE の音＝自然と楽器とペダル、を録る。DAW 自身の音は入らない）・ループ範囲・メトロノーム（実録音のシロフォン）・BPM・拍子 4/4。
+   ・トラック：名前・色・音量・定位・ミュート・ソロ・録音待機・メーター。
+   ・保存：この端末の IndexedDB（'saww-daw'）に自動保存。プロジェクトは複数（新規・名前・複製・削除は2回押し）。元に戻す／やり直し（100手）。
+   ・書き出し：WAV（24bit）＋使った録音のクレジット（.txt）。書き出しの権限（exportGate 'audio'）と、いまの商用モードで使えない録音の除外に従う。
+   ・操作：スペース 再生／停止、R 録音、L ループ、M ミュート、S 分割、⌘D 複製、Delete、⌘Z／⇧⌘Z、+／− 拡大縮小、矢印で移動、ピンチ・⌘＋ホイールで拡大。
+   ・音の通り道：DAW → 安全のためのコンプ → master._output（リミッターの後。ルーパーと同じ）。録音は master._limTrim から（DAW の音は入らない）。 */
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const E=(t,a,...k)=>{const n=document.createElement(t);if(a)for(const [x,v] of Object.entries(a)){if(v==null||v===false)continue;if(x==='class')n.className=v;else if(x==='text')n.textContent=v;else if(x.startsWith('on'))n.addEventListener(x.slice(2),v);else n.setAttribute(x,v===true?'':v)}for(const c of k)if(c!=null)n.append(c);return n};
+const LL=(j,e)=>typeof L==='function'?L(j,e):j;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const COLORS=['#e8b45a','#7cc4a4','#78a8e8','#d98aa8','#b49ae6','#e8946a','#9cc46a','#6ac4d0','#e6d26a','#c4a080','#8ab0c4','#d0a0e0','#a0d0a0','#e0b0a0','#a0b8e8','#d8c0a0'];
+const SNAPS=[[0,'オフ'],[4,'1小節'],[2,'1/2'],[1,'1/4'],[.5,'1/8'],[.25,'1/16']];
+const MAXT=16,TRACK_H=64,RULER_H=30,HEAD_W=176,MIN_PX=6,MAX_PX=480;
+// ───────── 状態 ─────────
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function blank(name){return {v:1,id:newId(),name:name||LL('新しいプロジェクト','New project'),bpm:100,sig:4,loop:{on:false,a:0,b:16},metro:false,snap:1,tracks:[0,1,2,3].map(i=>trackNew(i)),clips:[],playhead:0,pps:60,created:Date.now()}}
+function trackNew(i){return {id:newId(),name:LL('トラック ','Track ')+(i+1),color:COLORS[i%COLORS.length],vol:.8,pan:0,mute:false,solo:false,arm:i===0}}
+let P=blank(),sel=new Set(),hist=[],fut=[],dirty=false,saveT=0,open=false,placing=null,msgT=0;
+const spb=()=>60/P.bpm,b2s=b=>b*spb(),s2b=s=>s/spb();
+// ───────── 音源 ─────────
+const bufs=new Map(),peaks=new Map(),jobs=new Map(),names=new Map();
+const keyOf=s=>s.t+':'+s.id;
+function srcName(s){const k=keyOf(s);if(names.has(k))return names.get(k);let n=s.id;
+ try{if(s.t==='rec'&&window.__nameOf)n=__nameOf(s.id);else if(s.t==='inst'){const m=instrumentSamples.find(x=>x.id===s.id);if(m)n=(m.nameJa||m.kind).replace('（実録音）','').replace('・実録音','')+' '+noteName(m.midi)}else if(s.t==='loop')n=LL('ルーパー ','Looper ')+s.name;else if(s.name)n=s.name}catch(e){}names.set(k,n);return n}
+const noteName=m=>['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][Math.round(m)%12]+(Math.floor(Math.round(m)/12)-1);
+function srcRights(s){try{return s.t!=='rec'||typeof rightsAllowed!=='function'||rightsAllowed(s.id)}catch(e){return true}}
+async function loadSrc(s){const k=keyOf(s);if(bufs.has(k))return bufs.get(k);if(jobs.has(k))return jobs.get(k);
+ const job=(async()=>{if(!ctx)setup();let b=null;
+  if(s.t==='rec')b=await window.__bufOf(s.id);
+  else if(s.t==='inst'){const m=instrumentSamples.find(x=>x.id===s.id);if(m)b=await instrumentBuffer(m)}
+  else{const a=await idb('audio','get',s.id);if(a){b=ctx.createBuffer(a.ch.length,a.ch[0].length,a.sr);a.ch.forEach((d,i)=>b.copyToChannel(d,i))}}
+  if(!b)throw Error('source');bufs.set(k,b);peaks.set(k,makePeaks(b));jobs.delete(k);draw();return b})();
+ jobs.set(k,job);job.catch(()=>jobs.delete(k));return job}
+function makePeaks(b){const N=Math.max(1,Math.ceil(b.length/256)),mn=new Float32Array(N),mx=new Float32Array(N),chs=[...Array(b.numberOfChannels)].map((_,i)=>b.getChannelData(i));
+ for(let i=0;i<N;i++){let lo=1,hi=-1;const s=i*256,e=Math.min(b.length,s+256);for(const d of chs)for(let j=s;j<e;j+=2){const v=d[j];if(v<lo)lo=v;if(v>hi)hi=v}mn[i]=lo;mx[i]=hi}return {mn,mx,sr:b.sampleRate}}
+const revCache=new Map();function revBuf(k,b){if(revCache.has(k))return revCache.get(k);const r=ctx.createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c).slice();d.reverse();r.copyToChannel(d,c)}revCache.set(k,r);return r}
+// ───────── IndexedDB ─────────
+let dbp=null;function db(){if(dbp)return dbp;dbp=new Promise((res,rej)=>{const o=indexedDB.open('saww-daw',1);o.onupgradeneeded=()=>{o.result.createObjectStore('projects');o.result.createObjectStore('audio')};o.onsuccess=()=>res(o.result);o.onerror=()=>rej(o.error)});return dbp}
+async function idb(store,op,key,val){const d=await db();return new Promise((res,rej)=>{const tx=d.transaction(store,op==='get'||op==='all'?'readonly':'readwrite'),st=tx.objectStore(store);let r;
+ if(op==='get')r=st.get(key);else if(op==='put')r=st.put(val,key);else if(op==='del')r=st.delete(key);else if(op==='all'){const out=[];const c=st.openCursor();c.onsuccess=()=>{const cur=c.result;if(cur){out.push(cur.value);cur.continue()}else res(out)};c.onerror=()=>rej(c.error);return}
+ r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function storeAudio(buf,name){const id='a'+newId();const ch=[...Array(buf.numberOfChannels)].map((_,i)=>buf.getChannelData(i).slice());await idb('audio','put',id,{sr:buf.sampleRate,ch,name});bufs.set('take:'+id,buf);peaks.set('take:'+id,makePeaks(buf));return id}
+function touch(push=true){if(push){hist.push(snap());if(hist.length>100)hist.shift();fut=[]}dirty=true;clearTimeout(saveT);saveT=setTimeout(save,700);updateUndo()}
+const snap=()=>JSON.stringify({...P,playhead:undefined});
+async function save(){if(!dirty)return;dirty=false;try{P.saved=Date.now();await idb('projects','put',P.id,JSON.parse(JSON.stringify(P)));localStorage.setItem('saww.daw.last',P.id);setStatus(LL('保存しました','Saved'))}catch(e){setStatus(LL('保存できませんでした','Could not save'))}}
+function undo(){if(!hist.length)return;fut.push(JSON.stringify(P));const s=JSON.parse(hist.pop());const ph=P.playhead;P=Object.assign(s,{playhead:ph});after()}
+function redo(){if(!fut.length)return;hist.push(JSON.stringify(P));const s=JSON.parse(fut.pop());const ph=P.playhead;P=Object.assign(s,{playhead:ph});after()}
+function after(){sel=new Set([...sel].filter(id=>P.clips.some(c=>c.id===id)));dirty=true;clearTimeout(saveT);saveT=setTimeout(save,700);updateUndo();renderAll();if(playingNow())resched()}
+// ───────── 音の仕組み ─────────
+let bus=null,comp=null,tn=new Map(),playingNow=()=>!!run,run=null,metroBuf=null;
+function ensureAudio(){if(!ctx)setup();try{if(ctx.state!=='running')ctx.resume()}catch(e){}if(bus)return;
+ comp=ctx.createDynamicsCompressor();comp.threshold.value=-3;comp.ratio.value=12;comp.attack.value=.003;comp.release.value=.12;bus=ctx.createGain();bus.connect(comp);comp.connect(master._output)}
+function wake(){try{if(ctx.state!=='running')ctx.resume()}catch(e){}const g=master._output.gain;if(g.value<.5){g.cancelScheduledValues(ctx.currentTime);g.setTargetAtTime(1,ctx.currentTime,.02)}}
+function trackNode(t){let n=tn.get(t.id);if(!n){n={g:ctx.createGain(),p:ctx.createStereoPanner(),a:ctx.createAnalyser()};n.a.fftSize=512;n.g.connect(n.p);n.p.connect(n.a);n.a.connect(bus);tn.set(t.id,n)}return n}
+function mixUpdate(){if(!bus)return;const solo=P.tracks.some(t=>t.solo);for(const t of P.tracks){const n=trackNode(t),on=!t.mute&&(!solo||t.solo);n.g.gain.setTargetAtTime(on?t.vol*t.vol*1.25:0,ctx.currentTime,.02);n.p.pan.setTargetAtTime(t.pan,ctx.currentTime,.02)}}
+const clipEndB=c=>c.start+s2b(c.len);
+function songEndB(){let e=0;for(const c of P.clips)e=Math.max(e,clipEndB(c));return e}
+// 1つのクリップを、タイムラインの u 秒目から d 秒ぶん、ctx の時刻 when に鳴らす
+function playClip(c,when,u,d,dest,cx){const s=c.src,k=keyOf(s),b0=bufs.get(k);if(!b0||d<=0.005)return null;if(!srcRights(s))return null;const X=cx||ctx;
+ const b=c.rev?(cx?revOff(b0):revBuf(k,b0)):b0,r=Math.pow(2,(c.st||0)/12),src=X.createBufferSource(),g=X.createGain();src.buffer=b;src.playbackRate.value=r;
+ const sd=b.duration,off=clamp(c.off||0,0,sd-.01);const gain=c.gain==null?1:c.gain;
+ if(c.loop){src.loop=true;src.loopStart=off;src.loopEnd=sd;const span=sd-off;src.start(when,off+((u*r)%span),undefined);src.stop(when+d)}
+ else{const avail=(sd-off)/r-u;if(avail<=0)return null;d=Math.min(d,avail);src.start(when,off+u*r,d*r)}
+ const fi=Math.min(c.fi||.005,c.len/2),fo=Math.min(c.fo||.005,c.len/2),G0=g.gain;G0.setValueAtTime(0,when);
+ const env=x=>gain*Math.min(1,x<fi?x/fi:1,(c.len-x)<fo?(c.len-x)/fo:1);
+ G0.linearRampToValueAtTime(env(u+.004),when+.004);if(u<fi)G0.linearRampToValueAtTime(env(fi),when+(fi-u));const foS=c.len-fo;if(u+d>foS){const a=Math.max(u,foS);G0.setValueAtTime(env(a),when+(a-u));G0.linearRampToValueAtTime(0,when+d)}else G0.setValueAtTime(env(u+d-.004),when+d-.004),G0.linearRampToValueAtTime(0,when+d);
+ src.connect(g);g.connect(dest);return {src,g}}
+function revOff(b){const r=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:b.length,sampleRate:b.sampleRate});for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c).slice();d.reverse();r.copyToChannel(d,c)}return r}
+// 先読みの予約：25ms ごとに 0.3 秒先まで。ループの境目では、次の周回として予約する
+function start(fromB){ensureAudio();wake();mixUpdate();for(const c of P.clips)loadSrc(c.src).catch(()=>{});
+ const t0=ctx.currentTime+.08;run={t0,b0:fromB==null?P.playhead:fromB,done:new Set(),live:[],until:t0,timer:0,iter:0};tick();run.timer=setInterval(tick,25);draw();transportUI()}
+function stop(){if(!run)return;clearInterval(run.timer);const t=ctx.currentTime;for(const v of run.live){try{v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.012);v.src.stop(t+.08)}catch(e){}}P.playhead=posB();run=null;if(rec)recStop();transportUI();draw()}
+function resched(){if(!run)return;const b=posB();const t=ctx.currentTime;for(const v of run.live){try{v.g.gain.setTargetAtTime(0,t,.01);v.src.stop(t+.06)}catch(e){}}run.live=[];run.done.clear();run.t0=t+.05;run.b0=b;run.until=run.t0;run.iter=0;mixUpdate()}
+function mapB(t){if(!run)return P.playhead;let b=run.b0+s2b(t-run.t0);const L0=P.loop;if(L0.on&&L0.b>L0.a&&run.b0<L0.b&&b>=L0.b)b=L0.a+((b-L0.b)%(L0.b-L0.a));return b}
+const posB=()=>run?mapB(Math.max(run.t0,ctx.currentTime)):P.playhead;
+function tick(){if(!run)return;const now=ctx.currentTime,hor=now+.3;if(run.until>=hor)return;const L0=P.loop,looping=L0.on&&L0.b>L0.a&&run.b0<L0.b;
+ let ta=run.until;while(ta<hor-1e-6){const xa=mapB(ta),segEnd=looping&&xa<L0.b?L0.b:Infinity,reach=ta+b2s(segEnd-xa),tb=Math.min(hor,reach),xb=xa+s2b(tb-ta),iter=run.iter;
+  for(const c of P.clips){const tr=P.tracks.find(t=>t.id===c.tr);if(!tr)continue;const cs=c.start,ce=clipEndB(c);if(ce<=xa||cs>=xb)continue;const key=c.id+'#'+iter;if(run.done.has(key))continue;
+   if(!bufs.has(keyOf(c.src))){loadSrc(c.src).catch(()=>{});continue}run.done.add(key);const from=Math.max(cs,xa),to=Math.min(ce,segEnd),when=ta+b2s(from-xa);
+   const v=playClip(c,when,b2s(from-cs),b2s(to-from),trackNode(tr).g);if(v)run.live.push(v)}
+  if(P.metro){for(let bt=Math.ceil(xa-1e-9);bt<xb-1e-9;bt++)metroClick(ta+b2s(bt-xa),bt%P.sig===0)}
+  if(segEnd!==Infinity&&reach<=hor+1e-9)run.iter++;ta=tb}
+ run.until=hor;if(run.live.length>400)run.live.splice(0,run.live.length-400)}
+async function metroLoad(){if(metroBuf)return;try{const m=instrumentSamples.filter(x=>x.kind==='xylophone').sort((a,b)=>b.midi-a.midi)[0]||instrumentSamples.find(x=>x.kind==='glockenspiel');if(m)metroBuf=await instrumentBuffer(m)}catch(e){}}
+function metroClick(when,down){if(!metroBuf){metroLoad();return}const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=metroBuf;s.playbackRate.value=down?1:.75;g.gain.setValueAtTime(down?.32:.2,when);g.gain.setTargetAtTime(0,when+.05,.03);s.connect(g);g.connect(bus);s.start(when,0,.25)}
+// ───────── 録音（いま鳴っている SAE の音を録る） ─────────
+let rec=null,cap=null;
+async function recStart(){ensureAudio();await window.__pedals.ready(ctx);const tr=P.tracks.find(t=>t.arm);if(!tr){setStatus(LL('録音するトラックの ● を押してください','Arm a track (●) to record'));return}
+ if(!cap){cap=new AudioWorkletNode(ctx,'saww-cap',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]});const mute=ctx.createGain();mute.gain.value=0;master._limTrim.connect(cap);cap.connect(mute);mute.connect(ctx.destination);cap.port.onmessage=e=>{const d=e.data||{};if(d.l&&rec)rec.parts.push(d);if(d.done&&rec&&rec.wait){const w=rec.wait;rec.wait=null;w()}}}
+ if(!run)start();rec={tr:tr.id,b:posB(),parts:[],wait:null,t:ctx.currentTime};cap.port.postMessage({on:true});transportUI();setStatus(LL('録音中…（いま鳴っている自然と楽器の音を録っています）','Recording… (capturing what SAE is playing now)'))}
+async function recStop(){if(!rec)return;const r=rec;await new Promise(res=>{r.wait=res;cap.port.postMessage({on:false});setTimeout(res,600)});rec=null;
+ const n=r.parts.reduce((a,p)=>a+p.l.length,0);if(n<ctx.sampleRate*.1){setStatus(LL('録音が短すぎました','Recording was too short'));transportUI();return}
+ const b=ctx.createBuffer(2,n,ctx.sampleRate);let o=0;const L0=b.getChannelData(0),R0=b.getChannelData(1);for(const p of r.parts){L0.set(p.l,o);R0.set(p.r||p.l,o);o+=p.l.length}
+ const name=LL('録音 ','Take ')+new Date().toLocaleTimeString().slice(0,5);const id=await storeAudio(b,name);names.set('take:'+id,name);
+ const c={id:newId(),tr:r.tr,start:r.b,src:{t:'take',id,name},off:0,len:b.duration,gain:1,fi:.01,fo:.02,loop:false,rev:false,st:0};touch();P.clips.push(c);sel=new Set([c.id]);after();setStatus(LL('録音をクリップにしました','Recording added as a clip'))}
+// ───────── 書き出し ─────────
+async function exportMix(){const say=m=>setStatus(m);if(!P.clips.length){say(LL('クリップがありません','No clips'));return}
+ if(typeof exportGate==='function'&&!(await exportGate('audio',say)))return;
+ const L0=P.loop,useLoop=L0.on&&L0.b>L0.a,a=useLoop?L0.a:0,bEnd=useLoop?L0.b:songEndB();const sec=b2s(bEnd-a)+(useLoop?0:1.5);if(sec<.2){say(LL('書き出す範囲がありません','Nothing to export'));return}
+ say(LL('書き出しています…','Rendering…'));const sr=48000;await Promise.all(P.clips.map(c=>loadSrc(c.src).catch(()=>{})));
+ const oc=new OfflineAudioContext(2,Math.ceil(sec*sr),sr),ob=oc.createGain(),oco=oc.createDynamicsCompressor();oco.threshold.value=-3;oco.ratio.value=12;oco.attack.value=.003;oco.release.value=.12;ob.connect(oco);oco.connect(oc.destination);
+ const solo=P.tracks.some(t=>t.solo),skipped=new Set(),used=new Map();
+ for(const t of P.tracks){const on=!t.mute&&(!solo||t.solo);if(!on)continue;const g=oc.createGain(),pn=oc.createStereoPanner();g.gain.value=t.vol*t.vol*1.25;pn.pan.value=t.pan;g.connect(pn);pn.connect(ob);
+  for(const c of P.clips.filter(c=>c.tr===t.id)){if(!srcRights(c.src)){skipped.add(srcName(c.src));continue}const cs=c.start,ce=clipEndB(c);if(ce<=a||cs>=bEnd)continue;const from=Math.max(cs,a),to=Math.min(ce,bEnd);
+   if(playClip(c,b2s(from-a),b2s(from-cs),b2s(to-from),g,oc)&&c.src.t==='rec')used.set(c.src.id,true)}}
+ const out=await oc.startRendering();const wav=wav24(out);const dt=new Date(),pad=n=>String(n).padStart(2,'0'),base='saww_daw_'+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+'_'+pad(dt.getHours())+pad(dt.getMinutes());dl(new Blob([wav],{type:'audio/wav'}),base+'.wav');
+ const lines=['saww audio ecosystem — '+P.name,'','使った録音 / Recordings used:'];for(const id of used.keys()){try{const r=recordings.find(x=>x.id===id);if(r)lines.push('- '+(r.title||r.jp)+' — '+r.author+' — '+r.license+' — '+r.url)}catch(e){}}
+ const insts=new Set(P.clips.filter(c=>c.src.t==='inst').map(c=>(instrumentSamples.find(x=>x.id===c.src.id)||{}).sourceURL).filter(Boolean));if(insts.size)lines.push('','楽器 / Instruments (CC0 1.0): '+[...insts].join(' · '));
+ if(used.size||insts.size)dl(new Blob([lines.join('\n')+'\n'],{type:'text/plain'}),base+'_credits.txt');
+ say(skipped.size?LL('書き出しました（いまの商用モードで使えない録音を除きました：','Exported (excluded recordings not allowed in the current commercial mode: ')+[...skipped].join('、')+'）':LL('書き出しました','Exported'))}
+function wav24(b){const ch=b.numberOfChannels,n=b.length,sr=b.sampleRate,bps=3,buf=new ArrayBuffer(44+n*ch*bps),v=new DataView(buf);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*ch*bps,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ch*bps,true);v.setUint16(32,ch*bps,true);v.setUint16(34,24,true);w(36,'data');v.setUint32(40,n*ch*bps,true);
+ const d=[...Array(ch)].map((_,i)=>b.getChannelData(i));let o=44;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){let s=Math.round(clamp(d[c][i],-1,1)*8388607);if(s<0)s+=16777216;v.setUint8(o,s&255);v.setUint8(o+1,(s>>8)&255);v.setUint8(o+2,(s>>16)&255);o+=3}return buf}
+function dl(blob,name){const a=E('a',{href:URL.createObjectURL(blob),download:name});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+// ───────── 画面 ─────────
+let root=null,cv=null,cx2=null,heads=null,scrollX=0,scrollY=0,W=0,H=0,dpr=1,drag=null,rafId=0;
+const pps=()=>P.pps||60; // 1秒あたりの画素
+const xOfB=b=>b2s(b)*pps()-scrollX,bOfX=x=>s2b((x+scrollX)/pps());
+const snapB=b=>{const s=P.snap;return s?Math.round(b/s)*s:b};
+function build(){if(root)return;
+ root=E('div',{id:'daw',class:'daw',role:'dialog','aria-modal':'true','aria-label':'DAW',hidden:true});
+ const top=E('div',{class:'dawTop'});
+ const proj=E('div',{class:'dawProj'},E('select',{id:'dawProjSel','aria-label':'プロジェクト',onchange:e=>openProject(e.target.value)}),E('button',{type:'button',class:'dawBtn',id:'dawProjMenu','aria-haspopup':'true',text:'⋯','aria-label':'プロジェクトの操作',onclick:projMenu}));
+ const tp=E('div',{class:'dawTransport',role:'group','aria-label':'トランスポート'},
+  E('button',{type:'button',class:'dawBtn',id:'dawHome','aria-label':'先頭へ',text:'⏮',onclick:()=>{const was=!!run;stop();P.playhead=P.loop.on?P.loop.a:0;scrollToPlayhead(true);if(was)start();draw()}}),
+  E('button',{type:'button',class:'dawBtn dawPlay',id:'dawPlay','aria-label':'再生',text:'▶',onclick:()=>run?stop():start()}),
+  E('button',{type:'button',class:'dawBtn dawRec',id:'dawRec','aria-label':'録音',text:'●',onclick:()=>rec?recStop():recStart()}),
+  E('button',{type:'button',class:'dawBtn',id:'dawLoop','aria-label':'ループ','aria-pressed':'false',text:'⟲',onclick:()=>{touch();P.loop.on=!P.loop.on;after()}}),
+  E('button',{type:'button',class:'dawBtn',id:'dawMetro','aria-label':'メトロノーム','aria-pressed':'false',text:'♩',onclick:()=>{P.metro=!P.metro;if(P.metro)metroLoad();transportUI();touch(false)}}));
+ const pos=E('div',{class:'dawPos'},E('output',{id:'dawPosBar','data-i18n-skip':true,text:'1.1.1'}),E('output',{id:'dawPosTime','data-i18n-skip':true,text:'0:00.0'}));
+ const bpm=E('label',{class:'dawBpm'},E('input',{id:'dawBpm',type:'number',min:'30',max:'240',step:'0.5','aria-label':'BPM',onchange:e=>{const v=clamp(Number(e.target.value)||100,30,240);touch();P.bpm=v;after();e.target.value=v}}),E('span',{class:'micro',text:'BPM'}));
+ const snapSel=E('select',{id:'dawSnap','aria-label':'グリッド',onchange:e=>{P.snap=Number(e.target.value);touch(false);draw()}});for(const [v,t] of SNAPS)snapSel.append(E('option',{value:String(v),text:t}));
+ const zoom=E('div',{class:'dawZoom',role:'group','aria-label':'拡大・縮小'},E('button',{type:'button',class:'dawBtn',text:'−','aria-label':'縮小',onclick:()=>zoomBy(1/1.4)}),E('button',{type:'button',class:'dawBtn',text:'＋','aria-label':'拡大',onclick:()=>zoomBy(1.4)}));
+ const ur=E('div',{class:'dawUndo',role:'group'},E('button',{type:'button',class:'dawBtn',id:'dawUndo',text:'↶','aria-label':'元に戻す',onclick:undo}),E('button',{type:'button',class:'dawBtn',id:'dawRedo',text:'↷','aria-label':'やり直す',onclick:redo}));
+ const right=E('div',{class:'dawRight'},E('button',{type:'button',class:'dawBtn dawWide',id:'dawExport','aria-label':'書き出す',onclick:exportMix},'⬇',E('span',{class:'dawExpTxt',text:'書き出す'})),E('button',{type:'button',class:'dawBtn',id:'dawClose','aria-label':'閉じる',text:'×',onclick:close}));
+ top.append(proj,tp,pos,bpm,E('label',{class:'dawSnapL'},E('span',{class:'micro',text:'グリッド'}),snapSel),zoom,ur,right);
+ // ブラウザー
+ const br=E('aside',{class:'dawBrowser',id:'dawBrowser','aria-label':'音を選ぶ'});
+ const tabs=E('div',{class:'dawTabs',role:'tablist'});const list=E('div',{class:'dawList',id:'dawList',role:'listbox','aria-label':'音'});
+ for(const [k,t] of [['rec','自然の音'],['inst','楽器'],['loop','ルーパー'],['mine','録音・読み込み']])tabs.append(E('button',{type:'button',role:'tab','data-tab':k,text:t,onclick:()=>{browserTab=k;renderBrowser()}}));
+ const q=E('input',{type:'search',id:'dawSearch',class:'dawSearch',placeholder:'探す',oninput:()=>renderBrowser(),'aria-label':'探す'});
+ const imp=E('label',{class:'dawImport'},E('input',{type:'file',accept:'audio/*',multiple:true,hidden:true,onchange:e=>importFiles(e.target.files)}),E('span',{text:'＋ 音声ファイルを読み込む'}));
+ br.append(tabs,q,list,imp,E('p',{class:'micro dawHint',id:'dawHint',text:'音をタイムラインへドラッグ。スマホは音を押してから、置きたい場所を押す。'}));
+ // アレンジ
+ const arr=E('div',{class:'dawArr'});heads=E('div',{class:'dawHeads',id:'dawHeads'});const tl=E('div',{class:'dawTl',id:'dawTl'});cv=E('canvas',{class:'dawCanvas',id:'dawCanvas','aria-label':'タイムライン',tabindex:'0'});tl.append(cv);
+ const addT=E('button',{type:'button',class:'dawAddTrack',id:'dawAddTrack',text:'＋ トラック',onclick:()=>{if(P.tracks.length>=MAXT)return;touch();P.tracks.push(trackNew(P.tracks.length));after()}});
+ arr.append(E('div',{class:'dawCorner'},addT),E('div',{class:'dawRulerPad'}),heads,tl);
+ // 下：選んだクリップ
+ const ins=E('div',{class:'dawInspector',id:'dawInspector'});
+ const status=E('p',{class:'dawStatus micro',id:'dawStatus',role:'status','aria-live':'polite'});
+ root.append(top,E('div',{class:'dawBody'},br,arr),ins,status);document.body.append(root);
+ cx2=cv.getContext('2d');bindCanvas();new ResizeObserver(()=>{resize();draw()}).observe(tl);
+ tl.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('text/saww-src')){e.preventDefault();e.dataTransfer.dropEffect='copy'}});
+ tl.addEventListener('drop',e=>{const d=e.dataTransfer.getData('text/saww-src');if(!d)return;e.preventDefault();const r=cv.getBoundingClientRect();dropAt(JSON.parse(d),e.clientX-r.left,e.clientY-r.top)});
+ root.addEventListener('keydown',keys);}
+let browserTab='rec';
+function renderBrowser(){const list=$('dawList');if(!list)return;list.textContent='';for(const b of root.querySelectorAll('.dawTabs button'))b.setAttribute('aria-selected',String(b.dataset.tab===browserTab));
+ const q=($('dawSearch').value||'').trim().toLowerCase();const items=[];
+ try{if(browserTab==='rec')for(const r of recordings)items.push({s:{t:'rec',id:r.id},n:srcName({t:'rec',id:r.id}),sub:(r.location||'')+' · '+r.license,ok:srcRights({t:'rec',id:r.id})});
+  else if(browserTab==='inst'){const by={};for(const m of instrumentSamples)(by[m.kind]=by[m.kind]||[]).push(m);for(const [k,ms] of Object.entries(by))for(const m of ms.sort((a,b)=>a.midi-b.midi))items.push({s:{t:'inst',id:m.id},n:srcName({t:'inst',id:m.id}),sub:m.license,ok:true})}
+  else if(browserTab==='loop'){const nL=window.__looper&&__looper.state?__looper.state().length:0;for(let i=0;i<nL;i++){const b=__looper.buffer(i);if(b)items.push({s:{t:'loop',i},n:LL('ルーパー ','Looper ')+(i+1),sub:b.duration.toFixed(1)+' s',ok:true})}if(!items.length)list.append(E('p',{class:'micro',text:'ルーパーに録った音がここに出ます。'}))}
+  else for(const t of mineCache)items.push({s:{t:'take',id:t.id,name:t.name},n:t.name,sub:t.len?t.len.toFixed(1)+' s':'',ok:true})}catch(e){}
+ for(const it of items){if(q&&!(it.n+' '+it.sub).toLowerCase().includes(q))continue;const b=E('button',{type:'button',class:'dawItem'+(placing&&JSON.stringify(placing)===JSON.stringify(it.s)?' on':''),role:'option',draggable:'true',disabled:!it.ok||undefined},E('strong',{text:it.n,'data-i18n-skip':true}),E('span',{class:'micro',text:it.sub,'data-i18n-skip':true}));
+  b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/saww-src',JSON.stringify(it.s));e.dataTransfer.effectAllowed='copy'});
+  b.addEventListener('click',()=>{placing=placing&&JSON.stringify(placing)===JSON.stringify(it.s)?null:it.s;if(placing){prelisten(it.s);setStatus(LL('置きたい場所（トラックと時間）を押してください','Tap where to place it (track and time)'))}renderBrowser()});list.append(b)}
+ if(browserTab==='mine'&&!items.length)list.append(E('p',{class:'micro',text:'録音した音・読み込んだ音がここに出ます。'}))}
+let mineCache=[];async function refreshMine(){try{const d=await db();mineCache=await new Promise(res=>{const out=[];const c=d.transaction('audio').objectStore('audio').openCursor();c.onsuccess=()=>{const cur=c.result;if(cur){const v=cur.value;out.push({id:cur.key,name:v.name||cur.key,len:v.ch[0].length/v.sr});cur.continue()}else res(out)};c.onerror=()=>res(out)})}catch(e){}}
+let pre=null;async function prelisten(s){try{ensureAudio();wake();const src=await resolveSrc(s);const b=await loadSrc(src);if(pre)try{pre.stop()}catch(e){}pre=ctx.createBufferSource();const g=ctx.createGain();g.gain.value=.7;pre.buffer=b;pre.connect(g);g.connect(bus);pre.start(ctx.currentTime+.02,0,Math.min(4,b.duration))}catch(e){}}
+async function resolveSrc(s){if(s.t!=='loop')return s;const b=__looper.buffer(s.i);const id=await storeAudio(b,LL('ルーパー ','Looper ')+(s.i+1));const t={t:'take',id,name:LL('ルーパー ','Looper ')+(s.i+1)};names.set('take:'+id,t.name);refreshMine();return t}
+async function dropAt(s,x,y){const ti=Math.floor((y+scrollY-RULER_H)/TRACK_H);const tr=P.tracks[clamp(ti,0,P.tracks.length-1)];if(!tr)return;const b=Math.max(0,snapB(bOfX(x)));
+ try{const src=await resolveSrc(s);const buf=await loadSrc(src);touch();const c={id:newId(),tr:tr.id,start:b,src,off:0,len:Math.min(buf.duration,600),gain:1,fi:.01,fo:.03,loop:false,rev:false,st:0};P.clips.push(c);sel=new Set([c.id]);after()}catch(e){setStatus(LL('この音を読み込めませんでした','Could not load this sound'))}}
+async function importFiles(fl){for(const f of fl){try{ensureAudio();const ab=await f.arrayBuffer();const b=await ctx.decodeAudioData(ab);if(b.duration>600){setStatus(LL('10分を超える音は読み込めません','Files longer than 10 minutes are not supported'));continue}const id=await storeAudio(b,f.name.replace(/\.[^.]+$/,''));names.set('take:'+id,f.name)}catch(e){setStatus(LL('読み込めませんでした：','Could not import: ')+f.name)}}await refreshMine();browserTab='mine';renderBrowser()}
+function renderHeads(){heads.textContent='';heads.style.height=(P.tracks.length*TRACK_H)+'px';
+ P.tracks.forEach((t,i)=>{const h=E('div',{class:'dawHead','data-track':t.id,style:'--tc:'+t.color+';height:'+TRACK_H+'px'});
+  const nm=E('input',{class:'dawTName',value:t.name,'aria-label':'トラックの名前','data-i18n-skip':true,onchange:e=>{touch();t.name=e.target.value.slice(0,24)||t.name;after()}});
+  const btn=(cls,txt,on,lab,f)=>E('button',{type:'button',class:'dawTB '+cls,'aria-pressed':String(!!on),'aria-label':lab,text:txt,onclick:f});
+  const row=E('div',{class:'dawTRow'},btn('m','M',t.mute,'ミュート',()=>{t.mute=!t.mute;mixUpdate();renderHeads();touch(false)}),btn('s','S',t.solo,'ソロ',()=>{t.solo=!t.solo;mixUpdate();renderHeads();touch(false)}),btn('a','●',t.arm,'録音待機',()=>{P.tracks.forEach(x=>x.arm=x===t?!t.arm:false);renderHeads();touch(false)}),
+   E('button',{type:'button',class:'dawTB x','aria-label':'トラックを消す',text:'×',onclick:()=>{if(h.dataset.confirm!=='1'){h.dataset.confirm='1';setStatus(LL('もう一度押すと、このトラックとクリップを消します','Press again to delete this track and its clips'));setTimeout(()=>delete h.dataset.confirm,2500);return}touch();P.clips=P.clips.filter(c=>c.tr!==t.id);P.tracks.splice(i,1);after()}}));
+  const vol=E('input',{type:'range',class:'dawVol',min:'0',max:'100',value:String(Math.round(t.vol*100)),'aria-label':'音量',oninput:e=>{t.vol=e.target.value/100;mixUpdate();touch(false)}});
+  const pan=E('input',{type:'range',class:'dawPan',min:'-100',max:'100',value:String(Math.round(t.pan*100)),'aria-label':'定位',oninput:e=>{t.pan=e.target.value/100;mixUpdate();touch(false)},ondblclick:e=>{e.target.value=0;t.pan=0;mixUpdate()}});
+  const xb=row.lastChild;row.append(vol,pan);h.append(E('div',{class:'dawTTop'},nm,xb),row,E('div',{class:'dawMeter','aria-hidden':'true'},E('b')));heads.append(h)});
+ heads.style.transform='translateY('+(-scrollY)+'px)'}
+function renderInspector(){const box=$('dawInspector');if(!box)return;box.textContent='';const cs=P.clips.filter(c=>sel.has(c.id));
+ if(!cs.length){box.append(E('p',{class:'micro',text:P.clips.length?'クリップを押すと、ここで音量・フェード・ピッチなどを変えられます。':'左の一覧から音をタイムラインへ。● で、いま鳴っている SAE の音を録れます。'}));return}
+ const c=cs[0];
+ const mk=(lab,get,set,min,max,step,show)=>{const o=E('output',{'data-i18n-skip':true,text:show(get())});const i=E('input',{type:'range',min:String(min),max:String(max),step:String(step),value:String(get()),'aria-label':lab,oninput:e=>{for(const x of cs)set(x,Number(e.target.value));o.textContent=show(get());draw()},onchange:()=>{touch();if(run)resched()}});return E('label',{class:'dawNum'},E('span',{text:lab}),i,o)};
+ box.append(E('div',{class:'dawInsHead'},E('strong',{text:srcName(c.src)+(cs.length>1?'（＋'+(cs.length-1)+'）':''),'data-i18n-skip':true}),E('span',{class:'micro','data-i18n-skip':true,text:(Math.floor(c.start/P.sig)+1)+'.'+(Math.floor(c.start%P.sig)+1)+' · '+c.len.toFixed(2)+' s'})),
+  E('div',{class:'dawInsGrid'},
+   mk('音量',()=>Math.round((c.gain??1)*100),(x,v)=>x.gain=v/100,0,200,1,v=>v+'%'),
+   mk('ピッチ',()=>c.st||0,(x,v)=>x.st=v,-24,24,1,v=>(v>0?'+':'')+v+' st'),
+   mk('フェードイン',()=>Math.round((c.fi||0)*100)/100,(x,v)=>x.fi=v,0,Math.max(.1,Math.floor(c.len*50)/100),.01,v=>v.toFixed(2)+' s'),
+   mk('フェードアウト',()=>Math.round((c.fo||0)*100)/100,(x,v)=>x.fo=v,0,Math.max(.1,Math.floor(c.len*50)/100),.01,v=>v.toFixed(2)+' s')),
+  E('div',{class:'dawInsBtns'},
+   E('button',{type:'button',class:'dawBtn dawWide','aria-pressed':String(!!c.loop),text:'⟲ ループ',onclick:()=>{touch();for(const x of cs)x.loop=!c.loop;after()}}),
+   E('button',{type:'button',class:'dawBtn dawWide','aria-pressed':String(!!c.rev),text:'⇄ 逆再生',onclick:()=>{touch();for(const x of cs)x.rev=!c.rev;after()}}),
+   E('button',{type:'button',class:'dawBtn dawWide',text:'✂ 分割',onclick:split}),E('button',{type:'button',class:'dawBtn dawWide',text:'⧉ 複製',onclick:dup}),E('button',{type:'button',class:'dawBtn dawWide dawDanger',text:'削除',onclick:del})))}
+function transportUI(){if(!root)return;$('dawPlay').textContent=run?'■':'▶';$('dawPlay').setAttribute('aria-label',run?LL('停止','Stop'):LL('再生','Play'));$('dawPlay').classList.toggle('on',!!run);$('dawRec').classList.toggle('on',!!rec);$('dawRec').setAttribute('aria-pressed',String(!!rec));
+ $('dawLoop').setAttribute('aria-pressed',String(P.loop.on));$('dawMetro').setAttribute('aria-pressed',String(!!P.metro));$('dawBpm').value=P.bpm;$('dawSnap').value=String(P.snap)}
+function updateUndo(){if(!root)return;$('dawUndo').disabled=!hist.length;$('dawRedo').disabled=!fut.length}
+function setStatus(m){const s=$('dawStatus');if(!s)return;s.textContent=m;clearTimeout(msgT);msgT=setTimeout(()=>{if(s.textContent===m)s.textContent=''},6000)}
+async function renderProjects(){const s=$('dawProjSel');if(!s)return;let all=[];try{all=await idb('projects','all')}catch(e){}if(!all.some(x=>x.id===P.id))all.push(P);all.sort((a,b)=>(b.saved||b.created||0)-(a.saved||a.created||0));s.textContent='';for(const x of all)s.append(E('option',{value:x.id,text:x.id===P.id?P.name:x.name,'data-i18n-skip':true}));s.value=P.id}
+async function openProject(id){if(id===P.id)return;await save();stop();const x=await idb('projects','get',id);if(!x)return;P=Object.assign(blank(),x);hist=[];fut=[];sel.clear();localStorage.setItem('saww.daw.last',P.id);renderAll();for(const c of P.clips)loadSrc(c.src).catch(()=>{})}
+function projMenu(){const m=E('div',{class:'dawMenu',role:'menu'});const item=(t,f)=>m.append(E('button',{type:'button',role:'menuitem',text:t,onclick:()=>{m.remove();f()}}));
+ item('新しいプロジェクト',async()=>{await save();stop();P=blank();hist=[];fut=[];sel.clear();dirty=true;await save();renderAll()});
+ item('名前を変える',()=>{const n=prompt(LL('プロジェクトの名前','Project name'),P.name);if(n){touch();P.name=n.slice(0,40);after();renderProjects()}});
+ item('複製する',async()=>{await save();const c=JSON.parse(JSON.stringify(P));c.id=newId();c.name=P.name+LL(' のコピー',' copy');P=c;dirty=true;await save();renderAll()});
+ item('このプロジェクトを消す',async()=>{if(m.dataset.c!=='1'&&!confirm(LL('このプロジェクトを消しますか？（録った音は残ります）','Delete this project? (recorded audio is kept)')))return;stop();await idb('projects','del',P.id);const all=await idb('projects','all');P=all[0]?Object.assign(blank(),all[0]):blank();hist=[];fut=[];renderAll()});
+ const b=$('dawProjMenu');b.after(m);setTimeout(()=>document.addEventListener('pointerdown',function f(e){if(!m.contains(e.target)){m.remove();document.removeEventListener('pointerdown',f)}}),0)}
+function renderAll(){if(!root)return;renderHeads();renderInspector();renderBrowser();renderProjects();transportUI();updateUndo();resize();draw()}
+// ───────── 描く ─────────
+function resize(){if(!cv)return;const r=cv.parentElement.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);W=Math.max(100,r.width);H=Math.max(80,r.height);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px'}
+function draw(){if(!open||!cx2)return;cancelAnimationFrame(rafId);rafId=requestAnimationFrame(paint)}
+function paint(){const c=cx2;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);const ppb=b2s(1)*pps();
+ // 背景・レーン
+ c.fillStyle='#121715';c.fillRect(0,0,W,H);P.tracks.forEach((t,i)=>{const y=RULER_H+i*TRACK_H-scrollY;if(y>H||y+TRACK_H<RULER_H)return;c.fillStyle=i%2?'#151b18':'#171e1a';c.fillRect(0,y,W,TRACK_H);c.fillStyle='rgba(255,255,255,.04)';c.fillRect(0,y+TRACK_H-1,W,1)});
+ // グリッド：拡大率に応じて、小節・拍・細かい線
+ const b0=Math.floor(bOfX(0)),b1=Math.ceil(bOfX(W));const step=ppb<8?P.sig*Math.pow(2,Math.ceil(Math.log2(10/(ppb*P.sig)))):1;const sub=ppb>60?(ppb>160?.25:.5):0;
+ for(let b=Math.floor(b0/step)*step;b<=b1;b+=step){const x=Math.round(xOfB(b))+.5;const bar=b%P.sig===0;c.fillStyle=bar?'rgba(255,255,255,.12)':'rgba(255,255,255,.05)';c.fillRect(x,RULER_H,1,H)}
+ if(sub)for(let b=b0;b<=b1;b+=sub){if(Math.abs(b-Math.round(b))<1e-6)continue;const x=Math.round(xOfB(b))+.5;c.fillStyle='rgba(255,255,255,.025)';c.fillRect(x,RULER_H,1,H)}
+ // ループ範囲
+ if(P.loop.b>P.loop.a){const x0=xOfB(P.loop.a),x1=xOfB(P.loop.b);c.fillStyle=P.loop.on?'rgba(230,194,122,.07)':'rgba(255,255,255,.03)';c.fillRect(x0,RULER_H,x1-x0,H)}
+ // クリップ
+ for(const cl of P.clips){const ti=P.tracks.findIndex(t=>t.id===cl.tr);if(ti<0)continue;const t=P.tracks[ti];const x=xOfB(cl.start),w=b2s(s2b(cl.len))*pps(),y=RULER_H+ti*TRACK_H-scrollY+3,h=TRACK_H-7;if(x>W||x+w<0||y>H||y+h<RULER_H)continue;drawClip(c,cl,t,x,y,w,h,sel.has(cl.id))}
+ // ルーラー
+ c.fillStyle='#0d1210';c.fillRect(0,0,W,RULER_H);c.fillStyle='rgba(255,255,255,.08)';c.fillRect(0,RULER_H-1,W,1);
+ if(P.loop.b>P.loop.a){const x0=xOfB(P.loop.a),x1=xOfB(P.loop.b);c.fillStyle=P.loop.on?'#e6c27a':'rgba(230,194,122,.35)';c.fillRect(x0,2,x1-x0,6);c.fillRect(x0,2,2,10);c.fillRect(x1-2,2,2,10)}
+ c.font='600 11px system-ui,-apple-system,sans-serif';c.textBaseline='middle';const lstep=Math.max(P.sig,Math.pow(2,Math.ceil(Math.log2(48/ppb/P.sig)))*P.sig);
+ for(let b=Math.floor(b0/lstep)*lstep;b<=b1;b+=lstep){const x=Math.round(xOfB(b));c.fillStyle='rgba(255,255,255,.55)';c.fillText(String(b/P.sig+1),x+4,RULER_H/2+4);c.fillStyle='rgba(255,255,255,.25)';c.fillRect(x,RULER_H-9,1,9)}
+ // 再生位置
+ const ph=posB(),px=Math.round(xOfB(ph))+.5;c.fillStyle=rec?'#f06a5a':'#f4f1e8';c.fillRect(px-.5,0,1.5,H);c.beginPath();c.moveTo(px-6,0);c.lineTo(px+6,0);c.lineTo(px,8);c.closePath();c.fill();
+ // 置く音を選んでいる時の案内
+ if(placing){c.fillStyle='rgba(230,194,122,.9)';c.font='600 12px system-ui,sans-serif';c.fillText(LL('置く場所を押す','Tap to place'),10,RULER_H+14)}
+ posUI(ph);meters();if(run&&!drag){const x=xOfB(ph);if(x>W*.88||x<0){scrollX=Math.max(0,scrollX+x-W*.2)}}if(run||drag)rafId=requestAnimationFrame(paint)}
+function drawClip(c,cl,t,x,y,w,h,on){const r=6,col=t.color,k=keyOf(cl.src),pk=peaks.get(k),b=bufs.get(k);
+ c.save();c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h);c.clip();
+ const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,hexA(col,on?.42:.30));g.addColorStop(1,hexA(col,on?.26:.16));c.fillStyle=g;c.fillRect(x,y,w,h);
+ c.fillStyle=hexA(col,.95);c.fillRect(x,y,w,15);c.fillStyle='#10140f';c.font='600 11px system-ui,-apple-system,sans-serif';c.textBaseline='middle';const nm=srcName(cl.src)+(cl.loop?' ⟲':'')+(cl.rev?' ⇄':'')+(cl.st?' '+(cl.st>0?'+':'')+cl.st:'');c.fillText(nm,x+6,y+8,Math.max(0,w-10));
+ // 波形
+ if(pk&&b){const rr=Math.pow(2,(cl.st||0)/12),sd=b.duration,off=cl.off||0,mid=y+15+(h-15)/2,amp=(h-19)/2*Math.min(1.6,(cl.gain??1));c.fillStyle=hexA(col,.95);
+  const x0=Math.max(x,0),x1=Math.min(x+w,W);for(let px=Math.floor(x0);px<x1;px++){const u=(px-x)/pps();let s=u*rr;if(cl.loop){const span=sd-off;s=off+(s%span)}else s=off+s;if(s>=sd)break;let s2=s+rr/pps();if(cl.rev){s=sd-s;s2=sd-s2;const tt=s;s=s2;s2=tt}
+   const i0=Math.floor(s*pk.sr/256),i1=Math.max(i0+1,Math.floor(s2*pk.sr/256));let lo=0,hi=0;for(let i=i0;i<i1&&i<pk.mn.length;i++){if(pk.mn[i]<lo)lo=pk.mn[i];if(pk.mx[i]>hi)hi=pk.mx[i]}
+   const fe=Math.min(1,cl.fi?u/cl.fi:1,cl.fo?(cl.len-u)/cl.fo:1);c.fillRect(px,mid-hi*amp*fe,1,Math.max(1,(hi-lo)*amp*fe))}
+  if(cl.loop){const span=(sd-off)/rr;for(let n=1;n*span<cl.len;n++){const lx=x+n*span*pps();c.fillStyle='rgba(0,0,0,.35)';c.fillRect(lx,y+15,1,h-15)}}}
+ else{c.fillStyle='rgba(255,255,255,.35)';c.fillText(LL('読み込み中…','Loading…'),x+6,y+h/2+6)}
+ // フェードの線
+ c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=1;if(cl.fi>.02){c.beginPath();c.moveTo(x,y+h);c.lineTo(x+cl.fi*pps(),y+15);c.stroke()}if(cl.fo>.02){c.beginPath();c.moveTo(x+w,y+h);c.lineTo(x+w-cl.fo*pps(),y+15);c.stroke()}
+ c.restore();c.strokeStyle=on?'#f4f1e8':hexA(col,.8);c.lineWidth=on?2:1;c.beginPath();c.roundRect?c.roundRect(x+.5,y+.5,w-1,h-1,r):c.rect(x,y,w,h);c.stroke();
+ if(on&&w>24){c.fillStyle='#f4f1e8';c.fillRect(x+1,y+h/2-8,3,16);c.fillRect(x+w-4,y+h/2-8,3,16)}}
+function hexA(h,a){const n=parseInt(h.slice(1),16);return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')'}
+function posUI(b){const bar=Math.floor(b/P.sig)+1,beat=Math.floor(b%P.sig)+1,six=Math.floor((b%1)*4)+1;const s=b2s(b);const a=$('dawPosBar'),t=$('dawPosTime');if(a)a.textContent=bar+'.'+beat+'.'+six;if(t)t.textContent=Math.floor(s/60)+':'+(s%60).toFixed(1).padStart(4,'0')}
+function meters(){if(!bus)return;const buf=new Float32Array(256);for(const h of heads.children){const n=tn.get(h.dataset.track);const m=h.querySelector('.dawMeter b');if(!n||!m)continue;n.a.getFloatTimeDomainData(buf);let pk=0;for(const v of buf)pk=Math.max(pk,Math.abs(v));const db=20*Math.log10(pk+1e-6);m.style.width=clamp((db+48)/48*100,0,100)+'%';m.classList.toggle('hot',db>-3)}}
+function scrollToPlayhead(force){const x=xOfB(posB());if(force||x>W*.85||x<0){scrollX=Math.max(0,scrollX+x-W*.25);draw()}}
+function zoomBy(f,ax){const a=ax==null?W/2:ax;const t=(a+scrollX)/pps();P.pps=clamp(pps()*f,MIN_PX,MAX_PX);scrollX=Math.max(0,t*P.pps-a);draw()}
+// ───────── 操作（キャンバス） ─────────
+function hit(x,y){if(y<RULER_H)return {zone:'ruler'};const ti=Math.floor((y+scrollY-RULER_H)/TRACK_H);const t=P.tracks[ti];if(!t)return {zone:'none'};
+ for(let i=P.clips.length-1;i>=0;i--){const c=P.clips[i];if(c.tr!==t.id)continue;const x0=xOfB(c.start),x1=x0+c.len*pps(),y0=RULER_H+ti*TRACK_H-scrollY+3;if(x<x0-2||x>x1+2)continue;
+  const edge=Math.min(10,(x1-x0)/4);let part='body';if(y-y0<15&&x-x0<14)part='fi';else if(y-y0<15&&x1-x<14)part='fo';else if(x-x0<edge)part='l';else if(x1-x<edge)part='r';return {zone:'clip',c,part,ti}}
+ return {zone:'lane',ti,t}}
+const ptrs=new Map();let pinch=null;
+function bindCanvas(){
+ cv.addEventListener('pointerdown',e=>{cv.focus({preventScroll:true});ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),p:pps()};drag=null;return}
+  const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,h=hit(x,y);cv.setPointerCapture(e.pointerId);
+  if(placing&&h.zone!=='ruler'){const s=placing;placing=null;renderBrowser();dropAt(s,x,y);return}
+  if(h.zone==='ruler'){if(y<12||e.shiftKey){drag={k:'loop',x0:x,b0:snapB(bOfX(x))};}else{P.playhead=Math.max(0,snapB(bOfX(x)));if(run){stop();start()}drag={k:'seek'}}draw();return}
+  if(h.zone==='clip'){const c=h.c;if(e.shiftKey){sel.has(c.id)?sel.delete(c.id):sel.add(c.id)}else if(!sel.has(c.id))sel=new Set([c.id]);renderInspector();
+   if(e.altKey&&h.part==='body'){touch();const copies=P.clips.filter(x=>sel.has(x.id)).map(x=>({...x,src:{...x.src},id:newId()}));P.clips.push(...copies);sel=new Set(copies.map(x=>x.id));}
+   else touch();drag={k:h.part,x0:x,y0:y,orig:P.clips.filter(x=>sel.has(x.id)).map(x=>({id:x.id,start:x.start,len:x.len,off:x.off,fi:x.fi,fo:x.fo,tr:x.tr})),ti0:h.ti,moved:false};draw();return}
+  sel.clear();renderInspector();if(h.zone==='lane'){P.playhead=Math.max(0,snapB(bOfX(x)));if(run){stop();start()}}drag={k:'pan',x0:e.clientX,y0:e.clientY,sx:scrollX,sy:scrollY};draw()});
+ cv.addEventListener('pointermove',e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),r=cv.getBoundingClientRect();zoomBy(clamp(pinch.p*d/pinch.d,MIN_PX,MAX_PX)/pps(),(a.x+b.x)/2-r.left);return}
+  const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(!drag){const h=hit(x,y);cv.style.cursor=h.zone==='clip'?(h.part==='l'||h.part==='r'?'ew-resize':h.part==='fi'||h.part==='fo'?'crosshair':'grab'):h.zone==='ruler'?'pointer':'default';return}
+  if(drag.k==='seek'){P.playhead=Math.max(0,snapB(bOfX(x)));draw();return}
+  if(drag.k==='loop'){const b=snapB(bOfX(x));P.loop.a=Math.max(0,Math.min(drag.b0,b));P.loop.b=Math.max(drag.b0,b);if(P.loop.b-P.loop.a>=.25)P.loop.on=true;draw();return}
+  if(drag.k==='pan'){scrollX=Math.max(0,drag.sx-(e.clientX-drag.x0));const maxY=Math.max(0,P.tracks.length*TRACK_H+RULER_H-H+20);scrollY=clamp(drag.sy-(e.clientY-drag.y0),0,maxY);heads.style.transform='translateY('+(-scrollY)+'px)';draw();return}
+  const db=s2b((x-drag.x0)/pps());drag.moved=true;const dTr=Math.floor((y+scrollY-RULER_H)/TRACK_H)-drag.ti0;
+  for(const o of drag.orig){const c=P.clips.find(x=>x.id===o.id);if(!c)continue;const b=bufs.get(keyOf(c.src)),sd=b?b.duration:o.len+o.off,rr=Math.pow(2,(c.st||0)/12);
+   if(drag.k==='body'){c.start=Math.max(0,snapB(o.start+db));const oi=P.tracks.findIndex(t=>t.id===o.tr),ni=clamp(oi+dTr,0,P.tracks.length-1);c.tr=P.tracks[ni].id}
+   else if(drag.k==='r'){const nb=snapB(o.start+s2b(o.len)+db);let nl=Math.max(.05,b2s(nb-o.start));if(!c.loop)nl=Math.min(nl,(sd-(c.off||0))/rr);c.len=nl}
+   else if(drag.k==='l'){let ns=snapB(o.start+db);ns=Math.min(ns,o.start+s2b(o.len)-s2b(.05));const dS=b2s(ns-o.start);let noff=(o.off||0)+dS*rr;if(noff<0){ns=o.start-s2b((o.off||0)/rr);noff=0}if(!c.loop&&noff>sd-.01)continue;c.start=Math.max(0,ns);c.off=noff;c.len=o.len-b2s(c.start-o.start)}
+   else if(drag.k==='fi')c.fi=clamp(o.fi+(x-drag.x0)/pps(),0,c.len/2);else if(drag.k==='fo')c.fo=clamp(o.fo-(x-drag.x0)/pps(),0,c.len/2)}
+  draw()});
+ const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!drag)return;const d=drag;drag=null;if(['body','l','r','fi','fo'].includes(d.k)){if(!d.moved&&hist.length)hist.pop();else{after()}}else if(d.k==='loop'){touch();after()}renderInspector();draw()};
+ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ cv.addEventListener('dblclick',e=>{const r=cv.getBoundingClientRect(),h=hit(e.clientX-r.left,e.clientY-r.top);if(h.zone==='clip'){P.playhead=bOfX(e.clientX-r.left);split()}});
+ cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();if(e.ctrlKey||e.metaKey){zoomBy(Math.exp(-e.deltaY*.01),e.clientX-r.left);return}
+  if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))scrollX=Math.max(0,scrollX+(e.deltaX||e.deltaY));else{const maxY=Math.max(0,P.tracks.length*TRACK_H+RULER_H-H+20);scrollY=clamp(scrollY+e.deltaY,0,maxY);heads.style.transform='translateY('+(-scrollY)+'px)'}draw()},{passive:false})}
+function split(){const b=posB();const cs=P.clips.filter(c=>(sel.size?sel.has(c.id):true)&&c.start<b&&clipEndB(c)>b);if(!cs.length)return;touch();for(const c of cs){const cut=b2s(b-c.start),rr=Math.pow(2,(c.st||0)/12);const n={...c,src:{...c.src},id:newId(),start:b,len:c.len-cut,off:c.loop?c.off:(c.off||0)+cut*rr,fi:.005};c.len=cut;c.fo=.005;P.clips.push(n)}after()}
+function dup(){const cs=P.clips.filter(c=>sel.has(c.id));if(!cs.length)return;touch();const span=Math.max(...cs.map(clipEndB))-Math.min(...cs.map(c=>c.start));const n=cs.map(c=>({...c,src:{...c.src},id:newId(),start:c.start+snapB(span)||c.start+span}));P.clips.push(...n);sel=new Set(n.map(c=>c.id));after()}
+function del(){if(!sel.size)return;touch();P.clips=P.clips.filter(c=>!sel.has(c.id));sel.clear();after()}
+let clipboard=[];
+function keys(e){if(e.target.closest('input,select,textarea')&&e.key!=='Escape')return;const mod=e.metaKey||e.ctrlKey;const k=e.key;
+ if(k===' '){e.preventDefault();run?stop():start()}else if(k==='Escape'){if(placing){placing=null;renderBrowser();draw()}else if(sel.size){sel.clear();renderInspector();draw()}else close()}
+ else if(mod&&(k==='z'||k==='Z')){e.preventDefault();e.shiftKey?redo():undo()}else if(mod&&k==='y'){e.preventDefault();redo()}
+ else if(mod&&k==='d'){e.preventDefault();dup()}else if(mod&&k==='c'){clipboard=P.clips.filter(c=>sel.has(c.id)).map(c=>JSON.parse(JSON.stringify(c)))}
+ else if(mod&&k==='v'){if(!clipboard.length)return;touch();const b0=Math.min(...clipboard.map(c=>c.start)),ph=posB();const n=clipboard.map(c=>({...c,src:{...c.src},id:newId(),start:ph+(c.start-b0)}));P.clips.push(...n);sel=new Set(n.map(c=>c.id));after()}
+ else if(mod&&k==='a'){e.preventDefault();sel=new Set(P.clips.map(c=>c.id));renderInspector();draw()}
+ else if(k==='Delete'||k==='Backspace'){e.preventDefault();del()}else if(k==='s'||k==='S'){if(!mod)split()}else if(k==='r'||k==='R'){if(!mod)rec?recStop():recStart()}
+ else if(k==='l'||k==='L'){touch();P.loop.on=!P.loop.on;after()}else if(k==='m'||k==='M'){const t=P.tracks.find(t=>P.clips.some(c=>sel.has(c.id)&&c.tr===t.id))||P.tracks.find(t=>t.arm);if(t){t.mute=!t.mute;mixUpdate();renderHeads();touch(false)}}
+ else if(k==='+'||k==='='){zoomBy(1.4)}else if(k==='-'||k==='_'){zoomBy(1/1.4)}else if(k==='Home'){P.playhead=0;scrollX=0;draw()}
+ else if((k==='ArrowLeft'||k==='ArrowRight')&&sel.size){e.preventDefault();touch();const d=(k==='ArrowLeft'?-1:1)*(P.snap||.25)*(e.shiftKey?P.sig:1);for(const c of P.clips)if(sel.has(c.id))c.start=Math.max(0,c.start+d);after()}
+ else if((k==='ArrowUp'||k==='ArrowDown')&&sel.size){e.preventDefault();touch();const d=k==='ArrowUp'?-1:1;for(const c of P.clips)if(sel.has(c.id)){const i=P.tracks.findIndex(t=>t.id===c.tr);c.tr=P.tracks[clamp(i+d,0,P.tracks.length-1)].id}after()}}
+// ───────── 開く・閉じる ─────────
+let lastFocus=null;
+async function openDaw(){build();if(!P.loaded){try{const last=localStorage.getItem('saww.daw.last');const x=last&&await idb('projects','get',last);if(x)P=Object.assign(blank(),x)}catch(e){}P.loaded=true}
+ lastFocus=document.activeElement;open=true;root.hidden=false;document.documentElement.classList.add('dawOpen');await refreshMine();renderAll();for(const c of P.clips)loadSrc(c.src).catch(()=>{});setTimeout(()=>$('dawPlay').focus(),30)}
+function close(){if(!root)return;stop();save();open=false;root.hidden=true;document.documentElement.classList.remove('dawOpen');if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+document.addEventListener('saww:lang',()=>{if(root&&open)renderAll()});
+// 入口：スタジオの欄に「DAW」を置く
+function launcher(){const st=$('studioGroup');if(!st||$('dawLauncher'))return;const card=E('section',{class:'dawLauncher',id:'dawLauncher'},
+ E('div',{class:'dawLTxt'},E('strong',{text:'DAW — 並べて、重ねて、曲にする'}),E('p',{class:'micro',text:'自然の録音・楽器・ルーパー・いま鳴っている音を録ったものを、トラックに並べて編集し、WAV で書き出します。'})),
+ E('button',{type:'button',class:'dawOpenBtn',id:'dawOpen',text:'DAW を開く',onclick:openDaw}));const lead=st.querySelector('.groupLead');(lead||st.firstElementChild).after(card)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',launcher);else launcher();
+window.__daw={open:openDaw,close,active:()=>!!run||!!rec,state:()=>P,play:()=>start(),stop,record:recStart,recStop,add:async(s,trIndex,beat)=>{const src=await resolveSrc(s);const b=await loadSrc(src);touch();const c={id:newId(),tr:P.tracks[trIndex||0].id,start:beat||0,src,off:0,len:b.duration,gain:1,fi:.01,fo:.03,loop:false,rev:false,st:0};P.clips.push(c);after();return c.id},
+ select:ids=>{sel=new Set(ids);renderInspector();draw()},split,dup,del,undo,redo,exportMix,pos:posB,save,_tick:()=>tick(),zoom:zoomBy,keys};
+})();

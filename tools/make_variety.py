@@ -44,7 +44,7 @@ EN = {
     'radial': {'q': 'The sound of\nthe world\'s most\nfamous geyser', 'a': 'Old Faithful, Yellowstone\n(recorded in late fall, no crowds)'},
 }
 ap = argparse.ArgumentParser(); ap.add_argument('--lang', default='ja', choices=['ja', 'en']); ap.add_argument('--app', required=True); ap.add_argument('--out', required=True)
-ap.add_argument('--styles', default='scope,ripple,list3,slow,pov,radial'); ap.add_argument('--day', default='')
+ap.add_argument('--styles', default='scope,ripple,list3,slow,pov,radial'); ap.add_argument('--day', default=''); ap.add_argument('--shapes', default='')
 a = ap.parse_args(); LANG = a.lang; T = lambda ja, en: en if LANG == 'en' else ja; SUF = '_en' if LANG == 'en' else ''
 h = open(a.app, encoding='utf-8').read(); appdir = os.path.dirname(os.path.abspath(a.app))
 blk = lambda i: json.loads(re.search(r'id="%s">(.*?)</script>' % i, h, re.S).group(1))
@@ -161,16 +161,19 @@ def s_scope(cfg):
     od, r, st, y = prep('scope', cfg); sec = cfg['sec']; fe = Feat(y, sec); m = y.mean(1)
     sp = np.abs(np.fft.rfft(m * np.hanning(len(m)))); fq = np.fft.rfftfreq(len(m), 1 / SR); band = (fq > 80) & (fq < 3000)
     f0 = fq[band][np.argmax(sp[band])]; tau = max(4, int(SR / (4 * f0)))  # 主な音の 1/4 周期だけずらすと輪になる
-    Z = np.fft.rfft(m); Z[(fq < f0 * 0.6) | (fq > f0 * 1.8)] = 0; m = np.fft.irfft(Z, len(m)).astype(np.float32)  # 絵だけ、主な高さの成分で描く（音はそのまま）
+    Z = np.fft.rfft(m); Z[(fq < f0 * 0.6) | (fq > f0 * 5)] = 0  # 倍音は残す（形の個性）; m = np.fft.irfft(Z, len(m)).astype(np.float32)  # 絵だけ、主な高さの成分で描く（音はそのまま）
     ov = qa_overlays(cfg, [r]); o = Out(od, f'saww_scope_{rid_of(cfg)}{SUF}.mp4', os.path.join(od, 'audio.wav'), sec)
-    buf = np.zeros((H, W, 3), np.float32); hop = SR // FPS; gain = 1.0; cx, cy = W // 2, 1000
+    buf = np.zeros((H, W, 3), np.float32); hop = SR // FPS; cx, cy = W // 2, 1000; PK = np.percentile(np.abs(m), 99.7) + 1e-9; env_ = PK * 0.3
     for f in range(int(sec * FPS)):
-        t = f / FPS; i = f * hop; seg = m[max(0, i - hop // 2):i + hop // 2]
+        t = f / FPS; i = f * hop; L = int(min(hop, max(400, 3 * SR / f0))) + tau; seg = m[max(0, i - L // 2):i + L // 2]
         if len(seg) <= tau: seg = np.zeros(tau + 10)
-        xs, ys = seg[tau:], seg[:-tau]; pk = max(1e-4, np.abs(seg).max()); gain = 0.85 * gain + 0.15 * (1 / pk)
-        R = 360; px = (cx + np.tanh(xs * gain * 0.7) * R).astype(np.int32); py = (cy - np.tanh(ys * gain * 0.7) * R).astype(np.int32)
-        pts = np.ascontiguousarray(np.stack([px, py], 1)[::2]).reshape(-1, 1, 2).astype(np.int32)
-        buf *= 0.72  # 残像
+        pk = np.abs(seg).max(); env_ = pk if pk > env_ else env_ * 0.93 + pk * 0.07  # 速く上がり、ゆっくり下がる
+        g = 0.9 / max(env_, PK * 0.12)  # 声がある所は画面いっぱい、雑音だけの所は小さいまま
+        xs, ys = seg[tau:] * g, seg[:-tau] * g
+        R = 400; sq = lambda v: v / (1 + 0.35 * np.abs(v))
+        px = (cx + sq(xs) * R).astype(np.int32); py = (cy - sq(ys) * R).astype(np.int32)
+        pts = np.ascontiguousarray(np.stack([px, py], 1)).reshape(-1, 1, 2).astype(np.int32)
+        buf *= 0.62  # 残像
         col = hsv(0.52 + 0.25 * min(1, fe.cent[f] / 4000) + 0.03 * t, 0.85, 1.0)
         lay = np.zeros((H, W, 3), np.uint8); cv2.polylines(lay, [pts], False, col, 2, cv2.LINE_AA)
         buf = np.maximum(buf, lay.astype(np.float32) * (0.55 + 0.45 * min(1.2, fe.rn[f])))
@@ -386,7 +389,21 @@ Changes / 加工: excerpt (start {', '.join(f'{s:.1f}' for s in sts)} s), loudne
     open(os.path.join(od, 'caption.txt'), 'w', encoding='utf-8').write(cap); print('made', mp4, flush=True); return mp4
 
 FN = {'scope': s_scope, 'ripple': s_ripple, 'list3': s_list3, 'slow': s_slow, 'pov': s_pov, 'radial': s_radial}
-for s in a.styles.split(','):
+for s in [x for x in a.styles.split(',') if x]:
     c = dict(DEFAULT[s])
     if LANG == 'en': c.update(EN[s])
     FN[s](c)
+
+# 「音の形」シリーズ（2026-12-03 オーナー「音の形ってコンテンツ、面白い」）：scope の型で、声の高さがはっきりした録音を1本ずつ
+SHAPE = {
+    'loon-1': ('ハシグロアビの声を\n形にすると', 'ハシグロアビ（米国ウィスコンシン州）', "What a loon's call\nlooks like", 'Common loon, Wisconsin, USA'),
+    'humpback': ('クジラの歌を\n形にすると', 'ザトウクジラの歌（米国モントレー湾）', 'What whale song\nlooks like', 'Humpback whale song, Monterey Bay, USA'),
+    'yellowstone-elk-bugle': ('エルクの鳴き声を\n形にすると', 'エルク（ワピチ）の発情期の鳴き声\n（イエローストーン）', 'What an elk bugle\nlooks like', 'Elk bugle, Yellowstone'),
+    'tawny-owl': ('フクロウの声を\n形にすると', 'フクロウの仲間（英国ウェールズ）', 'What an owl call\nlooks like', 'Owls, Wales, UK'),
+    'nightingale-vendee': ('ナイチンゲールの歌を\n形にすると', 'ナイチンゲール（フランス・ヴァンデ県）', 'What a nightingale song\nlooks like', 'Nightingale, Vendée, France'),
+    'wolf': ('オオカミの遠吠えを\n形にすると', 'オオカミの群れ（フランス・ヴェルコール）', 'What a wolf howl\nlooks like', 'Wolves howling, Vercors, France'),
+}
+for rid in [x for x in a.shapes.split(',') if x]:
+    qj, aj, qe, ae = SHAPE[rid]
+    c = {'ids': [rid], 'sec': 12, 'q': T(qj, qe), 'a': T(aj + '\n形は、この声の波から描いたもの', ae + '\nThe shape is drawn from the sound wave'), 'en': ae}
+    s_scope(c)

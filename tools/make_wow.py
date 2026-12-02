@@ -32,6 +32,8 @@ COPY = {
     'humpback': {'q': 'クジラの「歌」を\n深い海で録ると', 'a': 'ザトウクジラの歌\n（米国モントレー湾）', 'en': 'Humpback whale song, Monterey Bay'},
     'howler-belize': {'q': '夜のジャングルの\nこの声、なに？', 'a': 'クロホエザル（ベリーズ）\nサルの声です', 'en': 'Black howler monkeys at night, Belize'},
     'yellowstone-black-growler': {'q': '地球が\nうなっている音', 'a': 'イエローストーンの噴気孔\nブラック・グロウラー', 'en': 'Black Growler Steam Vent, Yellowstone'},
+    'sea-lion-valparaiso': {'q': '港で聞こえる\nこの叫び声、\n正体は？', 'a': 'アシカの仲間\n（チリ・バルパライソ）', 'en': 'Sea lions, Valparaíso, Chile'},
+    'amazon-river-dolphins': {'q': 'アマゾンの川の中で\n録った音', 'a': 'アマゾンのカワイルカ\n（テフェ川・水中）', 'en': 'Amazonian river dolphins underwater, Rio Tefé'},
     'whales-orcas-norway': {'q': '海の中で\nクジラとシャチが\n鳴き交わす', 'a': 'ザトウクジラとシャチ\n（ノルウェーの海中）', 'en': 'Humpback whales and orcas underwater, Norway'},
 }
 ap = argparse.ArgumentParser(); ap.add_argument('--app', required=True); ap.add_argument('--out', required=True); ap.add_argument('--ids', required=True); ap.add_argument('--start', default=datetime.date.today().isoformat())

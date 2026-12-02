@@ -75,7 +75,7 @@ function ensureWorklet(c){if(wkJobs.has(c))return wkJobs.get(c);const job=(async
 
 // ── ペダル1台 ── {input,output,setOn(on),set(k,v),action(k),stop()}
 function makePedal(c,id,v){const D=P_[id],mode=D.mode,input=G(c),output=G(c),dry=G(c,1),send=G(c,0),wet=G(c,0);input.connect(dry);dry.connect(output);input.connect(send);wet.connect(output);
- const P={id,input,output,on:false,stops:[],v:{...v},ap(){},set(k,x){P.v[k]=x;P.ap();if(P.on)P.mix()},setOn(){},action(){},stop(){P.dead=true;for(const s of P.stops)try{s.stop()}catch(e){}if(P.timer)clearInterval(P.timer);if(P.node)try{P.node.disconnect()}catch(e){}}};
+ const P={id,input,output,on:false,stops:[],v:{...v},ap(){},set(k,x){P.v[k]=x;P.ap();if(P.on)P.mix()},setOn(){},action(){},stop(){P.dead=true;for(const s of P.stops)try{s.stop()}catch(e){}if(P.timer)clearInterval(P.timer);if(P.fnode)try{P.fnode.disconnect()}catch(e){}if(P.node)try{P.node.disconnect()}catch(e){}}};
  const lfo=(hz,type='sine')=>{const o=c.createOscillator();o.type=type;o.frequency.value=hz;o.start();P.stops.push(o);return o};
  const mixV=()=>(P.v.mix??100)/100;
  P.mix=()=>{const ov=P.mixOverride&&P.mixOverride();if(ov!=null&&mode==='blend'){T(c,dry.gain,1-ov,.012);T(c,wet.gain,ov,.012);return}if(mode==='insert'){T(c,dry.gain,0,.012);T(c,wet.gain,1,.012)}else if(mode==='blend'){T(c,dry.gain,1-mixV(),.012);T(c,wet.gain,mixV(),.012)}else if(mode==='trails')T(c,wet.gain,mixV(),.02)};
@@ -168,10 +168,19 @@ function makePedal(c,id,v){const D=P_[id],mode=D.mode,input=G(c),output=G(c),dry
   d.delayTime.value=v.time/1000;send.connect(sum);sum.connect(d);let sh=shifter(c,2**(v.interval/12));d.connect(sh.input);sh.output.connect(lp);lp.connect(hp);hp.connect(sat);sat.connect(post);post.connect(fb);fb.connect(sum);post.connect(o);P.stops.push({stop(){sh.stop()}});
   P.ap=()=>{T(c,d.delayTime,P.v.time/1000,.08);T(c,fb.gain,P.v.repeats/100)};
   P.set=(k,x)=>{P.v[k]=x;if(k==='interval'){const old=sh;sh=shifter(c,2**(x/12));d.connect(sh.input);sh.output.connect(lp);try{d.disconnect(old.input)}catch(e){}try{old.output.disconnect()}catch(e){}old.stop()}else P.ap();if(P.on)P.mix()}},
- reverb(){const pd=c.createDelay(.3),sum=G(c),cv=c.createConvolver(),lp=BQ(c,'lowpass',6000),md=c.createDelay(.03),mdep=G(c,0),mosc=lfo(.35),hp2=BQ(c,'highpass',300),sh=shifter(c,2,.08),sg=G(c,0);P.stops.push(sh);
-  md.delayTime.value=.006;mosc.connect(mdep);mdep.connect(md.delayTime);send.connect(pd);pd.connect(sum);sum.connect(cv);cv.connect(lp);lp.connect(md);md.connect(o);lp.connect(hp2);hp2.connect(sh.input);sh.output.connect(sg);sg.connect(sum);let key='';
+ // マルチリバーブ（v0.97）：部屋・ホール・プレート・シマー・クラウド・暗いは、なめらかな残響（FDN の AudioWorklet）で鳴らす。
+ // 一流の残響機（アルゴリズム型）と同じく、遅延線の網を変調しながら回すので、雑音の素の畳み込みより響きが密で、尾がなめらか。
+ // スプリング（ばねの鳴り）とリバース（逆向きの立ち上がり）は、形そのものが特徴なので従来の素（IR）の畳み込みのまま。シマーは響きの出口を1オクターブ上げて入口へ戻す。
+ reverb(){const pd=c.createDelay(.3),sum=G(c),cvIn=G(c,0),fdIn=G(c,1),cv=c.createConvolver(),wout=G(c),lp=BQ(c,'lowpass',6000),md=c.createDelay(.03),mdep=G(c,0),mosc=lfo(.35),hp2=BQ(c,'highpass',300),sh=shifter(c,2,.08),sg=G(c,0);P.stops.push(sh);
+  md.delayTime.value=.006;mosc.connect(mdep);mdep.connect(md.delayTime);send.connect(pd);pd.connect(sum);sum.connect(cvIn);cvIn.connect(cv);cv.connect(wout);sum.connect(fdIn);wk({type:'fdn',cfg:{}},wout,fdIn);
+  wout.connect(lp);lp.connect(md);md.connect(o);lp.connect(hp2);hp2.connect(sh.input);sh.output.connect(sg);sg.connect(sum);let key='';
+  // 種類ごとの FDN の形：size（広さ）・diff（拡散）・mod（揺れの基準）・dk（暗さ）
+  const F={0:{size:.55,diff:.85,mod:.2,dk:1},1:{size:1.25,diff:.75,mod:.45,dk:1},2:{size:.42,diff:1,mod:.3,dk:1.6},4:{size:1.4,diff:.85,mod:.55,dk:1.1},6:{size:2,diff:1,mod:1,dk:.9},7:{size:1.3,diff:.8,mod:.35,dk:.25}};
   // 帰還（シマーのきらめき）は最大 0.45：長い残響でも膨らみ続けない（テストで確認）
-  P.ap=()=>{const t=P.v.type,m=P.v.mod/100,k=t+':'+P.v.decay;if(k!==key){key=k;cv.buffer=verbIR(c,t,P.v.decay)}T(c,pd.delayTime,P.v.predelay/1000);T(c,lp.frequency,(t===7?700:1500)*Math.pow(t===7?6:10,P.v.tone/100));T(c,sg.gain,t===4?.45*m:0);T(c,mdep.gain,t===6?.004*m:.0006*m)}},
+  P.ap=()=>{const t=P.v.type,m=P.v.mod/100,f=F[t],ir=!f;T(c,cvIn.gain,ir?1:0,.03);T(c,fdIn.gain,ir?0:1,.03);
+   if(ir){const k=t+':'+P.v.decay;if(k!==key){key=k;cv.buffer=verbIR(c,t,P.v.decay)}}
+   else cfg({decay:P.v.decay,size:f.size,diff:f.diff,mod:Math.min(1,f.mod*(.4+1.2*m)),damp:Math.min(16000,1800*f.dk*Math.pow(7,P.v.tone/100)),pre:0,early:0,width:1});
+   T(c,pd.delayTime,P.v.predelay/1000);T(c,lp.frequency,(t===7?700:1500)*Math.pow(t===7?6:10,P.v.tone/100));T(c,sg.gain,t===4?.45*m:0);T(c,mdep.gain,t===6?.004*m:ir?.0006*m:0)}},
  // ── AudioWorklet を使う台 ──
  microloop(){wk({type:'micro',bufSec:9,cfg:{len:v.len,speed:v.speed,fb:v.fb/100}});P.ap=()=>cfg({len:P.v.len,speed:P.v.speed,fb:P.v.fb/100});P.held=false;
   P.action=k=>{if(k==='hold'){P.held=!P.held;if(P.node)P.node.parameters.get('hold').setValueAtTime(P.held?1:0,c.currentTime)}}},
@@ -268,15 +277,18 @@ function makePedal(c,id,v){const D=P_[id],mode=D.mode,input=G(c),output=G(c),dry
  slapback(){const d=c.createDelay(.3),lp=BQ(c,'lowpass',5000);send.connect(d);d.connect(lp);lp.connect(o);P.ap=()=>{T(c,d.delayTime,P.v.time/1000);T(c,lp.frequency,1500*Math.pow(8,P.v.tone/100))}},
  gatedreverb(){const cv=c.createConvolver();send.connect(cv);cv.connect(o);let L=-1;
   P.ap=()=>{if(P.v.len!==L){L=P.v.len;const sr=c.sampleRate,n=Math.floor(sr*L/1000),b=c.createBuffer(2,n,sr);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let lp=0;for(let i=0;i<n;i++){lp+=(Math.random()*2-1-lp)*.6;d[i]=lp*Math.min(1,(n-i)/(sr*.004))}}cv.buffer=b}}},
- infinite(){const ins=G(c,1),sz=[.0371,.0531,.0713,.0893],lines=sz.map(()=>({d:c.createDelay(.5),fb:G(c,.85),lp:BQ(c,'lowpass',8000),inv:G(c,-1)})),sum=G(c,.5),dif=[BQ(c,'allpass',700),BQ(c,'allpass',1900)];
-  send.connect(dif[0]);dif[0].connect(dif[1]);dif[1].connect(ins);
-  for(const l of lines){ins.connect(l.d);sum.connect(l.d);l.d.connect(l.lp);l.lp.connect(l.fb);l.fb.connect(sum);l.fb.connect(l.inv);l.inv.connect(l.d);l.lp.connect(o)}
-  P.held=false;const apply=()=>{const t=c.currentTime,dec=P.held?1:P.v.decay/100*.995;lines.forEach((l,k)=>{l.d.delayTime.setTargetAtTime(sz[k]*P.v.size*3,t,.05);l.fb.gain.setTargetAtTime(dec,t,.03);l.lp.frequency.setTargetAtTime(P.held?20000:1500*Math.pow(10,P.v.tone/100),t,.03)});ins.gain.setTargetAtTime(P.held?0:1,t,.03)};
+ infinite(){
+  // v0.97：なめらかな残響（FDN）で。decay 0〜99% → 残響の長さ 1〜60 秒。「押す」で freeze（減衰なし・入口を閉じる）
+  wk({type:'fdn',cfg:{}});P.held=false;const apply=()=>cfg({decay:1+Math.pow(P.v.decay/99,3)*59,size:P.v.size*1.4,diff:.85,mod:.35,damp:1500*Math.pow(10,P.v.tone/100),pre:0,early:0,width:1,freeze:P.held?1:0});
   P.ap=apply;P.action=k=>{if(k==='hold'){P.held=!P.held;apply()}}},
- ambience(){const cv=c.createConvolver();send.connect(cv);cv.connect(o);let L=-1;
-  P.ap=()=>{if(P.v.size!==L){L=P.v.size;const sr=c.sampleRate,n=Math.floor(sr*L),b=c.createBuffer(2,n,sr);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let k=0;k<24;k++){const i=Math.floor(Math.random()*n);d[i]+=(Math.random()<.5?-1:1)*Math.exp(-3*i/n)*.6}let lp=0;for(let i=0;i<n;i++){lp+=(Math.random()*2-1-lp)*.5;d[i]+=lp*.25*Math.exp(-6*i/n)}}cv.buffer=b}}},
- bloom(){const cv=c.createConvolver(),sw=G(c);wk({type:'swell',cfg:{}},sw);sw.connect(cv);cv.connect(o);let dk=-1;
-  P.ap=()=>{cfg({rise:P.v.rise,sens:-55});if(P.v.decay!==dk){dk=P.v.decay;cv.buffer=reverbIR(c,dk)}}},
+ ambience(){
+  // v0.97：短く密な空気感を、なめらかな残響（FDN）の小さな部屋と最初の反射で。size（秒）は残響の長さの目安
+  wk({type:'fdn',cfg:{}});P.ap=()=>cfg({decay:Math.max(.25,P.v.size*2.2),size:.32,diff:1,mod:.25,damp:9000,pre:2,early:.7,width:1})},
+ bloom(){const sw=G(c);wk({type:'swell',cfg:{}},sw);
+  // v0.97：ふくらませた音を、なめらかな残響（FDN）へ。swell の出口 → FDN（2つ目の AudioWorklet は、1つ目の後で作る）
+  const fdIn=sw,fo=G(c);let made=false;const mk2=()=>{if(made||P.dead)return;made=true;const n=new AudioWorkletNode(c,'saww-fx',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{type:'fdn',cfg:P.fcfg||{}}});fdIn.connect(n);n.connect(o);P.fnode=n};
+  if(wkReady.get(c)===true)mk2();else ensureWorklet(c).then(mk2,()=>{});
+  P.ap=()=>{cfg({rise:P.v.rise,sens:-55});P.fcfg={decay:P.v.decay,size:1.6,diff:.9,mod:.5,damp:6500,pre:10,early:0,width:1};if(P.fnode)P.fnode.port.postMessage(P.fcfg)}},
  // ── v0.92 追加（100種へ） ──
  reverser(){wk({type:'micro',bufSec:5,cfg:{speed:-1,fb:0,len:v.len}});P.ap=()=>cfg({len:P.v.len,speed:-1,fb:0})},
  whammy(){const b=bender(c);send.connect(b.input);b.output.connect(o);P.stops.push(b);b.set(1,.01);let ph=0,last=performance.now(),tgt=0;
@@ -329,8 +341,9 @@ function makePedal(c,id,v){const D=P_[id],mode=D.mode,input=G(c),output=G(c),dry
  longdelay(){const sum=G(c),d=c.createDelay(9),lp=BQ(c,'lowpass',5000),fb=G(c,0);send.connect(sum);sum.connect(d);d.connect(lp);lp.connect(fb);fb.connect(sum);lp.connect(o);P.ap=()=>{T(c,d.delayTime,P.v.time,.2);T(c,fb.gain,P.v.repeats/100);T(c,lp.frequency,1200*Math.pow(12,P.v.tone/100))}},
  cave(){const cv=c.createConvolver(),lp=BQ(c,'lowpass',3000);send.connect(cv);cv.connect(lp);lp.connect(o);let dk=-1;
   P.ap=()=>{T(c,lp.frequency,800*Math.pow(10,P.v.tone/100));if(P.v.decay!==dk){dk=P.v.decay;const sr=c.sampleRate,n=Math.floor(sr*dk),b=c.createBuffer(2,n,sr);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);tailFill(d,sr,n,.3,.04,.06);for(let i=0;i<n;i++)d[i]*=.8;for(let k=0;k<14;k++){const i=Math.floor(sr*(.018+Math.random()*.16));if(i<n)d[i]+=(Math.random()<.5?-1:1)*(.7-k*.04)}}cv.buffer=b}}},
- cathedral(){const cv=c.createConvolver(),lp=BQ(c,'lowpass',8000),md=c.createDelay(.03),mdep=G(c,.003),ml=lfo(.25);md.delayTime.value=.008;ml.connect(mdep);mdep.connect(md.delayTime);send.connect(cv);cv.connect(lp);lp.connect(md);md.connect(o);let dk=-1;
-  P.ap=()=>{T(c,lp.frequency,2000*Math.pow(8,P.v.tone/100));if(P.v.decay!==dk){dk=P.v.decay;cv.buffer=verbIR(c,1,dk)}}},
+ cathedral(){const lp=BQ(c,'lowpass',8000);wk({type:'fdn',cfg:{}},lp);lp.connect(o);
+  // v0.97：なめらかな残響（FDN）の最大の広さで。高い天井の明るさと、ゆっくりした揺れ
+  P.ap=()=>{T(c,lp.frequency,2500*Math.pow(7,P.v.tone/100));cfg({decay:P.v.decay,size:2,diff:.9,mod:.55,damp:2500*Math.pow(6,P.v.tone/100),pre:28,early:0,width:1})}},
  springverb(){const cv=c.createConvolver(),hp=BQ(c,'highpass',200);send.connect(hp);hp.connect(cv);cv.connect(o);let key='';
   P.ap=()=>{const k=P.v.decay+':'+P.v.drip;if(k===key)return;key=k;const sr=c.sampleRate,n=Math.floor(sr*P.v.decay),b=c.createBuffer(2,n,sr),dr=P.v.drip/100;for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let lp=0;for(let i=0;i<n;i++){lp+=(Math.random()*2-1-lp)*.55;d[i]=lp*Math.exp(-6.9*i/n)*.5}
    for(let k2=0;k2*sr*.031<n;k2++){const st0=Math.floor(k2*sr*.031+ch*sr*.003),amp=Math.exp(-k2*.1)*.6*dr,L=Math.floor(sr*.03);for(let j=0;j<L&&st0+j<n;j++){const tt=j/sr;d[st0+j]+=amp*Math.sin(2*Math.PI*(3600-70000*tt)*tt)*(1-j/L)}}}cv.buffer=b}},
@@ -372,7 +385,7 @@ function makePedal(c,id,v){const D=P_[id],mode=D.mode,input=G(c),output=G(c),dry
   // 包絡で、フィルターの周波数（セント）と音量の両方を開く。floor は閉じた時の明るさ
   P.ap=()=>{T(c,lp.frequency,P.v.floor);T(c,lp.Q,P.v.reso);T(c,el.frequency,P.v.decay);const k=P.v.sens/100;T(c,eg.gain,k*60000);T(c,ev.gain,k*14)}},
  };
- B[id]();P.ap();if(P.mkNode){P.mkNode();P.mkNode=null}if(P.on)P.mix();return P}
+ B[P_[id].twin||id]();/* 2台目・3台目（twin）は同じ作り */P.ap();if(P.mkNode){P.mkNode();P.mkNode=null}if(P.on)P.mix();return P}
 
 // ── ボード ──
 let built=null; // {c,src,dest,pedals:Map,order}
@@ -390,6 +403,8 @@ function attach(){const c=ctxNow();if(!c)return;ensureWorklet(c).catch(()=>{});c
  const order=st.chain.map(e=>e.id).join();if(changed||built.order!==order){rewire();built.order=order}
  for(const e of st.chain){const p=built.pedals.get(e.id);if(p&&p.on!==e.on)p.setOn(e.on)}}
 // 足す：カタログの順の位置に入れる
+// 同じ台を複数置く（マルチリバーブは3台まで）：本体の id と、twin にその id を持つ台（reverb2・reverb3）
+function twinsOf(id){return [id,...ALL.filter(x=>P_[x].twin===id)]}
 function add(id){if(!P_[id]||entry(id)||st.chain.length>=MAXN)return false;const at=ALL.indexOf(id);let i=st.chain.findIndex(e=>ALL.indexOf(e.id)>at);if(i<0)i=st.chain.length;st.chain.splice(i,0,{id,on:P_[id].mode==='freeze'?false:true,v:defaults(id)});save();attach();renderAll();return true}
 function remove(id){const i=st.chain.findIndex(e=>e.id===id);if(i<0)return;st.chain.splice(i,1);save();attach();renderAll()}
 function move(id,dir){const i=st.chain.findIndex(e=>e.id===id),j=i+dir;if(i<0||j<0||j>=st.chain.length)return;[st.chain[i],st.chain[j]]=[st.chain[j],st.chain[i]];save();attach();renderAll();const b=document.querySelector('.pdCard[data-pedal="'+id+'"] .pdMove[data-dir="'+dir+'"]');if(b&&!b.disabled)b.focus()}
@@ -449,7 +464,7 @@ function renderCatalog(){const cat=$('pdCatalog');if(!cat||cat.hidden)return;let
  inp=el('input','pdSearch');inp.id='pdSearch';inp.type='search';inp.value=query;inp.placeholder=J(UI.search);inp.setAttribute('aria-label',J(UI.search));inp.oninput=()=>{query=inp.value;renderCatalog();const n=$('pdSearch');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}};cat.append(inp);if(had)setTimeout(()=>inp.focus(),0);
  const full=st.chain.length>=MAXN;if(full)cat.append(el('p','micro pdFull',J(UI.full)));const q=query.trim().toLowerCase();let hits=0;
  for(const [ck,ja] of DEF.cats){const ids=ALL.filter(id=>P_[id].cat===ck&&(!P_[id].hidden||!!entry(id))&&(!q||[...P_[id].name,...P_[id].desc,id].some(t=>String(t).toLowerCase().includes(q))));if(!ids.length)continue;hits+=ids.length;const g=el('div','pdCatGroup');g.append(el('h4','pdCatH',ja));const list=el('div','pdCatList');
-  for(const id of ids){const d=P_[id],has=!!entry(id),b=el('button','pdCatItem');b.type='button';b.dataset.pedal=id;b.style.setProperty('--pd',d.color);b.disabled=has||full;b.append(el('strong',null,J(d.name)),el('span','micro',has?J(UI.added):J(d.desc)));b.onclick=()=>{if(add(id)){const c=document.querySelector('.pdCard[data-pedal="'+id+'"]');if(c)c.scrollIntoView({block:'nearest'})}};list.append(b)}
+  for(const id of ids){if(P_[id].twin)continue;const d=P_[id],tw=twinsOf(id),nOn=tw.filter(t=>entry(t)).length,has=tw.length>1?nOn>=tw.length:!!entry(id),b=el('button','pdCatItem');b.type='button';b.dataset.pedal=id;b.style.setProperty('--pd',d.color);b.disabled=has||full;b.append(el('strong',null,J(d.name)),el('span','micro',has?J(UI.added):(nOn?J(UI.addAnother)+' ('+(nOn+1)+'/'+tw.length+')':J(d.desc))));b.onclick=()=>{const t=tw.find(x=>!entry(x))||id;if(add(t)){const id=t;const c=document.querySelector('.pdCard[data-pedal="'+id+'"]');if(c)c.scrollIntoView({block:'nearest'})}};list.append(b)}
   g.append(list);cat.append(g)}
  if(!hits)cat.append(el('p','micro',J(UI.nohit)))}
 function build(){const box=$('pdBoard');if(!box||box.dataset.built)return;box.dataset.built='1';

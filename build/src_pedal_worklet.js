@@ -90,8 +90,10 @@ class SawwFx extends AudioWorkletProcessor{
   let s=777;const r=()=>{s=(s*16807)%2147483647;return s/2147483647};this.er=[];for(let k=0;k<11;k++)this.er.push({t:Math.round(sr*(.006+r()*.124)),g:(.75-k*.045)*(r()<.5?-1:1),ch:k%2})}
  fdn(ins,out,n,chs){const c=this.c,sr=this.sr,size=Math.min(2,Math.max(.3,c.size||1)),rt=Math.max(.2,c.decay||3),a=1-Math.exp(-2*Math.PI*Math.min(18000,Math.max(300,c.damp||6000))/sr),
   md=(c.mod==null?.4:c.mod)*10,pre=Math.min(this.PN-2,Math.round((c.pre||0)*sr/1000)),er=c.early||0,wd=c.width==null?1:c.width,dg=.45+.25*(c.diff==null?.7:c.diff);
-  const N=8,len=this.L.map(l=>l*size*sr),g=len.map(l=>Math.pow(10,-3*l/(rt*sr))),inc=this.rt.map(x=>2*Math.PI*x/sr),fb=this.fb;
-  for(let i=0;i<n;i++){const xl=ins[0][i],xr=ins[1][i];this.pb[0][this.pw]=xl;this.pb[1][this.pw]=xr;
+  // freeze：いまの響きを止めずに鳴らし続ける（減衰なし・ローパスなし・入口を閉じる。行列は直交なので力が保たれる）
+  const fz=!!c.freeze;
+  const N=8,len=this.L.map(l=>l*size*sr),g=len.map(l=>fz?1:Math.pow(10,-3*l/(rt*sr))),inc=this.rt.map(x=>2*Math.PI*x/sr),fb=this.fb;
+  for(let i=0;i<n;i++){const xl=fz?0:ins[0][i],xr=fz?0:ins[1][i];this.pb[0][this.pw]=xl;this.pb[1][this.pw]=xr;
    let il=this.pb[0][(this.pw-pre+this.PN)%this.PN],ir=this.pb[1][(this.pw-pre+this.PN)%this.PN];
    // 最初の反射（森の響き）
    let el=0,erR=0;if(er>0){for(const e of this.er){const v=this.pb[e.ch][(this.pw-pre-e.t+this.PN*2)%this.PN]*e.g;if(e.ch)erR+=v;else el+=v}el*=er*.35;erR*=er*.35}
@@ -100,7 +102,7 @@ class SawwFx extends AudioWorkletProcessor{
    for(let ch=0;ch<2;ch++){let x=ch?ir:il;for(const A of this.ap[ch]){const d=A.b[A.i],y=d-dg*x;A.b[A.i]=x+dg*y;A.i=(A.i+1)%A.b.length;x=y}if(ch)ir=x;else il=x}
    const s=this.sv||(this.sv=new Float32Array(8));let sum=0;
    for(let k=0;k<N;k++){const B=fb[k],M=B.length;this.ph[k]+=inc[k];if(this.ph[k]>6.283185307)this.ph[k]-=6.283185307;let pos=this.fw-len[k]-md*(1+Math.sin(this.ph[k]));pos=((pos%M)+M)%M;const j=Math.floor(pos),f=pos-j,v=B[j]*(1-f)+B[(j+1)%M]*f;
-    this.lp[k]+=a*(v-this.lp[k]);s[k]=this.lp[k]*g[k];sum+=s[k]}
+    this.lp[k]+=(fz?1:a)*(v-this.lp[k]);s[k]=this.lp[k]*g[k];sum+=s[k]}
    const h=sum*2/N;for(let k=0;k<N;k++){const B=fb[k];B[this.fw%B.length]=s[k]-h+((k&1)?ir:il)*.5}
    this.fw++;if(this.fw>1e9)this.fw=0;
    const oL=(s[0]-s[2]+s[4]-s[6])*.5+el,oR=(s[1]-s[3]+s[5]-s[7])*.5+erR,m=(oL+oR)*.5,sd=(oL-oR)*.5*wd;out[0][i]=m+sd;if(chs>1)out[1][i]=m-sd}}

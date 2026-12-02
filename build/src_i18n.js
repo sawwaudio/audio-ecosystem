@@ -14,6 +14,15 @@ let XL={};try{XL=JSON.parse(document.getElementById('ae-i18n-x').textContent)}ca
 function pickLang(v){v=String(v||'').toLowerCase();if(LANGS.includes(v))return v;const p=v.split(/[-_]/)[0];return LANGS.includes(p)?p:null}
 const EXACT={
 // v0.87 ペダル 第2版
+'マルチリバーブ 2':'Multi reverb 2','マルチリバーブ 3':'Multi reverb 3','＋もう1台':'+ Add another',
+
+// v0.97 ページの一番下
+'Instagram で、自然の音の新しい動画を見る':'See new nature-sound videos on Instagram','管理者':'Admin',
+
+// v0.97 生音の楽器の第2弾
+'トロンボーン（実録音）':'Trombone (real recording)','トロンボーン':'Trombone','ヴィオラ（弓・実録音）':'Viola (bowed, real recording)','ヴィオラ（弓）':'Viola (bowed)','トランペット（実録音）':'Trumpet (real recording)','トランペット':'Trumpet','グランドピアノ（実録音）':'Grand piano (real recording)','グランドピアノ':'Grand piano','チェンバロ（実録音）':'Harpsichord (real recording)','チェンバロ':'Harpsichord','シロフォン（実録音）':'Xylophone (real recording)','シロフォン':'Xylophone','ワイングラス（こすって鳴らす・実録音）':'Wine glass (rubbed, real recording)','ワイングラス（こすって鳴らす）':'Wine glass (rubbed)','フォークハープ（実録音）':'Folk harp (real recording)','フォークハープ':'Folk harp','アルトリコーダー（実録音）':'Alto recorder (real recording)','アルトリコーダー':'Alto recorder','ヴィブラフォン（弓・実録音）':'Vibraphone (bowed, real recording)','ヴィブラフォン（弓）':'Vibraphone (bowed)','低いムビラ（ジンバブエ・実録音）':'Low mbira (Zimbabwe, real recording)','低いムビラ（ジンバブエ）':'Low mbira (Zimbabwe)',
+
+// v0.87 ペダル 第2版
 '3バンドコンプ':'Multiband compressor','低・中・高を別々に圧縮し、自然な厚みでそろえる':'Compresses lows, mids and highs separately for an even, natural body','かかり具合':'Amount','低の量':'Low','中の量':'Mid','高の量':'High','ローパスゲート':'Low-pass gate','音の強さで、明るさと音量が一緒に開いて閉じる、柔らかな粒立ち':'Brightness and level open and close together with the sound, for soft plucky articulation','閉じた時の明るさ':'Floor','テープの揺らぎ':'Wow & flutter','歪ませずに、テープのゆっくりした揺れと細かい震えだけを加える':'Clean tape wow and flutter, with no saturation','ゆっくりの揺れ':'Wow','細かい震え':'Flutter','ふらつき':'Drift','にじむディレイ':'Diffuse delay','繰り返すたびに輪郭がにじみ、残響へ変わっていくやまびこ':'Echoes that blur a little more with every repeat until they become reverb','左右別ディレイ':'Dual delay','左と右で間隔の違うやまびこ。交差させると広がる':'Different echo times left and right, with optional cross-feedback','左の間隔':'Left time','右の間隔':'Right time','交差':'Cross','ダッキングディレイ':'Ducking delay','音が鳴っている間は控えめに、止まるとやまびこが立ち上がる':'Echoes stay out of the way while you play and bloom in the gaps','控えめさ':'Duck','なめらかホール':'Smooth hall','響きが自然に密になり、ゆらぎながら消える上質なホール':'A lush hall whose tail thickens naturally and fades with gentle motion','ゆらぎ':'Motion','プリディレイ':'Pre-delay','なめらかプレート':'Smooth plate','すぐに密になる、明るくなめらかな板の響き':'A bright, instantly dense plate','森の響き':'Forest','木や地面に当たった最初の反射と、柔らかく暗い余韻':'Scattered early reflections off trees and ground, with a soft dark tail','木の多さ':'Trees','オクターブリバーブ':'Octave reverb','1オクターブ上と下を響きに混ぜる、きらめきと深さの残響':'A reverb fed with octaves above and below for shimmer and depth',
 
 // v0.96 生音の楽器と低音

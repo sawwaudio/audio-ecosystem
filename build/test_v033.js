@@ -14,7 +14,7 @@ R.hist=await pg.evaluate(()=>__bioDebug.history().map(h=>h.id));
 ok('some_played',R.hist.length>=1);ok('no_synth_played',R.hist.every(id=>!synthIds.includes(id)));
 ok('pool_no_synth',await pg.evaluate(ids=>__bioDebug.candidatePool().every(x=>!ids.includes(x.id)),synthIds));
 // タッチ演奏は従来どおり動く（ハープは実録音）
-ok('touch_voices',await pg.evaluate(()=>document.querySelectorAll('#touchVoice option').length===23 /* v0.96：生音の旋律の楽器9種を追加 */));
+ok('touch_voices',await pg.evaluate(()=>document.querySelectorAll('#touchVoice option').length===33 /* v0.96：生音の旋律の楽器9種を追加 */));
 await pg.selectOption('#langSelect',await pg.evaluate(()=>__i18n.get()==='ja'?'en':'ja'));await pg.waitForTimeout(400);
 const un=(await pg.evaluate(()=>{document.querySelectorAll('details').forEach(d=>d.open=true);return __i18n.untranslated()})).filter(x=>!['日本語','@aria-label=表示言語を日本語に切り替える','リトルスター / CC BY-SA 4.0'].includes(x));R.untranslated=un;ok('no_untranslated',un.length===0);
 ok('overflow',await pg.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=0);

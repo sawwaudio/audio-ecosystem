@@ -1,0 +1,732 @@
+[
+ {
+  "kind": "viola",
+  "src": "vsco",
+  "path": "Strings/Viola Section/susvib/ViolaEns_susvib_C2_v1_1.wav",
+  "nom": 36,
+  "off": 24,
+  "f": 261.1285081998395,
+  "midiFinal": 47.99,
+  "expected": 48
+ },
+ {
+  "kind": "viola",
+  "src": "vsco",
+  "path": "Strings/Viola Section/susvib/ViolaEns_susvib_G2_v1_1.wav",
+  "nom": 43,
+  "off": 12,
+  "f": 195.8719836306657,
+  "midiFinal": 54.99,
+  "expected": 55
+ },
+ {
+  "kind": "viola",
+  "src": "vsco",
+  "path": "Strings/Viola Section/susvib/ViolaEns_susvib_D3_v1_1.wav",
+  "nom": 50,
+  "off": 12,
+  "f": 292.65603853649543,
+  "midiFinal": 61.96,
+  "expected": 62
+ },
+ {
+  "kind": "viola",
+  "src": "vsco",
+  "path": "Strings/Viola Section/susvib/ViolaEns_susvib_A3_v1_1.wav",
+  "nom": 57,
+  "off": 12,
+  "f": 439.9511178870105,
+  "midiFinal": 69.0,
+  "expected": 69
+ },
+ {
+  "kind": "viola",
+  "src": "vsco",
+  "path": "Strings/Viola Section/susvib/ViolaEns_susvib_C4_v1_1.wav",
+  "nom": 60,
+  "off": 12,
+  "f": 520.6029727670096,
+  "midiFinal": 71.92,
+  "expected": 72
+ },
+ {
+  "kind": "viola",
+  "src": "vsco",
+  "path": "Strings/Viola Section/susvib/ViolaEns_susvib_E4_v1_1.wav",
+  "nom": 64,
+  "off": 12,
+  "f": 659.5457940151364,
+  "midiFinal": 76.05,
+  "expected": 76
+ },
+ {
+  "kind": "viola",
+  "src": "vsco",
+  "path": "Strings/Viola Section/susvib/ViolaEns_susvib_B4_v1_1.wav",
+  "nom": 71,
+  "off": 12,
+  "f": 989.532001129778,
+  "midiFinal": 83.03,
+  "expected": 83
+ },
+ {
+  "kind": "trumpet",
+  "src": "vsco",
+  "path": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_F2_v1_rr1.wav",
+  "nom": 41,
+  "off": 12,
+  "f": 174.9476985641474,
+  "midiFinal": 53.03,
+  "expected": 53
+ },
+ {
+  "kind": "trumpet",
+  "src": "vsco",
+  "path": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_A2_v1_rr1.wav",
+  "nom": 45,
+  "off": 12,
+  "f": 219.79956195873623,
+  "midiFinal": 56.98,
+  "expected": 57
+ },
+ {
+  "kind": "trumpet",
+  "src": "vsco",
+  "path": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_C3_v1_rr1.wav",
+  "nom": 48,
+  "off": 12,
+  "f": 262.14729794351325,
+  "midiFinal": 59.99,
+  "expected": 60
+ },
+ {
+  "kind": "trumpet",
+  "src": "vsco",
+  "path": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_D#3_v1_rr1.wav",
+  "nom": 51,
+  "off": 12,
+  "f": 311.4870171507169,
+  "midiFinal": 63.02,
+  "expected": 63
+ },
+ {
+  "kind": "trumpet",
+  "src": "vsco",
+  "path": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_G3_v1_rr1.wav",
+  "nom": 55,
+  "off": 12,
+  "f": 393.5439013304942,
+  "midiFinal": 67.07,
+  "expected": 67
+ },
+ {
+  "kind": "trumpet",
+  "src": "vsco",
+  "path": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_A#3_v1_rr1.wav",
+  "nom": 58,
+  "off": 12,
+  "f": 465.89882151275754,
+  "midiFinal": 69.99,
+  "expected": 70
+ },
+ {
+  "kind": "trumpet",
+  "src": "vsco",
+  "path": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_D4_v1_rr1.wav",
+  "nom": 62,
+  "off": 12,
+  "f": 587.50238695823,
+  "midiFinal": 74.01,
+  "expected": 74
+ },
+ {
+  "kind": "trumpet",
+  "src": "vsco",
+  "path": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_F4_v1_rr1.wav",
+  "nom": 65,
+  "off": 12,
+  "f": 700.7540671039214,
+  "midiFinal": 77.06,
+  "expected": 77
+ },
+ {
+  "kind": "trombone",
+  "src": "vsco",
+  "path": "Brass/Tenor Trombone/sus/tenortbn_sus_A#0_v1_1.wav",
+  "nom": 22,
+  "off": 12,
+  "f": 58.23445834549384,
+  "midiFinal": 33.99,
+  "expected": 34
+ },
+ {
+  "kind": "trombone",
+  "src": "vsco",
+  "path": "Brass/Tenor Trombone/sus/tenortbn_sus_C#1_v1_1.wav",
+  "nom": 25,
+  "off": 12,
+  "f": 69.29402264965401,
+  "midiFinal": 37.0,
+  "expected": 37
+ },
+ {
+  "kind": "trombone",
+  "src": "vsco",
+  "path": "Brass/Tenor Trombone/sus/tenortbn_sus_D#1_v1_1.wav",
+  "nom": 27,
+  "off": 12,
+  "f": 77.76945224751815,
+  "midiFinal": 39.0,
+  "expected": 39
+ },
+ {
+  "kind": "trombone",
+  "src": "vsco",
+  "path": "Brass/Tenor Trombone/sus/tenortbn_sus_F1_v1_1.wav",
+  "nom": 29,
+  "off": 12,
+  "f": 87.32290885274149,
+  "midiFinal": 41.0,
+  "expected": 41
+ },
+ {
+  "kind": "trombone",
+  "src": "vsco",
+  "path": "Brass/Tenor Trombone/sus/tenortbn_sus_A#1_v1_1.wav",
+  "nom": 34,
+  "off": -12,
+  "f": 28.57936821915974,
+  "midiFinal": 46.0,
+  "expected": 46
+ },
+ {
+  "kind": "trombone",
+  "src": "vsco",
+  "path": "Brass/Tenor Trombone/sus/tenortbn_sus_D2_v1_1.wav",
+  "nom": 38,
+  "off": -12,
+  "f": 34.8582063690844,
+  "midiFinal": 50.0,
+  "expected": 50
+ },
+ {
+  "kind": "trombone",
+  "src": "vsco",
+  "path": "Brass/Tenor Trombone/sus/tenortbn_sus_F2_v1_1.wav",
+  "nom": 41,
+  "off": 12,
+  "f": 174.6223604984926,
+  "midiFinal": 53.0,
+  "expected": 53
+ },
+ {
+  "kind": "grandPiano",
+  "src": "vcsl",
+  "path": "Chordophones/Zithers/Grand Piano, Kawai/Sustains/GPiano_sus_A1_v2_rr1_Player.wav",
+  "nom": 33,
+  "off": 12,
+  "f": 109.40764848020719,
+  "midiFinal": 44.93,
+  "expected": 45
+ },
+ {
+  "kind": "grandPiano",
+  "src": "vcsl",
+  "path": "Chordophones/Zithers/Grand Piano, Kawai/Sustains/GPiano_sus_C2_v2_rr1_Player.wav",
+  "nom": 36,
+  "off": 12,
+  "f": 130.05762382257802,
+  "midiFinal": 47.95,
+  "expected": 48
+ },
+ {
+  "kind": "grandPiano",
+  "src": "vcsl",
+  "path": "Chordophones/Zithers/Grand Piano, Kawai/Sustains/GPiano_sus_F#2_v2_rr1_Player.wav",
+  "nom": 42,
+  "off": 12,
+  "f": 184.57783334794763,
+  "midiFinal": 53.96,
+  "expected": 54
+ },
+ {
+  "kind": "grandPiano",
+  "src": "vcsl",
+  "path": "Chordophones/Zithers/Grand Piano, Kawai/Sustains/GPiano_sus_C3_v2_rr1_Player.wav",
+  "nom": 48,
+  "off": 12,
+  "f": 260.6257965394098,
+  "midiFinal": 59.95,
+  "expected": 60
+ },
+ {
+  "kind": "grandPiano",
+  "src": "vcsl",
+  "path": "Chordophones/Zithers/Grand Piano, Kawai/Sustains/GPiano_sus_F#3_v2_rr1_Player.wav",
+  "nom": 54,
+  "off": 12,
+  "f": 368.07927017866285,
+  "midiFinal": 65.93,
+  "expected": 66
+ },
+ {
+  "kind": "grandPiano",
+  "src": "vcsl",
+  "path": "Chordophones/Zithers/Grand Piano, Kawai/Sustains/GPiano_sus_C4_v2_rr1_Player.wav",
+  "nom": 60,
+  "off": 12,
+  "f": 521.5721100578348,
+  "midiFinal": 71.99,
+  "expected": 72
+ },
+ {
+  "kind": "grandPiano",
+  "src": "vcsl",
+  "path": "Chordophones/Zithers/Grand Piano, Kawai/Sustains/GPiano_sus_F#4_v2_rr1_Player.wav",
+  "nom": 66,
+  "off": 12,
+  "f": 740.2897843564325,
+  "midiFinal": 78.03,
+  "expected": 78
+ },
+ {
+  "kind": "harpsichord",
+  "src": "vcsl",
+  "path": "Chordophones/Zithers/Harpsichord, English/Sustains/Normal/ZuckermannKitHarpsi_Normal_Sus_C2_rr1.wav",
+  "nom": 36,
+  "off": 12,
+  "f": 131.17633864157025,
+  "midiFinal": 48.06,
+  "expected": 48
+ },
+ {
+  "kind": "harpsichord",
+  "src": "vcsl",
+  "path": "Chordophones/Zithers/Harpsichord, English/Sustains/Normal/ZuckermannKitHarpsi_Normal_Sus_E2_rr1.wav",
+  "nom": 40,
+  "off": 12,
+  "f": 164.99466765899447,
+  "midiFinal": 52.03,
+  "expected": 52
+ },
+ {
+  "kind": "harpsichord",
+  "src": "vcsl",
+  "path": "Chordophones/Zithers/Harpsichord, English/Sustains/Normal/ZuckermannKitHarpsi_Normal_Sus_G#2_rr1.wav",
+  "nom": 44,
+  "off": 12,
+  "f": 207.75193062749707,
+  "midiFinal": 56.01,
+  "expected": 56
+ },
+ {
+  "kind": "harpsichord",
+  "src": "vcsl",
+  "path": "Chordophones/Zithers/Harpsichord, English/Sustains/Normal/ZuckermannKitHarpsi_Normal_Sus_C3_rr1.wav",
+  "nom": 48,
+  "off": 12,
+  "f": 261.25774382540794,
+  "midiFinal": 59.98,
+  "expected": 60
+ },
+ {
+  "kind": "harpsichord",
+  "src": "vcsl",
+  "path": "Chordophones/Zithers/Harpsichord, English/Sustains/Normal/ZuckermannKitHarpsi_Normal_Sus_E3_rr1.wav",
+  "nom": 52,
+  "off": 12,
+  "f": 329.5375313978062,
+  "midiFinal": 64.0,
+  "expected": 64
+ },
+ {
+  "kind": "harpsichord",
+  "src": "vcsl",
+  "path": "Chordophones/Zithers/Harpsichord, English/Sustains/Normal/ZuckermannKitHarpsi_Normal_Sus_G#3_rr1.wav",
+  "nom": 56,
+  "off": 12,
+  "f": 415.0288215910017,
+  "midiFinal": 67.99,
+  "expected": 68
+ },
+ {
+  "kind": "harpsichord",
+  "src": "vcsl",
+  "path": "Chordophones/Zithers/Harpsichord, English/Sustains/Normal/ZuckermannKitHarpsi_Normal_Sus_C4_rr1.wav",
+  "nom": 60,
+  "off": 12,
+  "f": 523.3831107373488,
+  "midiFinal": 72.01,
+  "expected": 72
+ },
+ {
+  "kind": "xylophone",
+  "src": "vcsl",
+  "path": "Idiophones/Struck Idiophones/Xylophone/Medium Mallets/Xylo_Medium_G3_pp_01_far.wav",
+  "nom": 55,
+  "off": 12,
+  "f": 394.9307277246399,
+  "midiFinal": 67.13,
+  "expected": 67
+ },
+ {
+  "kind": "xylophone",
+  "src": "vcsl",
+  "path": "Idiophones/Struck Idiophones/Xylophone/Medium Mallets/Xylo_Medium_C4_pp_01_far.wav",
+  "nom": 60,
+  "off": 12,
+  "f": 527.019199654772,
+  "midiFinal": 72.12,
+  "expected": 72
+ },
+ {
+  "kind": "xylophone",
+  "src": "vcsl",
+  "path": "Idiophones/Struck Idiophones/Xylophone/Medium Mallets/Xylo_Medium_G4_pp_01_far.wav",
+  "nom": 67,
+  "off": 12,
+  "f": 790.2306972934988,
+  "midiFinal": 79.14,
+  "expected": 79
+ },
+ {
+  "kind": "xylophone",
+  "src": "vcsl",
+  "path": "Idiophones/Struck Idiophones/Xylophone/Medium Mallets/Xylo_Medium_C5_pp_01_far.wav",
+  "nom": 72,
+  "off": 12,
+  "f": 1055.792449757731,
+  "midiFinal": 84.15,
+  "expected": 84
+ },
+ {
+  "kind": "xylophone",
+  "src": "vcsl",
+  "path": "Idiophones/Struck Idiophones/Xylophone/Medium Mallets/Xylo_Medium_G5_pp_01_far.wav",
+  "nom": 79,
+  "off": 12,
+  "f": 1582.5373860698717,
+  "midiFinal": 91.16,
+  "expected": 91
+ },
+ {
+  "kind": "xylophone",
+  "src": "vcsl",
+  "path": "Idiophones/Struck Idiophones/Xylophone/Medium Mallets/Xylo_Medium_C6_pp_01_far.wav",
+  "nom": 84,
+  "off": 12,
+  "f": 2113.2608125495976,
+  "midiFinal": 96.17,
+  "expected": 96
+ },
+ {
+  "kind": "wineGlass",
+  "src": "vcsl",
+  "path": "Idiophones/Friction Idiophones/Wine Glasses/Sustains/Slow/glass1_D#4_Slow_1_Main.wav",
+  "nom": 63,
+  "off": 12,
+  "f": 633.1957790422641,
+  "midiFinal": 75.29,
+  "expected": 75
+ },
+ {
+  "kind": "wineGlass",
+  "src": "vcsl",
+  "path": "Idiophones/Friction Idiophones/Wine Glasses/Sustains/Slow/glass2_F#4_Slow_1_Main.wav",
+  "nom": 66,
+  "off": 12,
+  "f": 735.4115259363616,
+  "midiFinal": 77.87,
+  "expected": 78
+ },
+ {
+  "kind": "wineGlass",
+  "src": "vcsl",
+  "path": "Idiophones/Friction Idiophones/Wine Glasses/Sustains/Slow/glass3_A#4_Slow_1_Main.wav",
+  "nom": 70,
+  "off": 12,
+  "f": 962.4718473953137,
+  "midiFinal": 82.54,
+  "expected": 82
+ },
+ {
+  "kind": "wineGlass",
+  "src": "vcsl",
+  "path": "Idiophones/Friction Idiophones/Wine Glasses/Sustains/Slow/glass4_D5_Slow_2_Main.wav",
+  "nom": 74,
+  "off": 12,
+  "f": 1177.6742794781458,
+  "midiFinal": 86.05,
+  "expected": 86
+ },
+ {
+  "kind": "folkHarp",
+  "src": "vcsl",
+  "path": "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_C2_v2_RR1.wav",
+  "nom": 36,
+  "off": 12,
+  "f": 130.27607138519207,
+  "midiFinal": 48.01,
+  "expected": 48
+ },
+ {
+  "kind": "folkHarp",
+  "src": "vcsl",
+  "path": "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_A#2_v2_RR1.wav",
+  "nom": 46,
+  "off": 12,
+  "f": 232.96042906236067,
+  "midiFinal": 58.0,
+  "expected": 58
+ },
+ {
+  "kind": "folkHarp",
+  "src": "vcsl",
+  "path": "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_D3_v2_RR1.wav",
+  "nom": 50,
+  "off": 12,
+  "f": 293.82803434799416,
+  "midiFinal": 61.97,
+  "expected": 62
+ },
+ {
+  "kind": "folkHarp",
+  "src": "vcsl",
+  "path": "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_A#3_v2_RR1.wav",
+  "nom": 58,
+  "off": 12,
+  "f": 466.123833595592,
+  "midiFinal": 70.03,
+  "expected": 70
+ },
+ {
+  "kind": "folkHarp",
+  "src": "vcsl",
+  "path": "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_D4_v2_RR1.wav",
+  "nom": 62,
+  "off": 12,
+  "f": 585.6902220576553,
+  "midiFinal": 74.02,
+  "expected": 74
+ },
+ {
+  "kind": "folkHarp",
+  "src": "vcsl",
+  "path": "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_A#4_v2_RR1.wav",
+  "nom": 70,
+  "off": 12,
+  "f": 931.7193613559534,
+  "midiFinal": 82.02,
+  "expected": 82
+ },
+ {
+  "kind": "folkHarp",
+  "src": "vcsl",
+  "path": "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_C5_v2_RR1.wav",
+  "nom": 72,
+  "off": 12,
+  "f": 1045.5752268446695,
+  "midiFinal": 84.04,
+  "expected": 84
+ },
+ {
+  "kind": "altoRecorder",
+  "src": "vcsl",
+  "path": "Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/SusVib/AltRecorder_SusVib_A#3_rr1_Main.wav",
+  "nom": 58,
+  "off": 12,
+  "f": 466.58531681719927,
+  "midiFinal": 70.02,
+  "expected": 70
+ },
+ {
+  "kind": "altoRecorder",
+  "src": "vcsl",
+  "path": "Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/SusVib/AltRecorder_SusVib_C4_rr1_Main.wav",
+  "nom": 60,
+  "off": 12,
+  "f": 522.7674947615949,
+  "midiFinal": 72.0,
+  "expected": 72
+ },
+ {
+  "kind": "altoRecorder",
+  "src": "vcsl",
+  "path": "Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/SusVib/AltRecorder_SusVib_E4_rr1_Main.wav",
+  "nom": 64,
+  "off": 12,
+  "f": 658.5188142196928,
+  "midiFinal": 75.98,
+  "expected": 76
+ },
+ {
+  "kind": "altoRecorder",
+  "src": "vcsl",
+  "path": "Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/SusVib/AltRecorder_SusVib_G#4_rr1_Main.wav",
+  "nom": 68,
+  "off": 12,
+  "f": 829.5657185794443,
+  "midiFinal": 79.98,
+  "expected": 80
+ },
+ {
+  "kind": "altoRecorder",
+  "src": "vcsl",
+  "path": "Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/SusVib/AltRecorder_SusVib_A#4_rr1_Main.wav",
+  "nom": 70,
+  "off": 12,
+  "f": 934.0670198106664,
+  "midiFinal": 82.04,
+  "expected": 82
+ },
+ {
+  "kind": "altoRecorder",
+  "src": "vcsl",
+  "path": "Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/SusVib/AltRecorder_SusVib_C5_rr1_Main.wav",
+  "nom": 72,
+  "off": 12,
+  "f": 1046.8100344864301,
+  "midiFinal": 84.05,
+  "expected": 84
+ },
+ {
+  "kind": "vibesBowed",
+  "src": "vcsl",
+  "path": "Idiophones/Struck Idiophones/Vibraphone/Bowed/Vibes_bowed_A2_rr1_Main.wav",
+  "nom": 45,
+  "off": 12,
+  "f": 219.75738004335545,
+  "midiFinal": 56.98,
+  "expected": 57
+ },
+ {
+  "kind": "vibesBowed",
+  "src": "vcsl",
+  "path": "Idiophones/Struck Idiophones/Vibraphone/Bowed/Vibes_bowed_E3_rr1_Main.wav",
+  "nom": 52,
+  "off": 12,
+  "f": 329.52514572930716,
+  "midiFinal": 63.99,
+  "expected": 64
+ },
+ {
+  "kind": "vibesBowed",
+  "src": "vcsl",
+  "path": "Idiophones/Struck Idiophones/Vibraphone/Bowed/Vibes_bowed_G3_rr1_Main.wav",
+  "nom": 55,
+  "off": 12,
+  "f": 391.84559858186617,
+  "midiFinal": 66.99,
+  "expected": 67
+ },
+ {
+  "kind": "vibesBowed",
+  "src": "vcsl",
+  "path": "Idiophones/Struck Idiophones/Vibraphone/Bowed/Vibes_bowed_D4_rr1_Main.wav",
+  "nom": 62,
+  "off": 12,
+  "f": 587.1697848619162,
+  "midiFinal": 74.0,
+  "expected": 74
+ },
+ {
+  "kind": "vibesBowed",
+  "src": "vcsl",
+  "path": "Idiophones/Struck Idiophones/Vibraphone/Bowed/Vibes_bowed_A4_rr1_Main.wav",
+  "nom": 69,
+  "off": 12,
+  "f": 879.9466370814839,
+  "midiFinal": 81.0,
+  "expected": 81
+ },
+ {
+  "kind": "vibesBowed",
+  "src": "vcsl",
+  "path": "Idiophones/Struck Idiophones/Vibraphone/Bowed/Vibes_bowed_E5_rr1_Main.wav",
+  "nom": 76,
+  "off": 12,
+  "f": 1318.2225600622523,
+  "midiFinal": 88.0,
+  "expected": 88
+ },
+ {
+  "kind": "mbiraLow",
+  "src": "vcsl",
+  "path": "Idiophones/Plucked Idiophones/Mbira Mavembe (Gandanga), Zimbabwe, Low G/Mbira5_Normal_MainSpirit_A#1_k12_vl2_rr1.wav",
+  "nom": 34,
+  "off": 12,
+  "f": 115.70902153147722,
+  "midiFinal": 45.91,
+  "expected": 46
+ },
+ {
+  "kind": "mbiraLow",
+  "src": "vcsl",
+  "path": "Idiophones/Plucked Idiophones/Mbira Mavembe (Gandanga), Zimbabwe, Low G/Mbira5_Normal_MainSpirit_A#2_k15_vl2_rr1.wav",
+  "nom": 46,
+  "off": 12,
+  "f": 232.9161201165581,
+  "midiFinal": 57.99,
+  "expected": 58
+ },
+ {
+  "kind": "mbiraLow",
+  "src": "vcsl",
+  "path": "Idiophones/Plucked Idiophones/Mbira Mavembe (Gandanga), Zimbabwe, Low G/Mbira5_Normal_MainSpirit_A#3_k18_vl2_rr1.wav",
+  "nom": 58,
+  "off": 12,
+  "f": 458.5980208745759,
+  "midiFinal": 69.72,
+  "expected": 70
+ },
+ {
+  "kind": "mbiraLow",
+  "src": "vcsl",
+  "path": "Idiophones/Plucked Idiophones/Mbira Mavembe (Gandanga), Zimbabwe, Low G/Mbira5_Normal_MainSpirit_A4_k24_vl2_rr1.wav",
+  "nom": 69,
+  "off": -12,
+  "f": 223.79365087327923,
+  "midiFinal": 81.28,
+  "expected": 81
+ },
+ {
+  "kind": "mbiraLow",
+  "src": "vcsl",
+  "path": "Idiophones/Plucked Idiophones/Mbira Mavembe (Gandanga), Zimbabwe, Low G/Mbira5_Normal_MainSpirit_C#4_k14_vl2_rr1.wav",
+  "nom": 61,
+  "off": 12,
+  "f": 542.5596562229215,
+  "midiFinal": 72.63,
+  "expected": 73
+ },
+ {
+  "kind": "mbiraLow",
+  "src": "vcsl",
+  "path": "Idiophones/Plucked Idiophones/Mbira Mavembe (Gandanga), Zimbabwe, Low G/Mbira5_Normal_MainSpirit_C2_k10_vl2_rr1.wav",
+  "nom": 36,
+  "off": 12,
+  "f": 129.30768986724237,
+  "midiFinal": 47.81,
+  "expected": 48
+ },
+ {
+  "kind": "mbiraLow",
+  "src": "vcsl",
+  "path": "Idiophones/Plucked Idiophones/Mbira Mavembe (Gandanga), Zimbabwe, Low G/Mbira5_Normal_MainSpirit_C3_k9_vl2_rr1.wav",
+  "nom": 48,
+  "off": 12,
+  "f": 260.9052070853733,
+  "midiFinal": 59.96,
+  "expected": 60
+ },
+ {
+  "kind": "mbiraLow",
+  "src": "vcsl",
+  "path": "Idiophones/Plucked Idiophones/Mbira Mavembe (Gandanga), Zimbabwe, Low G/Mbira5_Normal_MainSpirit_C4_k19_vl2_rr1.wav",
+  "nom": 60,
+  "off": 12,
+  "f": 516.5575545512214,
+  "midiFinal": 71.78,
+  "expected": 72
+ }
+]

@@ -5933,6 +5933,264 @@
     ]
    }
   },
+  "reverb2": {
+   "cat": "verb",
+   "mode": "trails",
+   "color": "#c8d8b0",
+   "name": [
+    "マルチリバーブ 2",
+    "Multi reverb 2"
+   ],
+   "desc": [
+    "部屋・ホール・プレート・スプリング・シマー・リバース・クラウド・暗い残響を切り替える",
+    "Room, hall, plate, spring, shimmer, reverse, cloud and dark in one"
+   ],
+   "knobs": [
+    {
+     "k": "decay",
+     "l": [
+      "残響の長さ",
+      "Decay"
+     ],
+     "min": 0.3,
+     "max": 15,
+     "step": 0.1,
+     "def": 3,
+     "u": "s"
+    },
+    {
+     "k": "predelay",
+     "l": [
+      "始まりの間",
+      "Pre-delay"
+     ],
+     "min": 0,
+     "max": 250,
+     "step": 5,
+     "def": 20,
+     "u": "ms"
+    },
+    {
+     "k": "tone",
+     "l": [
+      "明るさ",
+      "Brightness"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 55,
+     "u": "%"
+    },
+    {
+     "k": "mod",
+     "l": [
+      "きらめき・揺れ",
+      "Shimmer / mod"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 45,
+     "u": "%"
+    },
+    {
+     "k": "mix",
+     "l": [
+      "混ぜる量",
+      "Mix"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 40,
+     "u": "%"
+    }
+   ],
+   "steps": {
+    "k": "type",
+    "l": [
+     "種類",
+     "Type"
+    ],
+    "def": 1,
+    "opts": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "labels": [
+     [
+      "部屋",
+      "Room"
+     ],
+     [
+      "ホール",
+      "Hall"
+     ],
+     [
+      "プレート",
+      "Plate"
+     ],
+     [
+      "スプリング",
+      "Spring"
+     ],
+     [
+      "シマー",
+      "Shimmer"
+     ],
+     [
+      "リバース",
+      "Reverse"
+     ],
+     [
+      "クラウド",
+      "Cloud"
+     ],
+     [
+      "暗い",
+      "Dark"
+     ]
+    ]
+   },
+   "hidden": true,
+   "twin": "reverb"
+  },
+  "reverb3": {
+   "cat": "verb",
+   "mode": "trails",
+   "color": "#c8d8b0",
+   "name": [
+    "マルチリバーブ 3",
+    "Multi reverb 3"
+   ],
+   "desc": [
+    "部屋・ホール・プレート・スプリング・シマー・リバース・クラウド・暗い残響を切り替える",
+    "Room, hall, plate, spring, shimmer, reverse, cloud and dark in one"
+   ],
+   "knobs": [
+    {
+     "k": "decay",
+     "l": [
+      "残響の長さ",
+      "Decay"
+     ],
+     "min": 0.3,
+     "max": 15,
+     "step": 0.1,
+     "def": 3,
+     "u": "s"
+    },
+    {
+     "k": "predelay",
+     "l": [
+      "始まりの間",
+      "Pre-delay"
+     ],
+     "min": 0,
+     "max": 250,
+     "step": 5,
+     "def": 20,
+     "u": "ms"
+    },
+    {
+     "k": "tone",
+     "l": [
+      "明るさ",
+      "Brightness"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 55,
+     "u": "%"
+    },
+    {
+     "k": "mod",
+     "l": [
+      "きらめき・揺れ",
+      "Shimmer / mod"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 45,
+     "u": "%"
+    },
+    {
+     "k": "mix",
+     "l": [
+      "混ぜる量",
+      "Mix"
+     ],
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "def": 40,
+     "u": "%"
+    }
+   ],
+   "steps": {
+    "k": "type",
+    "l": [
+     "種類",
+     "Type"
+    ],
+    "def": 1,
+    "opts": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "labels": [
+     [
+      "部屋",
+      "Room"
+     ],
+     [
+      "ホール",
+      "Hall"
+     ],
+     [
+      "プレート",
+      "Plate"
+     ],
+     [
+      "スプリング",
+      "Spring"
+     ],
+     [
+      "シマー",
+      "Shimmer"
+     ],
+     [
+      "リバース",
+      "Reverse"
+     ],
+     [
+      "クラウド",
+      "Cloud"
+     ],
+     [
+      "暗い",
+      "Dark"
+     ]
+    ]
+   },
+   "hidden": true,
+   "twin": "reverb"
+  },
   "gatedreverb": {
    "cat": "verb",
    "mode": "trails",
@@ -6043,7 +6301,7 @@
      ]
     }
    ],
-   "trim": -12.5
+   "trim": -2.9
   },
   "ambience": {
    "cat": "verb",
@@ -6873,6 +7131,10 @@
   "loudNow": [
    "⚠ 音が急に大きくなりました。耳に気をつけて、音量やペダルのつまみを確かめてください。",
    "⚠ The sound just got much louder. Mind your ears and check the volume and pedal knobs."
+  ],
+  "addAnother": [
+   "＋もう1台",
+   "+ Add another"
   ]
  }
 }

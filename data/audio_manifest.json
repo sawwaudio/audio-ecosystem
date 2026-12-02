@@ -15619,6 +15619,2634 @@
     "gain": 2.5453109864724373,
     "lossless": false
    }
+  },
+  "viola-1": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_ViolaEns_susvib_C2_v1_1.flac",
+    "bytes": 1073108,
+    "sha256": "b07b9c8b0f56496bdc600b2fb6ba0a07297d68990ece81b13128f813a5e219a8",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 9.986077,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_ViolaEns_susvib_C2_v1_1.flac",
+      "bytes": 1073108,
+      "sha256": "b07b9c8b0f56496bdc600b2fb6ba0a07297d68990ece81b13128f813a5e219a8",
+      "frames": 440386
+     }
+    ],
+    "gain": 12.19864535587571,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "c4732e57bd472343ee5c19028a541660d6246ad8ba86762f6607e99d029e6d6b"
+   },
+   "compat": {
+    "path": "instruments/compat/viola-1.mp3",
+    "bytes": 160958,
+    "sha256": "672f2298e730487ecd438e7f65bccd7d2148697608206d4d73753d6941b860ea",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 12.840198284605112,
+    "lossless": false
+   }
+  },
+  "viola-2": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_ViolaEns_susvib_G2_v1_1.flac",
+    "bytes": 908556,
+    "sha256": "455157758b5f676b99fdbea8944a3e9d5798ba44690a457dce7d7f33d1811711",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 7.564626,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_ViolaEns_susvib_G2_v1_1.flac",
+      "bytes": 908556,
+      "sha256": "455157758b5f676b99fdbea8944a3e9d5798ba44690a457dce7d7f33d1811711",
+      "frames": 333600
+     }
+    ],
+    "gain": 8.93722353751846,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "65733fc17ec727f939f7c094d77b5490d1d47c54d62fd108030dea1c033c3e14"
+   },
+   "compat": {
+    "path": "instruments/compat/viola-2.mp3",
+    "bytes": 122088,
+    "sha256": "e38e330b7100fb9a11dedbd9a81ee6d509606c0f5f2c8040c33438eba5cfc4e6",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 9.406400407478682,
+    "lossless": false
+   }
+  },
+  "viola-3": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_ViolaEns_susvib_D3_v1_1.flac",
+    "bytes": 1255536,
+    "sha256": "4c5a67a3711477733547d0ed32c5eec9a0e181ae3e829c07e1246608e1bacf94",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 10.542721,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_ViolaEns_susvib_D3_v1_1.flac",
+      "bytes": 1255536,
+      "sha256": "4c5a67a3711477733547d0ed32c5eec9a0e181ae3e829c07e1246608e1bacf94",
+      "frames": 464934
+     }
+    ],
+    "gain": 13.007509923954201,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "fea43891ced0c370c722dadec01f0fc03583a5bbe04886f099a7bf65f2580e55"
+   },
+   "compat": {
+    "path": "instruments/compat/viola-3.mp3",
+    "bytes": 169735,
+    "sha256": "164f88fe9e79150ce28ef3c0353959574f7bc2fb7ee7f3e9f9baeba9c97f2099",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 13.691998619507025,
+    "lossless": false
+   }
+  },
+  "viola-4": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_ViolaEns_susvib_A3_v1_1.flac",
+    "bytes": 1230162,
+    "sha256": "ef49a81f8f501f41164e5b6ed9dc405ffe23b154e2b740b67f30c329a5ef35d6",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 9.415374,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_ViolaEns_susvib_A3_v1_1.flac",
+      "bytes": 1230162,
+      "sha256": "ef49a81f8f501f41164e5b6ed9dc405ffe23b154e2b740b67f30c329a5ef35d6",
+      "frames": 415218
+     }
+    ],
+    "gain": 8.509904723592022,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "3707b20231ed82db1916dfe1648d5f127335c1ee76eb8ae9b34f56c6857cacf7"
+   },
+   "compat": {
+    "path": "instruments/compat/viola-4.mp3",
+    "bytes": 151763,
+    "sha256": "a6c8d8016f0126ac44423384329350a25de89bee61d0bbb97e329b58f9f79a2e",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 8.957912620968111,
+    "lossless": false
+   }
+  },
+  "viola-5": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_ViolaEns_susvib_C4_v1_1.flac",
+    "bytes": 1255306,
+    "sha256": "e8d1161f41e420925572a05c60e07fd4085528cb3c8ebbcb977c8b3c2950ca18",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 8.653107,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_ViolaEns_susvib_C4_v1_1.flac",
+      "bytes": 1255306,
+      "sha256": "e8d1161f41e420925572a05c60e07fd4085528cb3c8ebbcb977c8b3c2950ca18",
+      "frames": 381602
+     }
+    ],
+    "gain": 9.047083890662577,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "6155fe0d4784d69ea5fd91784693ce8a79db0a860deb80ad0428fbbf8c372968"
+   },
+   "compat": {
+    "path": "instruments/compat/viola-5.mp3",
+    "bytes": 139642,
+    "sha256": "f3ddb612e7ea636840b66b940a2ab42178a549540187fc53bdf3b72430a9d31b",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 9.523074752223858,
+    "lossless": false
+   }
+  },
+  "viola-6": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_ViolaEns_susvib_E4_v1_1.flac",
+    "bytes": 1078179,
+    "sha256": "afbf509da118496d35a4b05200555bc3c39aaa8ea6abc597047b2042335ecf99",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 7.726054,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_ViolaEns_susvib_E4_v1_1.flac",
+      "bytes": 1078179,
+      "sha256": "afbf509da118496d35a4b05200555bc3c39aaa8ea6abc597047b2042335ecf99",
+      "frames": 340719
+     }
+    ],
+    "gain": 12.984961071397672,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "83d50acd3dc52f5c4823cf3041022faac01b320c5049180f6c53284fdbf0fbd6"
+   },
+   "compat": {
+    "path": "instruments/compat/viola-6.mp3",
+    "bytes": 124595,
+    "sha256": "7a411dedd1906197fc74e9dbcebf0f521607d59adeb5c31defb647435da1e945",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 13.668827084535016,
+    "lossless": false
+   }
+  },
+  "viola-7": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_ViolaEns_susvib_B4_v1_1.flac",
+    "bytes": 1174356,
+    "sha256": "fee7beb5401a4c160e09601f78dfb3dd815bdcef63663dd01b7e310e125d5ab9",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 8.326054,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_ViolaEns_susvib_B4_v1_1.flac",
+      "bytes": 1174356,
+      "sha256": "fee7beb5401a4c160e09601f78dfb3dd815bdcef63663dd01b7e310e125d5ab9",
+      "frames": 367179
+     }
+    ],
+    "gain": 15.417596718069582,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "0b554e8d5ced6999f01a684afa9938cf8d21d43e83bba41554ad46ff1dd55043"
+   },
+   "compat": {
+    "path": "instruments/compat/viola-7.mp3",
+    "bytes": 134208,
+    "sha256": "d4bab02d50f1d1c704f32f4040a3fed0e04965107961eb0c50a620eb6e1de2f0",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 16.229294866396202,
+    "lossless": false
+   }
+  },
+  "trumpet-1": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_Sum_SHTrumpet_sus_F2_v1_rr1.flac",
+    "bytes": 492435,
+    "sha256": "b6efca78745fe0f9e7df8d5fdabc6aeda0858148f79483ced38cfc08ccbae90a",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 12.496463,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_Sum_SHTrumpet_sus_F2_v1_rr1.flac",
+      "bytes": 492435,
+      "sha256": "b6efca78745fe0f9e7df8d5fdabc6aeda0858148f79483ced38cfc08ccbae90a",
+      "frames": 551094
+     }
+    ],
+    "gain": 15.901193065833318,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "f6db2c1d0007978bdae77912342e938341f04adc773bbea343162026d5e9512f"
+   },
+   "compat": {
+    "path": "instruments/compat/trumpet-1.mp3",
+    "bytes": 201082,
+    "sha256": "77fe238115413b948a1ee3039e1e84ca0428b0a5224ca2bd9c8badf7b33c6e90",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 16.738785196862466,
+    "lossless": false
+   }
+  },
+  "trumpet-2": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_Sum_SHTrumpet_sus_A2_v1_rr1.flac",
+    "bytes": 433064,
+    "sha256": "1113d340bfa555d46adc504169598755870db12f47ede5dd9db17b7a70be002b",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 11.90678,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_Sum_SHTrumpet_sus_A2_v1_rr1.flac",
+      "bytes": 433064,
+      "sha256": "1113d340bfa555d46adc504169598755870db12f47ede5dd9db17b7a70be002b",
+      "frames": 525089
+     }
+    ],
+    "gain": 10.109240001622723,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "06c81fe33fa5e226d2c758e9c2497bb2e8a1820457a930c132bc3e4b31da04ab"
+   },
+   "compat": {
+    "path": "instruments/compat/trumpet-2.mp3",
+    "bytes": 191469,
+    "sha256": "20ee63ebf90667975cffdf4d6f69c8df5b7d4e72a5958b00089a46e8a12325ef",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 10.641875300181539,
+    "lossless": false
+   }
+  },
+  "trumpet-3": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_Sum_SHTrumpet_sus_C3_v1_rr1.flac",
+    "bytes": 657371,
+    "sha256": "00cbd1c34ae0dc74fc2966e508af5426c846a0409e4c047d75a461d04a00a6cc",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 15.175714,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_Sum_SHTrumpet_sus_C3_v1_rr1.flac",
+      "bytes": 657371,
+      "sha256": "00cbd1c34ae0dc74fc2966e508af5426c846a0409e4c047d75a461d04a00a6cc",
+      "frames": 669249
+     }
+    ],
+    "gain": 7.331862227920313,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "8fcb2fe83e903df5e510453264d725cf77f4886020f3b338bc8c1659add43bbb"
+   },
+   "compat": {
+    "path": "instruments/compat/trumpet-3.mp3",
+    "bytes": 243714,
+    "sha256": "5348a9674e6d685a5b6c69b710d42ffac14d97e9759de8dd8ea893a75b993659",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 7.717532146582375,
+    "lossless": false
+   }
+  },
+  "trumpet-4": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_Sum_SHTrumpet_sus_Ds3_v1_rr1.flac",
+    "bytes": 601525,
+    "sha256": "696edde0a1e33da4355b90335ca6d444654d744498cfe285b7083e74268d94b1",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 15.63381,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_Sum_SHTrumpet_sus_Ds3_v1_rr1.flac",
+      "bytes": 601525,
+      "sha256": "696edde0a1e33da4355b90335ca6d444654d744498cfe285b7083e74268d94b1",
+      "frames": 689451
+     }
+    ],
+    "gain": 5.981165083071705,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "1421de1ffd29cdbe429de2b8e2802d52b9933d9d8c56847d1430ee74bc34e537"
+   },
+   "compat": {
+    "path": "instruments/compat/trumpet-4.mp3",
+    "bytes": 251237,
+    "sha256": "fa780018e9c541a3712b50ef3a74b56f9b4c0ecd120419555873925c66e9e85e",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 6.296027548545214,
+    "lossless": false
+   }
+  },
+  "trumpet-5": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_Sum_SHTrumpet_sus_G3_v1_rr1.flac",
+    "bytes": 667442,
+    "sha256": "bd5385f56127ce8ea448728b33285a9c429ce724699d089880bcfd29b3dab5f6",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 17.063651,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_Sum_SHTrumpet_sus_G3_v1_rr1.flac",
+      "bytes": 667442,
+      "sha256": "bd5385f56127ce8ea448728b33285a9c429ce724699d089880bcfd29b3dab5f6",
+      "frames": 752507
+     }
+    ],
+    "gain": 7.41349123518301,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "bb267f37e4e4769095c866608e5d1ed2a8b6bc97ccae647b7cf610145e8dfad2"
+   },
+   "compat": {
+    "path": "instruments/compat/trumpet-5.mp3",
+    "bytes": 274225,
+    "sha256": "d7ce9f35cc5aa0ff41e21811a6f86fbb1fa289615ee00c70dd3e82f7ea3cbb3c",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 7.803582078327261,
+    "lossless": false
+   }
+  },
+  "trumpet-6": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_Sum_SHTrumpet_sus_As3_v1_rr1.flac",
+    "bytes": 910974,
+    "sha256": "47292d13f738c35785a977fbe2761215400dba6823724d8bb7304c07aca4e447",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 19.263265,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_Sum_SHTrumpet_sus_As3_v1_rr1.flac",
+      "bytes": 910974,
+      "sha256": "47292d13f738c35785a977fbe2761215400dba6823724d8bb7304c07aca4e447",
+      "frames": 849510
+     }
+    ],
+    "gain": 5.253425202433197,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "0f7fa1afc5aad4d0d7039a4f1769c7abaaf6c399a8256e4cf59152ae3070a9d8"
+   },
+   "compat": {
+    "path": "instruments/compat/trumpet-6.mp3",
+    "bytes": 309333,
+    "sha256": "64d97d55a8baadef4125791c115687c1c30c8bbba654e917bf36a21cba95c130",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 5.5300391155624204,
+    "lossless": false
+   }
+  },
+  "trumpet-7": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_Sum_SHTrumpet_sus_D4_v1_rr1.flac",
+    "bytes": 774543,
+    "sha256": "8398d794185d6ca3c4473751c08feb120b1226214f943e0d727a2aebbc0e7a88",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 16.316077,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_Sum_SHTrumpet_sus_D4_v1_rr1.flac",
+      "bytes": 774543,
+      "sha256": "8398d794185d6ca3c4473751c08feb120b1226214f943e0d727a2aebbc0e7a88",
+      "frames": 719539
+     }
+    ],
+    "gain": 2.2682022256509895,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "85eb11a74559eac4a0e44b99526d1dd6dcd248e30da2d56f165cea09849c681e"
+   },
+   "compat": {
+    "path": "instruments/compat/trumpet-7.mp3",
+    "bytes": 262104,
+    "sha256": "3a6578baae487eb5768b877d6556e556393f794afe7fc31262d92c97af2164bf",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 2.3876367719418705,
+    "lossless": false
+   }
+  },
+  "trumpet-8": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_Sum_SHTrumpet_sus_F4_v1_rr1.flac",
+    "bytes": 785938,
+    "sha256": "a5cb40d499e8a2796389b7a78ffd65c8aecb4d665e781740f285d7b7a7c5c379",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 13.844717,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_Sum_SHTrumpet_sus_F4_v1_rr1.flac",
+      "bytes": 785938,
+      "sha256": "a5cb40d499e8a2796389b7a78ffd65c8aecb4d665e781740f285d7b7a7c5c379",
+      "frames": 610552
+     }
+    ],
+    "gain": 2.0704712575466018,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "ff42596976f659e85d5c51389685c76b7cc3d3415f84098b7741b5f977683768"
+   },
+   "compat": {
+    "path": "instruments/compat/trumpet-8.mp3",
+    "bytes": 222398,
+    "sha256": "5e23c5e198108b4b8fe44c7863984596030b789d692ac720359e1a95b18be254",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 2.1793407041777884,
+    "lossless": false
+   }
+  },
+  "trombone-1": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_tenortbn_sus_As0_v1_1.flac",
+    "bytes": 154972,
+    "sha256": "77d5d1cc3d8980af7c7489db6be5512cf78c62b8194e38c7e7d278b054049e19",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 4.803832,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_tenortbn_sus_As0_v1_1.flac",
+      "bytes": 154972,
+      "sha256": "77d5d1cc3d8980af7c7489db6be5512cf78c62b8194e38c7e7d278b054049e19",
+      "frames": 211849
+     }
+    ],
+    "gain": 36.14419772410557,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "09d3c62affc55128d26496a9d9eef70db89ff9eb1bb8cc9500bf0377e8f8812c"
+   },
+   "compat": {
+    "path": "instruments/compat/trombone-1.mp3",
+    "bytes": 77784,
+    "sha256": "0e673cf30281ed594d044b92e3a370bcae30ea1060206c8a5f1b4b2ef94b6d9b",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 38.044216805829436,
+    "lossless": false
+   }
+  },
+  "trombone-2": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_tenortbn_sus_Cs1_v1_1.flac",
+    "bytes": 230481,
+    "sha256": "e9938902136eaca4810d0e1ee0616477ab9bb647c7d74cb338095ec4fd7c9c4c",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 7.443764,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_tenortbn_sus_Cs1_v1_1.flac",
+      "bytes": 230481,
+      "sha256": "e9938902136eaca4810d0e1ee0616477ab9bb647c7d74cb338095ec4fd7c9c4c",
+      "frames": 328270
+     }
+    ],
+    "gain": 37.092220534626804,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "30dd92566a511415c9c188f5064a36a0342f7dbcbd9d7870e47ea38ff55f34bf"
+   },
+   "compat": {
+    "path": "instruments/compat/trombone-2.mp3",
+    "bytes": 119998,
+    "sha256": "884d60bce3fbb758701540861b383b079cd8c5c11d607742b64c5cd9c75f9b88",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 39.045202147090485,
+    "lossless": false
+   }
+  },
+  "trombone-3": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_tenortbn_sus_Ds1_v1_1.flac",
+    "bytes": 340588,
+    "sha256": "30996b32b68bc931a2b2760537552129bc0cb0b635bcf951f4a52aa48f624f82",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 11.791247,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_tenortbn_sus_Ds1_v1_1.flac",
+      "bytes": 340588,
+      "sha256": "30996b32b68bc931a2b2760537552129bc0cb0b635bcf951f4a52aa48f624f82",
+      "frames": 519994
+     }
+    ],
+    "gain": 87.0505202292485,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "57d5b07db95479e2b546642a9dc573a0168a42f9325b9a409ecd59d59592b895"
+   },
+   "compat": {
+    "path": "instruments/compat/trombone-3.mp3",
+    "bytes": 189797,
+    "sha256": "38e8eaa2050e15e219e76b68e4af82eb8e00b12612d607aebdc80f10620bc87f",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 91.62250091217132,
+    "lossless": false
+   }
+  },
+  "trombone-4": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_tenortbn_sus_F1_v1_1.flac",
+    "bytes": 371146,
+    "sha256": "6219ec1eaaf229fcaf4342e5fe616b37a6c679c173f7c8a61177e5ba0b534d14",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 12.934354,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_tenortbn_sus_F1_v1_1.flac",
+      "bytes": 371146,
+      "sha256": "6219ec1eaaf229fcaf4342e5fe616b37a6c679c173f7c8a61177e5ba0b534d14",
+      "frames": 570405
+     }
+    ],
+    "gain": 70.43228248302177,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "42e8f6b24ae5f2d9e827327b35b52de28214c0d625ad2c6b3833463f98bf38b5"
+   },
+   "compat": {
+    "path": "instruments/compat/trombone-4.mp3",
+    "bytes": 208187,
+    "sha256": "eb1fa7162d149070c799c5a5a46206ac21d5bf3e8aa6ecd3a9d8c9305cfd3c19",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 74.1359630452547,
+    "lossless": false
+   }
+  },
+  "trombone-5": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_tenortbn_sus_As1_v1_1.flac",
+    "bytes": 489427,
+    "sha256": "99809bf792d61d7d776c6d62d067c2534fd41d0e3200107d38ed7846c35ff2c5",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 17.878073,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_tenortbn_sus_As1_v1_1.flac",
+      "bytes": 489427,
+      "sha256": "99809bf792d61d7d776c6d62d067c2534fd41d0e3200107d38ed7846c35ff2c5",
+      "frames": 788423
+     }
+    ],
+    "gain": 72.24335261896643,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "dade1c338b4d3353617926465c705c2cb837723ef2c858cdb855808d00254cb3"
+   },
+   "compat": {
+    "path": "instruments/compat/trombone-5.mp3",
+    "bytes": 287182,
+    "sha256": "53299f6d7f1905ca09228d41e38c59e311a4ce142953d3a15a4361a152d7bcde",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 76.04589319894627,
+    "lossless": false
+   }
+  },
+  "trombone-6": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_tenortbn_sus_D2_v1_1.flac",
+    "bytes": 420117,
+    "sha256": "bd03df25c2aabc42720471893a24b725c7bf2991385c31b773edb5f6a8ae84bb",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 15.4939,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_tenortbn_sus_D2_v1_1.flac",
+      "bytes": 420117,
+      "sha256": "bd03df25c2aabc42720471893a24b725c7bf2991385c31b773edb5f6a8ae84bb",
+      "frames": 683281
+     }
+    ],
+    "gain": 83.57496126949403,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "1222f23cbba1ab6891feaa2d98eebf81a5356b305812c21917cc223b78d0213f"
+   },
+   "compat": {
+    "path": "instruments/compat/trombone-6.mp3",
+    "bytes": 249147,
+    "sha256": "939d4e260b13f04b468b281abd13b4130a7b6197009193f2ba566820b7dc4f67",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 87.96003737862527,
+    "lossless": false
+   }
+  },
+  "trombone-7": {
+   "pcm": {
+    "path": "instruments/pcm/vsco_tenortbn_sus_F2_v1_1.flac",
+    "bytes": 562841,
+    "sha256": "ead1a127697766efcfcde181da8524734834a506cda3868a047a24da390741a6",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 20.480431,
+    "parts": [
+     {
+      "path": "instruments/pcm/vsco_tenortbn_sus_F2_v1_1.flac",
+      "bytes": 562841,
+      "sha256": "ead1a127697766efcfcde181da8524734834a506cda3868a047a24da390741a6",
+      "frames": 903187
+     }
+    ],
+    "gain": 65.84455044414217,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "9a1bc5cf4aabbe1c614c2aa1832515247a2a697678f968bed7e564ffa906ce69"
+   },
+   "compat": {
+    "path": "instruments/compat/trombone-7.mp3",
+    "bytes": 328977,
+    "sha256": "e60477440cc0353f3def5d2c0f25c65330d229fb85aaebcbedcdbcb38bbdd48f",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 69.31053451366768,
+    "lossless": false
+   }
+  },
+  "grandPiano-1": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_GPiano_sus_A1_v2_rr1_Player.flac",
+    "bytes": 674837,
+    "sha256": "854fb947be3f4709b6009a10a7c6a8df0d7c8cce1a49d119023c5cf2a837e392",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 29.577075,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_GPiano_sus_A1_v2_rr1_Player.flac",
+      "bytes": 674837,
+      "sha256": "854fb947be3f4709b6009a10a7c6a8df0d7c8cce1a49d119023c5cf2a837e392",
+      "frames": 1304349
+     }
+    ],
+    "gain": 8.954690987730892,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "ee0425c8985d7e71cbb7be676f2110c7d9c02a3ecfe9b7887523c2d69b933438"
+   },
+   "compat": {
+    "path": "instruments/compat/grandPiano-1.mp3",
+    "bytes": 474427,
+    "sha256": "76c9359c18f8b794a55ef1261f47d467835f5d7fe95131eeaaebe3a23d470a42",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 13.940760410267089,
+    "lossless": false
+   }
+  },
+  "grandPiano-2": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_GPiano_sus_C2_v2_rr1_Player.flac",
+    "bytes": 534714,
+    "sha256": "109cdad07951bb0e6cae5ddc1487e2c7a0ae42b1c5ca2754dad7b37c201fc524",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 23.334512,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_GPiano_sus_C2_v2_rr1_Player.flac",
+      "bytes": 534714,
+      "sha256": "109cdad07951bb0e6cae5ddc1487e2c7a0ae42b1c5ca2754dad7b37c201fc524",
+      "frames": 1029052
+     }
+    ],
+    "gain": 12.80039226149529,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "98ced7a517a653a903febe2a314fb2214655a0d77d523f9da80d63aba333edcc"
+   },
+   "compat": {
+    "path": "instruments/compat/grandPiano-2.mp3",
+    "bytes": 374535,
+    "sha256": "61d1c21f409892bf306429f164b0ad32507b623b34873a0c71260722b2a8344a",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 16.777526147007453,
+    "lossless": false
+   }
+  },
+  "grandPiano-3": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_GPiano_sus_Fs2_v2_rr1_Player.flac",
+    "bytes": 337029,
+    "sha256": "ca474f97539cbc9bf9307b747d3f4bc527c8bbdc0a27e7f9f6fb88201650e4a1",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 23.696122,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_GPiano_sus_Fs2_v2_rr1_Player.flac",
+      "bytes": 337029,
+      "sha256": "ca474f97539cbc9bf9307b747d3f4bc527c8bbdc0a27e7f9f6fb88201650e4a1",
+      "frames": 1044999
+     }
+    ],
+    "gain": 38.73326243277938,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "636298cf775a682d96131171e121753215838bbee90ee6e8c45c66bc43123907"
+   },
+   "compat": {
+    "path": "instruments/compat/grandPiano-3.mp3",
+    "bytes": 380386,
+    "sha256": "d60ea04c044d0ee60fa2e03731d57065cf0e3a6b94a244504e07330c76de3f24",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 63.3781258156207,
+    "lossless": false
+   }
+  },
+  "grandPiano-4": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_GPiano_sus_C3_v2_rr1_Player.flac",
+    "bytes": 353886,
+    "sha256": "3e563c4c4587e6d04379656668525216b720cbf2c6eee6a9b34801b81ba969d6",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 24.281655,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_GPiano_sus_C3_v2_rr1_Player.flac",
+      "bytes": 353886,
+      "sha256": "3e563c4c4587e6d04379656668525216b720cbf2c6eee6a9b34801b81ba969d6",
+      "frames": 1070821
+     }
+    ],
+    "gain": 13.27639714753311,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "55f15a2ed5f83f490243538a124138e176a23de2c71d8f1f64b37c91e3822af8"
+   },
+   "compat": {
+    "path": "instruments/compat/grandPiano-4.mp3",
+    "bytes": 389582,
+    "sha256": "8be047646b7474071dca77e23adf65775d4423c4cc1d63f08d2f59c0d2b9e545",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 20.217492382753626,
+    "lossless": false
+   }
+  },
+  "grandPiano-5": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_GPiano_sus_Fs3_v2_rr1_Player.flac",
+    "bytes": 284929,
+    "sha256": "279e77e635839d0ca396f04786d53c421bbfebeb1fbb4fc74b4840122e13b07c",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 22.094649,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_GPiano_sus_Fs3_v2_rr1_Player.flac",
+      "bytes": 284929,
+      "sha256": "279e77e635839d0ca396f04786d53c421bbfebeb1fbb4fc74b4840122e13b07c",
+      "frames": 974374
+     }
+    ],
+    "gain": 16.844003355383034,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "0093646941618fb9f6d08531744b11bde89749a6bdaf550f0fde99e1ed48db5b"
+   },
+   "compat": {
+    "path": "instruments/compat/grandPiano-5.mp3",
+    "bytes": 354473,
+    "sha256": "a60bc35c80dbd5fbcb9be253428458ad228e665a7da9a39ed2f35bc93860f6a4",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 25.559098503956097,
+    "lossless": false
+   }
+  },
+  "grandPiano-6": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_GPiano_sus_C4_v2_rr1_Player.flac",
+    "bytes": 217119,
+    "sha256": "b85dd0fdf3b02381a7e8100802140b70797601e8d260169794bc9aec21ffe169",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 14.818209,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_GPiano_sus_C4_v2_rr1_Player.flac",
+      "bytes": 217119,
+      "sha256": "b85dd0fdf3b02381a7e8100802140b70797601e8d260169794bc9aec21ffe169",
+      "frames": 653483
+     }
+    ],
+    "gain": 10.290039643796026,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "b398c93dc05a5e8c048df6471fcdfb329e9daee9f1a18119dde8cca80fefd7c0"
+   },
+   "compat": {
+    "path": "instruments/compat/grandPiano-6.mp3",
+    "bytes": 238280,
+    "sha256": "f6ade482297a6ffd94dcb039fba633ffd3a29f4bab21cf162a93ecb8776fbf33",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 14.486663129085626,
+    "lossless": false
+   }
+  },
+  "grandPiano-7": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_GPiano_sus_Fs4_v2_rr1_Player.flac",
+    "bytes": 117154,
+    "sha256": "5cd731589d4563b095ad03755cb85ee479d10f6e27275c2ee91d832ea5b9527b",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 11.94483,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_GPiano_sus_Fs4_v2_rr1_Player.flac",
+      "bytes": 117154,
+      "sha256": "5cd731589d4563b095ad03755cb85ee479d10f6e27275c2ee91d832ea5b9527b",
+      "frames": 526767
+     }
+    ],
+    "gain": 37.92818307505417,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "f7f5a1c81f2c06a5f6b3a5b900529ae425496a5249526e5bd4ef0204e2286320"
+   },
+   "compat": {
+    "path": "instruments/compat/grandPiano-7.mp3",
+    "bytes": 192305,
+    "sha256": "eb540ec8e1220e31790aebe13163cc1f98ce587a4bb284389c149cd5a222ed8e",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 69.99367813451815,
+    "lossless": false
+   }
+  },
+  "harpsichord-1": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_ZuckermannKitHarpsi_Normal_Sus_C2_rr1.flac",
+    "bytes": 577077,
+    "sha256": "a50f44e4b8436f1c013aed5c5e1007613f4a5b5a730773d4d56d94f3d0f4ed04",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 7.476485,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_ZuckermannKitHarpsi_Normal_Sus_C2_rr1.flac",
+      "bytes": 577077,
+      "sha256": "a50f44e4b8436f1c013aed5c5e1007613f4a5b5a730773d4d56d94f3d0f4ed04",
+      "frames": 329713
+     }
+    ],
+    "gain": 3.123983496460553,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "e38537fb43afe14e7fb9e2a967077e2e57628df57070f06859de484b7d315859"
+   },
+   "compat": {
+    "path": "instruments/compat/harpsichord-1.mp3",
+    "bytes": 120834,
+    "sha256": "499bc9bdc61f5271c18be4dcb35b6c8d9123098930df21c1b68b91da91cf3308",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 4.427237746160678,
+    "lossless": false
+   }
+  },
+  "harpsichord-2": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_ZuckermannKitHarpsi_Normal_Sus_E2_rr1.flac",
+    "bytes": 479481,
+    "sha256": "1c64ccac64aaab977526932346eb10298786105987950a9cd70f5a518bdeba61",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 5.993673,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_ZuckermannKitHarpsi_Normal_Sus_E2_rr1.flac",
+      "bytes": 479481,
+      "sha256": "1c64ccac64aaab977526932346eb10298786105987950a9cd70f5a518bdeba61",
+      "frames": 264321
+     }
+    ],
+    "gain": 3.422323841540702,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "89c1312e69fcec5145abe9d7fb5cddec2384cba29b951bb25b21856f3b404a4f"
+   },
+   "compat": {
+    "path": "instruments/compat/harpsichord-2.mp3",
+    "bytes": 97010,
+    "sha256": "0056cfa93927f69fec308dd8a1ca63943ecffddba2f987649534b637d56f9fc6",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 4.4641664502142735,
+    "lossless": false
+   }
+  },
+  "harpsichord-3": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_ZuckermannKitHarpsi_Normal_Sus_Gs2_rr1.flac",
+    "bytes": 471530,
+    "sha256": "e0772d9c70c843e240da002d87ac3bfdbd6288ac9c77a20e825ad87026b0aa36",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 6.407778,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_ZuckermannKitHarpsi_Normal_Sus_Gs2_rr1.flac",
+      "bytes": 471530,
+      "sha256": "e0772d9c70c843e240da002d87ac3bfdbd6288ac9c77a20e825ad87026b0aa36",
+      "frames": 282583
+     }
+    ],
+    "gain": 5.769547148416019,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "0babcdf7c7e0a8ee570e8a872ac73ca2aee440d490e4b52b8076d91a93e9a37a"
+   },
+   "compat": {
+    "path": "instruments/compat/harpsichord-3.mp3",
+    "bytes": 103697,
+    "sha256": "2b4d348b22b52777a116a4370efdc4a682759804b268313e5cf134ee624714b8",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 8.071900962217013,
+    "lossless": false
+   }
+  },
+  "harpsichord-4": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_ZuckermannKitHarpsi_Normal_Sus_C3_rr1.flac",
+    "bytes": 628341,
+    "sha256": "33f98788bd11b20f5aec26a35320ea3df3e42705c70fb4fb887be5fc337d594c",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 8.482268,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_ZuckermannKitHarpsi_Normal_Sus_C3_rr1.flac",
+      "bytes": 628341,
+      "sha256": "33f98788bd11b20f5aec26a35320ea3df3e42705c70fb4fb887be5fc337d594c",
+      "frames": 374068
+     }
+    ],
+    "gain": 1.804659644002782,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "1acb234ac332b86831863b92de70dea965284c4f3fbd1457d39ff9df51a2ed7f"
+   },
+   "compat": {
+    "path": "instruments/compat/harpsichord-4.mp3",
+    "bytes": 136716,
+    "sha256": "13d07598d8f990fb64ba1935dd1fdc3346db0b880f60f9bf53720825cde8a1b9",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 2.710554552219058,
+    "lossless": false
+   }
+  },
+  "harpsichord-5": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_ZuckermannKitHarpsi_Normal_Sus_E3_rr1.flac",
+    "bytes": 542636,
+    "sha256": "6effa9a3a6d1baebcaaa57fc5ba55d2d7dd000ce3b1b8edab34a05ce358fbe4c",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 7.234694,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_ZuckermannKitHarpsi_Normal_Sus_E3_rr1.flac",
+      "bytes": 542636,
+      "sha256": "6effa9a3a6d1baebcaaa57fc5ba55d2d7dd000ce3b1b8edab34a05ce358fbe4c",
+      "frames": 319050
+     }
+    ],
+    "gain": 1.902926601829214,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "02ee0e25e56752eeaf4b470173d0b3bd7818ae9907409560fad0e1c678978774"
+   },
+   "compat": {
+    "path": "instruments/compat/harpsichord-5.mp3",
+    "bytes": 116654,
+    "sha256": "717f160597ee2d4516cd420528958fe12d473d172c1e3937654f25ac28de69dc",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 2.5354389230207044,
+    "lossless": false
+   }
+  },
+  "harpsichord-6": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_ZuckermannKitHarpsi_Normal_Sus_Gs3_rr1.flac",
+    "bytes": 401481,
+    "sha256": "b8e72d3d7e06fa715ded065b2e9a5a9db454a0392e8c53574fdc04af5a70e48c",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 4.599342,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_ZuckermannKitHarpsi_Normal_Sus_Gs3_rr1.flac",
+      "bytes": 401481,
+      "sha256": "b8e72d3d7e06fa715ded065b2e9a5a9db454a0392e8c53574fdc04af5a70e48c",
+      "frames": 202831
+     }
+    ],
+    "gain": 2.592975374754367,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "26f1f40fc3a6a417b654a667c328e11bb4395e840f816621112ce128e00c0987"
+   },
+   "compat": {
+    "path": "instruments/compat/harpsichord-6.mp3",
+    "bytes": 74858,
+    "sha256": "004042f61281640bf02fd1ff0192a44a94893de3429aad881b8890b470a2f0c0",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 3.03330783188966,
+    "lossless": false
+   }
+  },
+  "harpsichord-7": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_ZuckermannKitHarpsi_Normal_Sus_C4_rr1.flac",
+    "bytes": 489316,
+    "sha256": "008c78a42d59565ee820ecfbb6fb06731843876c83203a490044e9b7aa72419e",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 6.458866,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_ZuckermannKitHarpsi_Normal_Sus_C4_rr1.flac",
+      "bytes": 489316,
+      "sha256": "008c78a42d59565ee820ecfbb6fb06731843876c83203a490044e9b7aa72419e",
+      "frames": 284836
+     }
+    ],
+    "gain": 1.9930859028358476,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "1152f8c51916798ab3b4466fee027ea809ca744e40451f1451508c6ea60debf6"
+   },
+   "compat": {
+    "path": "instruments/compat/harpsichord-7.mp3",
+    "bytes": 104533,
+    "sha256": "f3813ddb4bcc5e0b4894401c20d7bb7700c3f7f24a997a1cdee26936059d5153",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 2.6323818339481204,
+    "lossless": false
+   }
+  },
+  "xylophone-1": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_Xylo_Medium_G3_pp_01_far.flac",
+    "bytes": 174473,
+    "sha256": "60510f5f96b8137b18516cfc951d9878c02a6d13150de8f0bbd9ee17551a3c4a",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 3.319184,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_Xylo_Medium_G3_pp_01_far.flac",
+      "bytes": 174473,
+      "sha256": "60510f5f96b8137b18516cfc951d9878c02a6d13150de8f0bbd9ee17551a3c4a",
+      "frames": 146376
+     }
+    ],
+    "gain": 7.003498594063399,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "680498d34eed11fee5edee7bb7f42033ebd3af44af37860c2d5917e572d652df"
+   },
+   "compat": {
+    "path": "instruments/compat/xylophone-1.mp3",
+    "bytes": 54378,
+    "sha256": "d3ae1ee003514168606543fe3f3969e5407e2006254e1eef755d479c0c2107e3",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 9.44081067661798,
+    "lossless": false
+   }
+  },
+  "xylophone-2": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_Xylo_Medium_C4_pp_01_far.flac",
+    "bytes": 153649,
+    "sha256": "889d9d49c0fea3af4b556b17b128060573d488e1097cab9263f357e5dc1122c0",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 2.196576,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_Xylo_Medium_C4_pp_01_far.flac",
+      "bytes": 153649,
+      "sha256": "889d9d49c0fea3af4b556b17b128060573d488e1097cab9263f357e5dc1122c0",
+      "frames": 96869
+     }
+    ],
+    "gain": 3.5482847408864457,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "40eac24e45462b00db29eb78576026bfd9da48bd62859408d64626993f75b308"
+   },
+   "compat": {
+    "path": "instruments/compat/xylophone-2.mp3",
+    "bytes": 36406,
+    "sha256": "71ec4caed47db7bf15a677234ad9faa7818f6b65f78ef8d6a8a17f5926de8ca8",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 4.198369251870136,
+    "lossless": false
+   }
+  },
+  "xylophone-3": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_Xylo_Medium_G4_pp_01_far.flac",
+    "bytes": 138417,
+    "sha256": "99ba0d06f6871776405dad104a4e789ed13cb7f8a7eef2ed071fe908a7123312",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 2.06449,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_Xylo_Medium_G4_pp_01_far.flac",
+      "bytes": 138417,
+      "sha256": "99ba0d06f6871776405dad104a4e789ed13cb7f8a7eef2ed071fe908a7123312",
+      "frames": 91044
+     }
+    ],
+    "gain": 4.521306276203551,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "c88023b6c0b4e6d52a3f53c7445185dd2206b9b144f8edc5be0c46d188b31fb3"
+   },
+   "compat": {
+    "path": "instruments/compat/xylophone-3.mp3",
+    "bytes": 34316,
+    "sha256": "02ccbdf5ab48990e714b420e4416c9e0a6f2091af6d267c5a800e87cfac020c6",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 6.832037980931097,
+    "lossless": false
+   }
+  },
+  "xylophone-4": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_Xylo_Medium_C5_pp_01_far.flac",
+    "bytes": 108836,
+    "sha256": "bae8ffdf6d7eb48f701ba80c5264531966aa8c89a7263a961a8b334a6ba5c036",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 1.85746,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_Xylo_Medium_C5_pp_01_far.flac",
+      "bytes": 108836,
+      "sha256": "bae8ffdf6d7eb48f701ba80c5264531966aa8c89a7263a961a8b334a6ba5c036",
+      "frames": 81914
+     }
+    ],
+    "gain": 8.23251529793731,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "cb2ce9869b12488ec275b7dbe673601a2c7c904c7139871808c2f766b59df2ca"
+   },
+   "compat": {
+    "path": "instruments/compat/xylophone-4.mp3",
+    "bytes": 30973,
+    "sha256": "ef888d007cb072082531b89bc498acd108543c97f4aa3a4a7c77b1ccef050837",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 11.427040694911932,
+    "lossless": false
+   }
+  },
+  "xylophone-5": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_Xylo_Medium_G5_pp_01_far.flac",
+    "bytes": 84927,
+    "sha256": "ac812d7d04e128c0efaab8296929cdc66e90f9d60d66824f25a306fde16cba2e",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 1.322358,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_Xylo_Medium_G5_pp_01_far.flac",
+      "bytes": 84927,
+      "sha256": "ac812d7d04e128c0efaab8296929cdc66e90f9d60d66824f25a306fde16cba2e",
+      "frames": 58316
+     }
+    ],
+    "gain": 4.707562911008227,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "89993b0dd6b52b84f2eb16fb98a9122e116d5502cda7f2cbd59d6f8a6ce2d13c"
+   },
+   "compat": {
+    "path": "instruments/compat/xylophone-5.mp3",
+    "bytes": 22195,
+    "sha256": "4bf1deabd0658aa82e75c3d9d3c7c547f580fdecb40106db43692bfc2762854c",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 7.248148618263544,
+    "lossless": false
+   }
+  },
+  "xylophone-6": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_Xylo_Medium_C6_pp_01_far.flac",
+    "bytes": 77306,
+    "sha256": "0c2e376c6001d7afa02c18e6cec8f756796afca839de02e4ac51109aeebc9629",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 1.258639,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_Xylo_Medium_C6_pp_01_far.flac",
+      "bytes": 77306,
+      "sha256": "0c2e376c6001d7afa02c18e6cec8f756796afca839de02e4ac51109aeebc9629",
+      "frames": 55506
+     }
+    ],
+    "gain": 9.12357775823079,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "81e149ea289c3da4cacc4dd8005522a9fcb1fb7990a4601d1302d85ec5768b48"
+   },
+   "compat": {
+    "path": "instruments/compat/xylophone-6.mp3",
+    "bytes": 21359,
+    "sha256": "4ea529747e38891ac0a5eab0c73fb98d3b1fcab6ed8c62425f0e82ed163e3d67",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 12.47975821983449,
+    "lossless": false
+   }
+  },
+  "wineGlass-1": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_glass1_Ds4_Slow_1_Main.flac",
+    "bytes": 1826623,
+    "sha256": "b3af5e750b6afb7de24af7c56b8388f8f04c988b9e26bdaabdf5d6069930401d",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 25.278458,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_glass1_Ds4_Slow_1_Main.flac",
+      "bytes": 1826623,
+      "sha256": "b3af5e750b6afb7de24af7c56b8388f8f04c988b9e26bdaabdf5d6069930401d",
+      "frames": 1114780
+     }
+    ],
+    "gain": 19.157404274386092,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "a08f852bb24b095deca858d90873f4bae1ce5f0c4789b3532051c12f32c37374"
+   },
+   "compat": {
+    "path": "instruments/compat/wineGlass-1.mp3",
+    "bytes": 405464,
+    "sha256": "01778c77aa93040538f98239d30b0803f46ffbdba6e38556955e963d7ca32eb7",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 20.167307210316345,
+    "lossless": false
+   }
+  },
+  "wineGlass-2": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_glass2_Fs4_Slow_1_Main.flac",
+    "bytes": 1174252,
+    "sha256": "343c0c0bad0f408724240ae6d8f603134b4ccf9e06111733b1eb310720979a15",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 15.678571,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_glass2_Fs4_Slow_1_Main.flac",
+      "bytes": 1174252,
+      "sha256": "343c0c0bad0f408724240ae6d8f603134b4ccf9e06111733b1eb310720979a15",
+      "frames": 691425
+     }
+    ],
+    "gain": 35.65916389868966,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "a0276b565d48516891cac3924f2ae6519afd67de9cfceec688ad0a7dc63a7c05"
+   },
+   "compat": {
+    "path": "instruments/compat/wineGlass-2.mp3",
+    "bytes": 252073,
+    "sha256": "c9a698bcb71befa3c04a0512ee5c2f89a67cafc72f1d0ced54f8d86b117cade1",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 37.53791691706486,
+    "lossless": false
+   }
+  },
+  "wineGlass-3": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_glass3_As4_Slow_1_Main.flac",
+    "bytes": 1871494,
+    "sha256": "b6bfc32774dfe59b8ea68642b33c172aad21db1c7a83956584a79f000efb1234",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 17.527234,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_glass3_As4_Slow_1_Main.flac",
+      "bytes": 1871494,
+      "sha256": "b6bfc32774dfe59b8ea68642b33c172aad21db1c7a83956584a79f000efb1234",
+      "frames": 772951
+     }
+    ],
+    "gain": 23.758719729783458,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "4c355592169e4441e979350efa26478cabe48742b8a165efa80f1434e8776330"
+   },
+   "compat": {
+    "path": "instruments/compat/wineGlass-3.mp3",
+    "bytes": 281330,
+    "sha256": "4212b0a20baa4ab58a1371b12d3548c5f1df6b34c9b51b73f2a9ff8dd89bf09e",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 25.007128892780443,
+    "lossless": false
+   }
+  },
+  "wineGlass-4": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_glass4_D5_Slow_2_Main.flac",
+    "bytes": 924310,
+    "sha256": "15c7174505d131c1b614fc53061ee758ce1184c12cf86343fb5c07ffdf2892be",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 11.741791,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_glass4_D5_Slow_2_Main.flac",
+      "bytes": 924310,
+      "sha256": "15c7174505d131c1b614fc53061ee758ce1184c12cf86343fb5c07ffdf2892be",
+      "frames": 517813
+     }
+    ],
+    "gain": 50.17795125780323,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "6c174f535cb85fd5f238c7ae8dc50bac616637998392cc78c2aae259fe6fbd31"
+   },
+   "compat": {
+    "path": "instruments/compat/wineGlass-4.mp3",
+    "bytes": 188961,
+    "sha256": "6deefe8f39a73d7767799accdb1396d5205f2a5e67f24370620cd4731a584f79",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 52.82362299317729,
+    "lossless": false
+   }
+  },
+  "folkHarp-1": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_EWHarp_Normal_C2_v2_RR1.flac",
+    "bytes": 298314,
+    "sha256": "4297900d241e9a24656d22d30b896b7d9f96b3d58c107a2c3ce9d264d2c50bb4",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 10.246463,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_EWHarp_Normal_C2_v2_RR1.flac",
+      "bytes": 298314,
+      "sha256": "4297900d241e9a24656d22d30b896b7d9f96b3d58c107a2c3ce9d264d2c50bb4",
+      "frames": 451869
+     }
+    ],
+    "gain": 6.646257900242192,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "1a1ddcb11daad11e1f30817c9f8e394b018362aeee88ccf66feb13059be95a62"
+   },
+   "compat": {
+    "path": "instruments/compat/folkHarp-1.mp3",
+    "bytes": 165137,
+    "sha256": "923ba71f66f25baa7d41c7ab1e642e80589f02102e9e3c0dd958765aa6fca873",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 11.658212369170077,
+    "lossless": false
+   }
+  },
+  "folkHarp-2": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_EWHarp_Normal_As2_v2_RR1.flac",
+    "bytes": 192831,
+    "sha256": "855274aaf476871aa2973bc07b4407e75ce54baf3f3ae5779c7c2a33585d641f",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 6.291043,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_EWHarp_Normal_As2_v2_RR1.flac",
+      "bytes": 192831,
+      "sha256": "855274aaf476871aa2973bc07b4407e75ce54baf3f3ae5779c7c2a33585d641f",
+      "frames": 277435
+     }
+    ],
+    "gain": 8.910962165761507,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "63b5425e27fa2966644548bceb68deb749686c5e685e41e86247ca9470812929"
+   },
+   "compat": {
+    "path": "instruments/compat/folkHarp-2.mp3",
+    "bytes": 101608,
+    "sha256": "45fd1c3c7d4a48900cf95077120342588502e9f79e7db85d68a5fd46730294f8",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 11.752374503126234,
+    "lossless": false
+   }
+  },
+  "folkHarp-3": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_EWHarp_Normal_D3_v2_RR1.flac",
+    "bytes": 174411,
+    "sha256": "983b1f21c0243e40b1b5f00db19d001fe46dfeb7ef268e28c184d5ffb73a6422",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 5.716213,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_EWHarp_Normal_D3_v2_RR1.flac",
+      "bytes": 174411,
+      "sha256": "983b1f21c0243e40b1b5f00db19d001fe46dfeb7ef268e28c184d5ffb73a6422",
+      "frames": 252085
+     }
+    ],
+    "gain": 15.640860258569958,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "469d3696983017410535c134b6ad1202b4b3e821ba8aef55b033f32880e58e0d"
+   },
+   "compat": {
+    "path": "instruments/compat/folkHarp-3.mp3",
+    "bytes": 92413,
+    "sha256": "64d51a7a71dae43491f4b8a389d378eb718c43f64d16306aef4111174ecbc4fe",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 21.127458558617278,
+    "lossless": false
+   }
+  },
+  "folkHarp-4": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_EWHarp_Normal_As3_v2_RR1.flac",
+    "bytes": 129296,
+    "sha256": "fc64ae3e15948860d8936ef979281608d98d1782258a4e1387130ee916fda561",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 3.917506,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_EWHarp_Normal_As3_v2_RR1.flac",
+      "bytes": 129296,
+      "sha256": "fc64ae3e15948860d8936ef979281608d98d1782258a4e1387130ee916fda561",
+      "frames": 172762
+     }
+    ],
+    "gain": 7.839094640333392,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "e4dfec09ee51b0e5cafaf6f2aaa5be350167a987ed8f4e97d626aa28976e9283"
+   },
+   "compat": {
+    "path": "instruments/compat/folkHarp-4.mp3",
+    "bytes": 63573,
+    "sha256": "3c0909e22081094c1d529495c565049015bd797ff960caf98b8fd1a4f825d446",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 21.045747340622267,
+    "lossless": false
+   }
+  },
+  "folkHarp-5": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_EWHarp_Normal_D4_v2_RR1.flac",
+    "bytes": 166524,
+    "sha256": "4c9111bc7b7ff44cc0de215c0db5af835d999874afda68b49fd36a49bf7a82bb",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 5.415397,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_EWHarp_Normal_D4_v2_RR1.flac",
+      "bytes": 166524,
+      "sha256": "4c9111bc7b7ff44cc0de215c0db5af835d999874afda68b49fd36a49bf7a82bb",
+      "frames": 238819
+     }
+    ],
+    "gain": 24.366325328632726,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "7c925ab9c76298341ab6b30823fec85655ef66e1f392423b99ccdb5d4874c251"
+   },
+   "compat": {
+    "path": "instruments/compat/folkHarp-5.mp3",
+    "bytes": 87815,
+    "sha256": "0203db7d3d92769ca671bf32dc78c4178cbf334d4531ad15eff6dc6d5d144bff",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 40.910781276393244,
+    "lossless": false
+   }
+  },
+  "folkHarp-6": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_EWHarp_Normal_As4_v2_RR1.flac",
+    "bytes": 71162,
+    "sha256": "9c603ce47e81a05837a37f63b595982604ef0f0465c9d0b7636a0f2548daa5c9",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 1.921746,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_EWHarp_Normal_As4_v2_RR1.flac",
+      "bytes": 71162,
+      "sha256": "9c603ce47e81a05837a37f63b595982604ef0f0465c9d0b7636a0f2548daa5c9",
+      "frames": 84749
+     }
+    ],
+    "gain": 10.093978654885346,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "9ce740e9403c3609fb16a8132db5736d60ce20ea6f35fa649ab4cef32236c970"
+   },
+   "compat": {
+    "path": "instruments/compat/folkHarp-6.mp3",
+    "bytes": 31808,
+    "sha256": "c09aa62a2b163898e17209e542b9d277e9232d4ea0b116cb71413e65cfb4d341",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 24.413918117947066,
+    "lossless": false
+   }
+  },
+  "folkHarp-7": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_EWHarp_Normal_C5_v2_RR1.flac",
+    "bytes": 74302,
+    "sha256": "18409ce2ec103a3d26d807f8d3ea684db68038947c34d073a45790c7aff719f4",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 2.077687,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_EWHarp_Normal_C5_v2_RR1.flac",
+      "bytes": 74302,
+      "sha256": "18409ce2ec103a3d26d807f8d3ea684db68038947c34d073a45790c7aff719f4",
+      "frames": 91626
+     }
+    ],
+    "gain": 12.460472891880467,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "a497343bb58393480e035a9d07a01abf59bb922c01f8a25624ebd823f404774d"
+   },
+   "compat": {
+    "path": "instruments/compat/folkHarp-7.mp3",
+    "bytes": 34316,
+    "sha256": "c792e662c9b542121216b1d4a70d8aacf0bae6dfe5bfeb4e1ffdae0577cf01d8",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 28.961840587483188,
+    "lossless": false
+   }
+  },
+  "altoRecorder-1": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_AltRecorder_SusVib_As3_rr1_Main.flac",
+    "bytes": 571835,
+    "sha256": "d816759ab5d7795fe841d8c1e11df3ecb9e82e01ce94d20bdf847bf3acd140f7",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 48000,
+    "channels": 2,
+    "duration": 10.069208,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_AltRecorder_SusVib_As3_rr1_Main.flac",
+      "bytes": 571835,
+      "sha256": "d816759ab5d7795fe841d8c1e11df3ecb9e82e01ce94d20bdf847bf3acd140f7",
+      "frames": 483322
+     }
+    ],
+    "gain": 6.066897884641795,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "234205cd0bc377735629977aa7488a4e87516084c17c6c375f85f550418a416d"
+   },
+   "compat": {
+    "path": "instruments/compat/altoRecorder-1.mp3",
+    "bytes": 162212,
+    "sha256": "4912e3d0140cb46d984269b3703a7eaf96db10d53bd3770694258290ba506e83",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 6.386615380242479,
+    "lossless": false
+   }
+  },
+  "altoRecorder-2": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_AltRecorder_SusVib_C4_rr1_Main.flac",
+    "bytes": 581571,
+    "sha256": "0dd4f388e53d0bb3edb0aefc03aebc2664c980ada23a030fc9a24b9bc3ff2b09",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 48000,
+    "channels": 2,
+    "duration": 10.088396,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_AltRecorder_SusVib_C4_rr1_Main.flac",
+      "bytes": 581571,
+      "sha256": "0dd4f388e53d0bb3edb0aefc03aebc2664c980ada23a030fc9a24b9bc3ff2b09",
+      "frames": 484243
+     }
+    ],
+    "gain": 4.334965238489621,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "2fadb089aaa8501418a9b3bb0f2034b6f8a73c7bf7920ed7f76b3265f7a57459"
+   },
+   "compat": {
+    "path": "instruments/compat/altoRecorder-2.mp3",
+    "bytes": 162630,
+    "sha256": "079761d3e60a45a45e64f25e25b9fb367cc206d068c0d19a90ef716545614c1f",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 4.562963960557972,
+    "lossless": false
+   }
+  },
+  "altoRecorder-3": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_AltRecorder_SusVib_E4_rr1_Main.flac",
+    "bytes": 794229,
+    "sha256": "a7448f724054e614b7a848abd68676c6b4e39e48e8b0a249a337ebaefc447073",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 48000,
+    "channels": 2,
+    "duration": 13.404458,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_AltRecorder_SusVib_E4_rr1_Main.flac",
+      "bytes": 794229,
+      "sha256": "a7448f724054e614b7a848abd68676c6b4e39e48e8b0a249a337ebaefc447073",
+      "frames": 643414
+     }
+    ],
+    "gain": 1.5852316705880023,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "db47fb4ec8920e04642e962b1ce26a80b3031a0a9ff3564596f0a1455a930a52"
+   },
+   "compat": {
+    "path": "instruments/compat/altoRecorder-3.mp3",
+    "bytes": 215711,
+    "sha256": "b628303e3e64b01cb22420dc98cc9155fce1976e35bd37d76460d12bdf1d8a3d",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 1.6686968703454663,
+    "lossless": false
+   }
+  },
+  "altoRecorder-4": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_AltRecorder_SusVib_Gs4_rr1_Main.flac",
+    "bytes": 820481,
+    "sha256": "20c3996fef2cbc7d4d0683e1de24f7ae154c82149b3b598deb01ee6700b9e22c",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 48000,
+    "channels": 2,
+    "duration": 11.418688,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_AltRecorder_SusVib_Gs4_rr1_Main.flac",
+      "bytes": 820481,
+      "sha256": "20c3996fef2cbc7d4d0683e1de24f7ae154c82149b3b598deb01ee6700b9e22c",
+      "frames": 548097
+     }
+    ],
+    "gain": 3.7365750320066082,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "61f6786aa9abcaa787df91acf749ab4bc9dbc4fb31bea5670474bbb1bd984305"
+   },
+   "compat": {
+    "path": "instruments/compat/altoRecorder-4.mp3",
+    "bytes": 183946,
+    "sha256": "eb841393f126c4a35f8855852cf99729f49a2a630af159d956ef67d5c9cc3f25",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 3.932919787829893,
+    "lossless": false
+   }
+  },
+  "altoRecorder-5": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_AltRecorder_SusVib_As4_rr1_Main.flac",
+    "bytes": 848745,
+    "sha256": "617db4fc0860ba839a535e52ebefc7e698dc995b148bd8f8ee8678d831bd6f5e",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 48000,
+    "channels": 2,
+    "duration": 11.293437,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_AltRecorder_SusVib_As4_rr1_Main.flac",
+      "bytes": 848745,
+      "sha256": "617db4fc0860ba839a535e52ebefc7e698dc995b148bd8f8ee8678d831bd6f5e",
+      "frames": 542085
+     }
+    ],
+    "gain": 5.301447051350666,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "48ce3bf6a0a8d61d90a6dd178e8d76be5bea2df4352540e47572b7890396912d"
+   },
+   "compat": {
+    "path": "instruments/compat/altoRecorder-5.mp3",
+    "bytes": 181856,
+    "sha256": "14a26b6d5b9ee1bc3974d6fab806f6b8ae975e14dc307324ab9fb95c85727f32",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 5.579889267405022,
+    "lossless": false
+   }
+  },
+  "altoRecorder-6": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_AltRecorder_SusVib_C5_rr1_Main.flac",
+    "bytes": 939844,
+    "sha256": "cafcafb27b7e37f06cc38bf11d7f31faaba31294337dd55e4419f8d654a1a32f",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 48000,
+    "channels": 2,
+    "duration": 12.7755,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_AltRecorder_SusVib_C5_rr1_Main.flac",
+      "bytes": 939844,
+      "sha256": "cafcafb27b7e37f06cc38bf11d7f31faaba31294337dd55e4419f8d654a1a32f",
+      "frames": 613224
+     }
+    ],
+    "gain": 1.4815446224653401,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "9348a0517f1722e141a8bdab7567ac2c4622ef3b330881083ad90f154aa3b3fc"
+   },
+   "compat": {
+    "path": "instruments/compat/altoRecorder-6.mp3",
+    "bytes": 205679,
+    "sha256": "979cbe96834eed4719f0b47308969c3e4374a1fc216ca1807acc3d531103b989",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 1.5596023050047763,
+    "lossless": false
+   }
+  },
+  "vibesBowed-1": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_Vibes_bowed_A2_rr1_Main.flac",
+    "bytes": 332484,
+    "sha256": "4106c6291562ea6a45e9a828ac8faffad5dbad22f3ea53b6d0eefb776910c4b9",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 12.010635,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_Vibes_bowed_A2_rr1_Main.flac",
+      "bytes": 332484,
+      "sha256": "4106c6291562ea6a45e9a828ac8faffad5dbad22f3ea53b6d0eefb776910c4b9",
+      "frames": 529669
+     }
+    ],
+    "gain": 103.36570935627823,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "64a83d7020cbfa6740a9aea1c2cc5e198f9a2f957c661ba32a4511fdfe4b9584"
+   },
+   "compat": {
+    "path": "instruments/compat/vibesBowed-1.mp3",
+    "bytes": 193141,
+    "sha256": "7539ab7c8d2e1d6fa31e3a73b9234f25d916f1ab18bb34eeccbe9015ecf3f71d",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 110.17778639302641,
+    "lossless": false
+   }
+  },
+  "vibesBowed-2": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_Vibes_bowed_E3_rr1_Main.flac",
+    "bytes": 440849,
+    "sha256": "571d4d8c4f5b5a68644a630581f91b9dbe7e1037840a885104bf587ad88cdd8a",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 17.018844,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_Vibes_bowed_E3_rr1_Main.flac",
+      "bytes": 440849,
+      "sha256": "571d4d8c4f5b5a68644a630581f91b9dbe7e1037840a885104bf587ad88cdd8a",
+      "frames": 750531
+     }
+    ],
+    "gain": 18.17389670409994,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "33820dc1737272559764ae8175e4e7acbb65b8bb8d9eef09471eac2c39092257"
+   },
+   "compat": {
+    "path": "instruments/compat/vibesBowed-2.mp3",
+    "bytes": 273389,
+    "sha256": "58ac3e402e2d635abda95c63d0e351845104c1670d1997c0e021b6459b8b72f7",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 19.130909424457467,
+    "lossless": false
+   }
+  },
+  "vibesBowed-3": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_Vibes_bowed_G3_rr1_Main.flac",
+    "bytes": 447380,
+    "sha256": "27f7b09a4ae6f075150b1e8d83df4dcdd1693224d67c424827034ee4523d8e88",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 16.505578,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_Vibes_bowed_G3_rr1_Main.flac",
+      "bytes": 447380,
+      "sha256": "27f7b09a4ae6f075150b1e8d83df4dcdd1693224d67c424827034ee4523d8e88",
+      "frames": 727896
+     }
+    ],
+    "gain": 26.66012384178949,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "aa862e60c2e961d7b5f2e0cc3e4a48c2948db27812f5d807ba3aa5e9562adc19"
+   },
+   "compat": {
+    "path": "instruments/compat/vibesBowed-3.mp3",
+    "bytes": 265030,
+    "sha256": "427d8d794614ae1870d01859e48d431608e88b3d44304925aca71eef61caf3d7",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 28.061731761199628,
+    "lossless": false
+   }
+  },
+  "vibesBowed-4": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_Vibes_bowed_D4_rr1_Main.flac",
+    "bytes": 433280,
+    "sha256": "ed397e09e616d2b0ea789e9eedc867b51adf32010455e36d7854c9a97530bba5",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 16.324376,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_Vibes_bowed_D4_rr1_Main.flac",
+      "bytes": 433280,
+      "sha256": "ed397e09e616d2b0ea789e9eedc867b51adf32010455e36d7854c9a97530bba5",
+      "frames": 719905
+     }
+    ],
+    "gain": 10.052700010550463,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "315a8739b28864ad30d1f70ec1bf235680d04676cbfd5b13abbe894134c9615b"
+   },
+   "compat": {
+    "path": "instruments/compat/vibesBowed-4.mp3",
+    "bytes": 262104,
+    "sha256": "e292983b45efabaa65f8698b0fdcb81fe47a8577bd5bd47a720d00c17424a133",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 10.581467243734927,
+    "lossless": false
+   }
+  },
+  "vibesBowed-5": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_Vibes_bowed_A4_rr1_Main.flac",
+    "bytes": 408607,
+    "sha256": "fc7e6076013cdbc4720099e3e75433feb5c887dc62e737d4fb4ef219dee3fafa",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 15.350045,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_Vibes_bowed_A4_rr1_Main.flac",
+      "bytes": 408607,
+      "sha256": "fc7e6076013cdbc4720099e3e75433feb5c887dc62e737d4fb4ef219dee3fafa",
+      "frames": 676937
+     }
+    ],
+    "gain": 14.62117302394729,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "971ce6a8ca020d671d7f9bf89c666869029f315e9a3e65e6a9ab48bb18562aac"
+   },
+   "compat": {
+    "path": "instruments/compat/vibesBowed-5.mp3",
+    "bytes": 246639,
+    "sha256": "8fda762bb758dbadddb125104820e23a139b8a048494a48dae7a87e818ea2611",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 15.391750965907786,
+    "lossless": false
+   }
+  },
+  "vibesBowed-6": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_Vibes_bowed_E5_rr1_Main.flac",
+    "bytes": 333774,
+    "sha256": "e41dc5b745ca2b269c42d7829c8426f829bd9c70436f6a5e0c6a70b3c1c9a02c",
+    "format": "flac",
+    "codec": "FLAC 16-bit（可逆圧縮）",
+    "bitDepth": 16,
+    "sampleRate": 44100,
+    "channels": 2,
+    "duration": 9.881769,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_Vibes_bowed_E5_rr1_Main.flac",
+      "bytes": 333774,
+      "sha256": "e41dc5b745ca2b269c42d7829c8426f829bd9c70436f6a5e0c6a70b3c1c9a02c",
+      "frames": 435786
+     }
+    ],
+    "gain": 6.589379630983293,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "8e294f84b962b34f95d00c88ff03e761d035502df96dd3ffdf0e89a35a88a3d4"
+   },
+   "compat": {
+    "path": "instruments/compat/vibesBowed-6.mp3",
+    "bytes": 159286,
+    "sha256": "c3c587303eb937e28d1265854c40f2749386bec1f2b8d19d2451d0c2a77f3f71",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 6.93681899987061,
+    "lossless": false
+   }
+  },
+  "mbiraLow-1": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_Mbira5_Normal_MainSpirit_As1_k12_vl2_rr1.flac",
+    "bytes": 1224243,
+    "sha256": "3687843d69f7e506a685f312b9debf86c6f9d45431e30bfda8a4f8303b6eddab",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 48000,
+    "channels": 2,
+    "duration": 7.099958,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_Mbira5_Normal_MainSpirit_As1_k12_vl2_rr1.flac",
+      "bytes": 1224243,
+      "sha256": "3687843d69f7e506a685f312b9debf86c6f9d45431e30bfda8a4f8303b6eddab",
+      "frames": 340798
+     }
+    ],
+    "gain": 0.6957788590311216,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "dfdf88e025b65e159acf17899e853b23109200abba39c29859a6cb3b3ac36ccc"
+   },
+   "compat": {
+    "path": "instruments/compat/mbiraLow-1.mp3",
+    "bytes": 114564,
+    "sha256": "31a87e938cc1a55ed9cde1d1aea0cd3280f769107eb389456630d58e58728325",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 1.1823907750899318,
+    "lossless": false
+   }
+  },
+  "mbiraLow-2": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_Mbira5_Normal_MainSpirit_As2_k15_vl2_rr1.flac",
+    "bytes": 1108665,
+    "sha256": "a2215babccc1178b8e5649b06077a893eb6456a5bf892f3b6320a98129aa7be6",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 48000,
+    "channels": 2,
+    "duration": 6.150812,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_Mbira5_Normal_MainSpirit_As2_k15_vl2_rr1.flac",
+      "bytes": 1108665,
+      "sha256": "a2215babccc1178b8e5649b06077a893eb6456a5bf892f3b6320a98129aa7be6",
+      "frames": 295239
+     }
+    ],
+    "gain": 0.6437040055669262,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "ac4388abe4a76dfd96c498ac65b061e944764a244ee39a21dfc9904a02a02b74"
+   },
+   "compat": {
+    "path": "instruments/compat/mbiraLow-2.mp3",
+    "bytes": 99518,
+    "sha256": "7b614ee7ba2fbefacd1a6122d76beded7732292f6ae2484b4391459f09a755c6",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 0.9553813787293485,
+    "lossless": false
+   }
+  },
+  "mbiraLow-3": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_Mbira5_Normal_MainSpirit_As3_k18_vl2_rr1.flac",
+    "bytes": 741384,
+    "sha256": "a18cd3e1c6709f2e34815ff059931ae1c0078a9ca6251d6568e44e9598d4ebf2",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 48000,
+    "channels": 2,
+    "duration": 4.926042,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_Mbira5_Normal_MainSpirit_As3_k18_vl2_rr1.flac",
+      "bytes": 741384,
+      "sha256": "a18cd3e1c6709f2e34815ff059931ae1c0078a9ca6251d6568e44e9598d4ebf2",
+      "frames": 236450
+     }
+    ],
+    "gain": 0.6310158866018988,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "ceb8edee238076cd254534346a0059c68ebb6127e005d8c1aff315e912f4ed49"
+   },
+   "compat": {
+    "path": "instruments/compat/mbiraLow-3.mp3",
+    "bytes": 79874,
+    "sha256": "0233968b5ba7ce49477789ef3d78538ea4d141f2a7ace298b8f0b0db57efcd0b",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 1.4866097651500254,
+    "lossless": false
+   }
+  },
+  "mbiraLow-4": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_Mbira5_Normal_MainSpirit_A4_k24_vl2_rr1.flac",
+    "bytes": 532397,
+    "sha256": "73af9fd587059bae0675c9e8b2ab78e0fc3df59dfd434a4ced1cc25db4124069",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 48000,
+    "channels": 2,
+    "duration": 3.392271,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_Mbira5_Normal_MainSpirit_A4_k24_vl2_rr1.flac",
+      "bytes": 532397,
+      "sha256": "73af9fd587059bae0675c9e8b2ab78e0fc3df59dfd434a4ced1cc25db4124069",
+      "frames": 162829
+     }
+    ],
+    "gain": 0.6447832247699661,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "db52a9ffb6b5aa792e5afa7b0802784fb2a80b99110238163bb07524594c5d28"
+   },
+   "compat": {
+    "path": "instruments/compat/mbiraLow-4.mp3",
+    "bytes": 55214,
+    "sha256": "0aad32340d51acd93cf0a3907a5b5b2b5b90ab5a21c9f608ef831d5c94255eb7",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 1.0056788924120381,
+    "lossless": false
+   }
+  },
+  "mbiraLow-5": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_Mbira5_Normal_MainSpirit_Cs4_k14_vl2_rr1.flac",
+    "bytes": 927678,
+    "sha256": "94e194eb45512a133e748544083219929551c44785707bea1fa547326fd51eda",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 48000,
+    "channels": 2,
+    "duration": 5.547937,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_Mbira5_Normal_MainSpirit_Cs4_k14_vl2_rr1.flac",
+      "bytes": 927678,
+      "sha256": "94e194eb45512a133e748544083219929551c44785707bea1fa547326fd51eda",
+      "frames": 266301
+     }
+    ],
+    "gain": 0.6812327332741593,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "b944242e5496ba59be49abea9e82a84987b553344d98e8791f7b9140f68e7551"
+   },
+   "compat": {
+    "path": "instruments/compat/mbiraLow-5.mp3",
+    "bytes": 89905,
+    "sha256": "4d4587f9a78d1dd5207667b5cbdc22c5f4e6e76d374e06a37af78bdab2829e6f",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 0.9704497033731991,
+    "lossless": false
+   }
+  },
+  "mbiraLow-6": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_Mbira5_Normal_MainSpirit_C2_k10_vl2_rr1.flac",
+    "bytes": 1304173,
+    "sha256": "49d79788f2d362bf6caea33baf464eca3823d162408a72078eea22712a132b48",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 48000,
+    "channels": 2,
+    "duration": 7.046271,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_Mbira5_Normal_MainSpirit_C2_k10_vl2_rr1.flac",
+      "bytes": 1304173,
+      "sha256": "49d79788f2d362bf6caea33baf464eca3823d162408a72078eea22712a132b48",
+      "frames": 338221
+     }
+    ],
+    "gain": 0.6401959141039402,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "aece5be28f9e2460ff19a0065021b23071118dc05d9a2364080494f49d3df93c"
+   },
+   "compat": {
+    "path": "instruments/compat/mbiraLow-6.mp3",
+    "bytes": 113728,
+    "sha256": "2777beec35b5b9dbbf28738f6164db805c72a7cf154f713e87903aa858263952",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 1.1369553996060402,
+    "lossless": false
+   }
+  },
+  "mbiraLow-7": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_Mbira5_Normal_MainSpirit_C3_k9_vl2_rr1.flac",
+    "bytes": 989398,
+    "sha256": "e471302de9f05421a65bcffc9b63886d65a81806475328e3b36270ca966b55dd",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 48000,
+    "channels": 2,
+    "duration": 5.546667,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_Mbira5_Normal_MainSpirit_C3_k9_vl2_rr1.flac",
+      "bytes": 989398,
+      "sha256": "e471302de9f05421a65bcffc9b63886d65a81806475328e3b36270ca966b55dd",
+      "frames": 266240
+     }
+    ],
+    "gain": 0.6508519197928806,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "a00daa5f1d0ccbfd955ac246356d8a65e1f10642427e57d9de01821221f16c02"
+   },
+   "compat": {
+    "path": "instruments/compat/mbiraLow-7.mp3",
+    "bytes": 89905,
+    "sha256": "344fa27cfe0434807e6013a3a74d14bb645d1eac5b661e72ad5d12ef2f4dd1db",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 1.1661357888987038,
+    "lossless": false
+   }
+  },
+  "mbiraLow-8": {
+   "pcm": {
+    "path": "instruments/pcm/vcsl_Mbira5_Normal_MainSpirit_C4_k19_vl2_rr1.flac",
+    "bytes": 1007003,
+    "sha256": "59ed7a0f10ef0d8124d7d99ceb131d25685eefcddfe8fc2eab8c7fe11edc9e64",
+    "format": "flac",
+    "codec": "FLAC 24-bit（可逆圧縮）",
+    "bitDepth": 24,
+    "sampleRate": 48000,
+    "channels": 2,
+    "duration": 6.321021,
+    "parts": [
+     {
+      "path": "instruments/pcm/vcsl_Mbira5_Normal_MainSpirit_C4_k19_vl2_rr1.flac",
+      "bytes": 1007003,
+      "sha256": "59ed7a0f10ef0d8124d7d99ceb131d25685eefcddfe8fc2eab8c7fe11edc9e64",
+      "frames": 303409
+     }
+    ],
+    "gain": 0.6350628252157333,
+    "lossless": true,
+    "provenance": "原本WAV（固定コミット取得・SHA-256記録・無加工） 配信はFLAC（可逆圧縮。復号すると原本PCMとビット単位で同一）。",
+    "pcmDataSha256": "2c23d5db9d257caaeb827f12032c7852b70763ff397a46b6c4a5355a6df8bb89"
+   },
+   "compat": {
+    "path": "instruments/compat/mbiraLow-8.mp3",
+    "bytes": 102026,
+    "sha256": "be2ca9b75febf37e98e771f5b6e6efb72fd3af7240b3a31ca020abbecd9b47ad",
+    "format": "mp3",
+    "codec": "MP3 128kbps",
+    "sampleRate": 44100,
+    "channels": 1,
+    "gain": 1.5312986878071255,
+    "lossless": false
+   }
   }
  }
 }

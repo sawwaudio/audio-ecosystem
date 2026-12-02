@@ -13,6 +13,9 @@ const LANGS=['ja','en','es','pt','de','fr','ko','zh'],LANG_NAMES={ja:'日本語'
 let XL={};try{XL=JSON.parse(document.getElementById('ae-i18n-x').textContent)}catch(e){XL={}}
 function pickLang(v){v=String(v||'').toLowerCase();if(LANGS.includes(v))return v;const p=v.split(/[-_]/)[0];return LANGS.includes(p)?p:null}
 const EXACT={
+// v0.98 楽器ごとの頻度と長さ
+'頻度・長さ':'Frequency & length','鳴る頻度':'How often','1音の長さ':'Note length','長さは録音の長さまで（それより長くはならない）。':'Length is limited to the recording itself (it can’t get longer than that).','標準に戻す':'Reset',
+
 // v0.87 ペダル 第2版
 'マルチリバーブ 2':'Multi reverb 2','マルチリバーブ 3':'Multi reverb 3','＋もう1台':'+ Add another',
 

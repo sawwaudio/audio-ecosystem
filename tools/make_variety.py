@@ -34,9 +34,18 @@ DEFAULT = {
     'radial': {'ids': ['yellowstone-old-faithful'], 'sec': 14, 'q': '世界一有名な\n間欠泉の音', 'a': 'オールド・フェイスフル間欠泉\n（イエローストーン・人の少ない晩秋に録音）', 'en': 'Old Faithful geyser, Yellowstone'},
 }
 
-ap = argparse.ArgumentParser(); ap.add_argument('--app', required=True); ap.add_argument('--out', required=True)
+# 英語版（2026-12-03 オーナー「英語、外国語圏にも向けて動画作ってね」）。言うことは日本語版と同じ（台帳にあることだけ）
+EN = {
+    'scope': {'q': 'What a wolf howl\nlooks like\nas a line', 'a': 'Wolves howling — Vercors, France\nThe line is drawn from the sound wave'},
+    'ripple': {'q': 'Water dripping\nfrom forest trees\nafter a storm', 'a': 'A ripple appears\nfor every drop you hear'},
+    'list3': {'title': '3 nature sounds\nmost people\ncan\'t name', 'names': ['European nightjar\n(Wales, UK)', 'Elk bugle — rutting call\n(Yellowstone, USA)', 'Common loon\n(Wisconsin, USA)']},
+    'slow': {'q': 'Nightingale song,\nslowed down 4×', 'a': '0.25× speed (pitch drops 2 octaves)\nRecorded in Vendée, France'},
+    'pov': {'lines': ['POV:', 'A rainy night in Kyoto.', 'Just a recorder', 'and the rain.']},
+    'radial': {'q': 'The sound of\nthe world\'s most\nfamous geyser', 'a': 'Old Faithful, Yellowstone\n(recorded in late fall, no crowds)'},
+}
+ap = argparse.ArgumentParser(); ap.add_argument('--lang', default='ja', choices=['ja', 'en']); ap.add_argument('--app', required=True); ap.add_argument('--out', required=True)
 ap.add_argument('--styles', default='scope,ripple,list3,slow,pov,radial'); ap.add_argument('--day', default='')
-a = ap.parse_args()
+a = ap.parse_args(); LANG = a.lang; T = lambda ja, en: en if LANG == 'en' else ja; SUF = '_en' if LANG == 'en' else ''
 h = open(a.app, encoding='utf-8').read(); appdir = os.path.dirname(os.path.abspath(a.app))
 blk = lambda i: json.loads(re.search(r'id="%s">(.*?)</script>' % i, h, re.S).group(1))
 recs = {r['id']: r for r in blk('ae-recordings')}; man = blk('ae-audio-manifest')['recordings']; meta = blk('ae-wildlife-meta')
@@ -112,7 +121,7 @@ def credit(d, rs, y=1610):
         d.text((60, y), f'Recording: {r["author"]} · {r["license"]}'[:62], font=font(0, 24), fill=(225, 225, 225, 220), stroke_width=2, stroke_fill=(0, 0, 0, 200)); y += 34
     d.text((60, y), f'Real field recording · {URL}', font=font(0, 22), fill=(200, 200, 200, 210), stroke_width=2, stroke_fill=(0, 0, 0, 200))
 def badge(d):
-    d.rounded_rectangle((W // 2 - 190, 92, W // 2 + 190, 148), 28, fill=(0, 0, 0, 150)); d.text((W // 2, 120), '音を出して聴いてください', font=font(0, 26), fill=(255, 255, 255, 235), anchor='mm')
+    d.rounded_rectangle((W // 2 - 190, 92, W // 2 + 190, 148), 28, fill=(0, 0, 0, 150)); d.text((W // 2, 120), T('音を出して聴いてください', 'Turn the sound on'), font=font(0, 26), fill=(255, 255, 255, 235), anchor='mm')
 def qa_overlays(cp, rs, t_ans=6.5):
     """問いかけ→答え の文字（wow と同じ作法）。答えは 0.3 秒でふわっと"""
     def mk(phase, al=255):
@@ -123,7 +132,7 @@ def qa_overlays(cp, rs, t_ans=6.5):
                 y = text_block(d, CX, 210, cp['q'], font(1, 64), (255, 255, 255, 200), stroke=8)
                 d.rounded_rectangle((40, y + 20, 920, y + 40 + 66 * len(cp['a'].split('\n')) + 20), 26, fill=(0, 0, 0, int(al * .62)))
                 text_block(d, CX, y + 40, cp['a'], font(1, 50), (255, 228, 150, al), stroke=6, lh=1.22)
-            d.text((W // 2, 1550), cp['en'], font=font(0, 28), fill=(235, 235, 235, 220), anchor='ma', stroke_width=3, stroke_fill=(0, 0, 0, 200))
+            d.text((W // 2, 1550), T(cp['en'], ''), font=font(0, 28), fill=(235, 235, 235, 220), anchor='ma', stroke_width=3, stroke_fill=(0, 0, 0, 200))
             credit(d, rs)
         return rgba(fn)
     q = mk('q'); A = {k: mk('a', int(255 * min(1, k / 10))) for k in range(11)}
@@ -143,7 +152,7 @@ class Out:
 
 def prep(style, cfg, I=-14):
     rid = cfg['ids'][0]; r = recs[rid]; assert allowed(r), rid
-    od = os.path.join(a.out, f'{style}_{rid}'); os.makedirs(od, exist_ok=True)
+    od = os.path.join(a.out, f'{style}_{rid}{SUF}'); os.makedirs(od, exist_ok=True)
     x2 = decode(src(rid)); st = pick(x2, cfg['sec']); y = loudnorm(loopcut(x2, st, cfg['sec']), os.path.join(od, 'audio.wav'), I)
     return od, r, st, y
 
@@ -153,7 +162,7 @@ def s_scope(cfg):
     sp = np.abs(np.fft.rfft(m * np.hanning(len(m)))); fq = np.fft.rfftfreq(len(m), 1 / SR); band = (fq > 80) & (fq < 3000)
     f0 = fq[band][np.argmax(sp[band])]; tau = max(4, int(SR / (4 * f0)))  # 主な音の 1/4 周期だけずらすと輪になる
     Z = np.fft.rfft(m); Z[(fq < f0 * 0.6) | (fq > f0 * 1.8)] = 0; m = np.fft.irfft(Z, len(m)).astype(np.float32)  # 絵だけ、主な高さの成分で描く（音はそのまま）
-    ov = qa_overlays(cfg, [r]); o = Out(od, f'saww_scope_{rid_of(cfg)}.mp4', os.path.join(od, 'audio.wav'), sec)
+    ov = qa_overlays(cfg, [r]); o = Out(od, f'saww_scope_{rid_of(cfg)}{SUF}.mp4', os.path.join(od, 'audio.wav'), sec)
     buf = np.zeros((H, W, 3), np.float32); hop = SR // FPS; gain = 1.0; cx, cy = W // 2, 1000
     for f in range(int(sec * FPS)):
         t = f / FPS; i = f * hop; seg = m[max(0, i - hop // 2):i + hop // 2]
@@ -172,7 +181,7 @@ def s_scope(cfg):
 # ───────── ripple：音の立ち上がりごとに水面の波紋 ─────────
 def s_ripple(cfg):
     od, r, st, y = prep('ripple', cfg); sec = cfg['sec']; fe = Feat(y, sec)
-    ov = qa_overlays(cfg, [r]); o = Out(od, f'saww_ripple_{rid_of(cfg)}.mp4', os.path.join(od, 'audio.wav'), sec)
+    ov = qa_overlays(cfg, [r]); o = Out(od, f'saww_ripple_{rid_of(cfg)}{SUF}.mp4', os.path.join(od, 'audio.wav'), sec)
     yy, xx = np.mgrid[0:H, 0:W]; bg = np.zeros((H, W, 3), np.float32)
     g = (1 - yy / H)[..., None]; bg[:] = np.array([6, 22, 30]) * (0.6 + 0.6 * g) + np.array([0, 10, 14]) * (xx / W)[..., None]
     rng = np.random.default_rng(7); rings = []; last = -1
@@ -199,7 +208,7 @@ def s_ripple(cfg):
 # ───────── list3：3連発のカウントダウン ─────────
 def s_list3(cfg):
     ids = cfg['ids']; rs = [recs[i] for i in ids]; assert all(allowed(r) for r in rs)
-    od = os.path.join(a.out, f'list3_{ids[0]}'); os.makedirs(od, exist_ok=True); seg = cfg['sec'] / 3; parts = []; sts = []
+    od = os.path.join(a.out, f'list3_{ids[0]}{SUF}'); os.makedirs(od, exist_ok=True); seg = cfg['sec'] / 3; parts = []; sts = []
     for i in ids:
         x2 = decode(src(i)); st = pick(x2, seg); sts.append(st); p = x2[int(st * SR):int((st + seg) * SR)].copy()
         p = p / (np.sqrt((p ** 2).mean()) + 1e-9) * 0.1; k = int(0.03 * SR); p[:k] *= np.linspace(0, 1, k)[:, None]; p[-k:] *= np.linspace(1, 0, k)[:, None]; parts.append(p)
@@ -212,12 +221,12 @@ def s_list3(cfg):
             if reveal:
                 yb = 1300; n = len(cfg['names'][k].split('\n')); d.rounded_rectangle((60, yb - 20, 900, yb + 68 * n + 10), 26, fill=(0, 0, 0, int(al * .6)))
                 text_block(d, CX, yb, cfg['names'][k], font(1, 54), (255, 228, 150, al), stroke=6)
-            else: d.text((CX, 1320), '正体は？', font=font(1, 72), fill=(255, 255, 255, 240), anchor='ma', stroke_width=8, stroke_fill=(0, 0, 0, 230))
-            d.text((W // 2, 1560), cfg['en'], font=font(0, 28), fill=(235, 235, 235, 220), anchor='ma', stroke_width=3, stroke_fill=(0, 0, 0, 200))
+            else: d.text((CX, 1320), T('正体は？', 'What is it?'), font=font(1, 72), fill=(255, 255, 255, 240), anchor='ma', stroke_width=8, stroke_fill=(0, 0, 0, 230))
+            d.text((W // 2, 1560), T(cfg['en'], ''), font=font(0, 28), fill=(235, 235, 235, 220), anchor='ma', stroke_width=3, stroke_fill=(0, 0, 0, 200))
             credit(d, rs, 1600)
         return rgba(fn)
     OV = [[mk(k, False)] + [mk(k, True, int(255 * j / 8)) for j in range(1, 9)] for k in range(3)]
-    o = Out(od, f'saww_list3_{ids[0]}.mp4', os.path.join(od, 'audio.wav'), sec); hop = SR // FPS; m = y.mean(1)
+    o = Out(od, f'saww_list3_{ids[0]}{SUF}.mp4', os.path.join(od, 'audio.wav'), sec); hop = SR // FPS; m = y.mean(1)
     for f in range(int(sec * FPS)):
         t = f / FPS; k = min(2, int(t / seg)); tl = t - k * seg; cx, cy = W // 2, 1000
         fr = np.zeros((H, W, 3), np.uint8); fr[:] = np.array(hsv(hues[k], .6, .10))
@@ -239,7 +248,7 @@ def s_list3(cfg):
 
 # ───────── slow：ふつうの速さ → 0.25倍速 ─────────
 def s_slow(cfg):
-    rid = cfg['ids'][0]; r = recs[rid]; assert allowed(r); od = os.path.join(a.out, f'slow_{rid}'); os.makedirs(od, exist_ok=True)
+    rid = cfg['ids'][0]; r = recs[rid]; assert allowed(r); od = os.path.join(a.out, f'slow_{rid}{SUF}'); os.makedirs(od, exist_ok=True)
     x2 = decode(src(rid)); n1 = 4.0; n2 = (cfg['sec'] - n1) / 4; st = pick(x2, n1 + 0.1)
     a1 = x2[int(st * SR):int((st + n1) * SR)].copy(); src2 = x2[int(st * SR):int((st + n2) * SR)]
     a2 = np.stack([np.interp(np.arange(len(src2) * 4) / 4, np.arange(len(src2)), src2[:, c]) for c in (0, 1)], 1).astype(np.float32)  # 0.25倍速（高さも下がる）
@@ -253,12 +262,12 @@ def s_slow(cfg):
         def fn(d):
             badge(d)
             y0 = text_block(d, CX, 210, cfg['q'], font(1, 80 if phase == 'n' else 60), (255, 255, 255, 255 if phase == 'n' else 210), stroke=9)
-            sp = '1×  ふつうの速さ' if phase == 'n' else '0.25×  4分の1の速さ'
+            sp = T('1×  ふつうの速さ', '1×  normal speed') if phase == 'n' else T('0.25×  4分の1の速さ', '0.25×  slowed 4×')
             d.rounded_rectangle((CX - 300, 1330, CX + 300, 1430), 50, fill=(255, 228, 150, 235) if phase == 's' else (255, 255, 255, 225)); d.text((CX, 1380), sp, font=font(1, 50), fill=(10, 10, 10, 255), anchor='mm')
             if phase == 's': text_block(d, CX, y0 + 30, cfg['a'], font(1, 42), (255, 228, 150, al), stroke=6)
-            d.text((W // 2, 1550), cfg['en'], font=font(0, 28), fill=(235, 235, 235, 220), anchor='ma', stroke_width=3, stroke_fill=(0, 0, 0, 200)); credit(d, [r])
+            d.text((W // 2, 1550), T(cfg['en'], ''), font=font(0, 28), fill=(235, 235, 235, 220), anchor='ma', stroke_width=3, stroke_fill=(0, 0, 0, 200)); credit(d, [r])
         return rgba(fn)
-    on, os_ = mk('n'), mk('s'); o = Out(od, f'saww_slow_{rid}.mp4', os.path.join(od, 'audio.wav'), sec); play = int(W * 0.8)
+    on, os_ = mk('n'), mk('s'); o = Out(od, f'saww_slow_{rid}{SUF}.mp4', os.path.join(od, 'audio.wav'), sec); play = int(W * 0.8)
     for f in range(int(sec * FPS)):
         t = f / FPS; slow = t >= n1; base = np.array([8, 30, 22]) if not slow else np.array([30, 16, 40])
         fr = np.zeros((H, W, 3), np.uint8); fr[:] = base; c1 = int(0.8 * W + t * PPS); cols = ev[max(0, c1 - play):c1]
@@ -283,9 +292,9 @@ def s_pov(cfg):
         def fn(d):
             badge(d); yv = 360
             for i, ln in enumerate(lines[:nshow]): d.text((CX, yv), ln, font=font(1, 78 if i else 64), fill=(255, 255, 255, 250), anchor='ma', stroke_width=7, stroke_fill=(0, 0, 0, 210)); yv += 118
-            d.text((W // 2, 1550), cfg['en'], font=font(0, 28), fill=(235, 235, 235, 220), anchor='ma', stroke_width=3, stroke_fill=(0, 0, 0, 200)); credit(d, [r])
+            d.text((W // 2, 1550), T(cfg['en'], ''), font=font(0, 28), fill=(235, 235, 235, 220), anchor='ma', stroke_width=3, stroke_fill=(0, 0, 0, 200)); credit(d, [r])
         return rgba(fn)
-    OV = [mk(i) for i in range(len(lines) + 1)]; o = Out(od, f'saww_pov_{rid_of(cfg)}.mp4', os.path.join(od, 'audio.wav'), sec)
+    OV = [mk(i) for i in range(len(lines) + 1)]; o = Out(od, f'saww_pov_{rid_of(cfg)}{SUF}.mp4', os.path.join(od, 'audio.wav'), sec)
     hi = fe.bn[:, 40:].mean(1)
     for f in range(int(sec * FPS)):
         t = f / FPS; lay = np.zeros((H // 4, W // 4, 3), np.uint8)
@@ -303,7 +312,7 @@ def s_pov(cfg):
 # ───────── radial：円形の周波数バー ─────────
 def s_radial(cfg):
     od, r, st, y = prep('radial', cfg); sec = cfg['sec']; fe = Feat(y, sec)
-    ov = qa_overlays(cfg, [r]); o = Out(od, f'saww_radial_{rid_of(cfg)}.mp4', os.path.join(od, 'audio.wav'), sec)
+    ov = qa_overlays(cfg, [r]); o = Out(od, f'saww_radial_{rid_of(cfg)}{SUF}.mp4', os.path.join(od, 'audio.wav'), sec)
     yy, xx = np.mgrid[0:H, 0:W]; cx, cy = W // 2, 1000; dist = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2)
     vign = np.clip(1 - dist / 1300, 0, 1)[..., None]; sm = np.zeros(64); rng = np.random.default_rng(5); parts = []
     for f in range(int(sec * FPS)):
@@ -326,9 +335,36 @@ def rid_of(cfg): return cfg['ids'][0]
 def finish(style, od, mp4, cfg, rs, sts, how):
     q = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'reels', 'qa.py'), mp4], capture_output=True, text=True); open(os.path.join(od, 'qa.txt'), 'w').write(q.stdout + q.stderr)
     sts = sts if isinstance(sts, list) else [sts]
-    hook = (cfg.get('q') or cfg.get('title') or ''.join(cfg.get('lines', []))).replace('\n', '')
-    ans = (cfg.get('a') or ' / '.join(n.replace('\n', '') for n in cfg.get('names', []))).replace('\n', ' ')
+    J = ' ' if LANG == 'en' else ''
+    hook = (cfg.get('q') or cfg.get('title') or J.join(cfg.get('lines', []))).replace('\n', J)
+    ans = (cfg.get('a') or ' / '.join(n.replace('\n', J) for n in cfg.get('names', []))).replace('\n', ' ')
     cr = '\n'.join(f"{r.get('title') or r['id']} — {r['author']} / {r['license']} {r.get('licenseURL') or ''}\nSource / 出典: {r.get('url') or ''}\nLocation / 録音地: {' · '.join(v for v in [(meta.get(r['id']) or {}).get('recordedArea'), (meta.get(r['id']) or {}).get('recordedCountry')] if v) or '記載なし'}" for r in rs)
+    HOW_EN = {'scope': 'The picture is drawn from the main pitch of this sound (a phase portrait: "now" vs "a moment ago"). The audio is not processed.',
+              'ripple': 'A ripple is drawn at every onset in the sound (each drop). The audio is not processed.',
+              'list3': 'Three excerpts, levels matched. The picture is drawn from each sound\'s waveform and spectrum.',
+              'slow': 'First 4 s at normal speed, then the same notes at 0.25× speed (pitch drops too). Nothing else is changed except loudness.',
+              'pov': 'Rain density follows the high-frequency energy of the sound; the lights follow its loudness. The audio is not processed.',
+              'radial': 'Circular bars show the strength of each frequency band. The audio is not processed.'}
+    if LANG == 'en':
+        cap = f"""[YouTube Shorts title]
+{hook} (real recording) #Shorts
+
+[Caption — Instagram and YouTube]
+{hook}
+{('Answer: ' + ans) if ans else ''}
+{HOW_EN[style]}
+
+{cfg['en']}. Real field recording{'s' if len(rs) > 1 else ''} — nothing added.
+
+▶ Play, layer and run this sound through pedals in the free web app: https://{URL}/
+
+— Recording credit —
+{cr}
+Changes: excerpt (start {', '.join(f'{s:.1f}' for s in sts)} s), loudness adjusted, visual added{'; speed changed to 0.25×' if style == 'slow' else ''}
+
+#naturesounds #fieldrecording #nature #wildlife #soundsofnature #shorts #saww
+"""
+        open(os.path.join(od, 'caption.txt'), 'w', encoding='utf-8').write(cap); print('made', mp4, flush=True); return mp4
     cap = f"""[YouTube Shorts title]
 {hook}【本物の録音】 #Shorts
 
@@ -350,4 +386,7 @@ Changes / 加工: excerpt (start {', '.join(f'{s:.1f}' for s in sts)} s), loudne
     open(os.path.join(od, 'caption.txt'), 'w', encoding='utf-8').write(cap); print('made', mp4, flush=True); return mp4
 
 FN = {'scope': s_scope, 'ripple': s_ripple, 'list3': s_list3, 'slow': s_slow, 'pov': s_pov, 'radial': s_radial}
-for s in a.styles.split(','): FN[s](DEFAULT[s])
+for s in a.styles.split(','):
+    c = dict(DEFAULT[s])
+    if LANG == 'en': c.update(EN[s])
+    FN[s](c)

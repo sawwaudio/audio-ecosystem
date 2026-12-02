@@ -37,8 +37,23 @@ COPY = {
     'amazon-river-dolphins': {'q': 'アマゾンの川の中で\n録った音', 'a': 'アマゾンのカワイルカ\n（テフェ川・水中）', 'en': 'Amazonian river dolphins underwater, Rio Tefé'},
     'whales-orcas-norway': {'q': '海の中で\nクジラとシャチが\n鳴き交わす', 'a': 'ザトウクジラとシャチ\n（ノルウェーの海中）', 'en': 'Humpback whales and orcas underwater, Norway'},
 }
-ap = argparse.ArgumentParser(); ap.add_argument('--app', required=True); ap.add_argument('--out', required=True); ap.add_argument('--ids', required=True); ap.add_argument('--start', default=datetime.date.today().isoformat())
-a = ap.parse_args()
+# 英語版（2026-12-03）。日本語版と同じ事実だけ
+COPY_EN = {
+    'yellowstone-lake-sings': {'q': 'A frozen lake\nthat "sings"', 'a': 'Yellowstone Lake in winter —\nthe ice creaks and rings. Real recording'},
+    'bat-slowed': {'q': 'A bat\'s call,\nslowed down 20×', 'a': 'Ultrasound we can\'t hear,\nplayed at 0.05× (by the recordist)'},
+    'lyrebird-healesville': {'q': 'This bird is\ncopying\nother birds', 'a': 'Superb lyrebird (Australia),\nknown for its mimicry'},
+    'snapping-shrimp': {'q': 'Crackling under\nthe sea.\nWhat is it?', 'a': 'Snapping shrimp — a claw snaps\nso fast a bubble pops (Florida)'},
+    'yellowstone-black-sand-pool': {'q': 'Something is\npopping under\nthe ground', 'a': 'Black Sand Pool, Yellowstone —\nimploding bubbles in a hot spring'},
+    'yellowstone-dragons-mouth': {'q': 'A spring called\n"the Dragon\'s Mouth"', 'a': "Dragon's Mouth Spring, Yellowstone —\nsteam and water from a cave"},
+    'humpback': {'q': 'Whale "song",\nrecorded in\nthe deep sea', 'a': 'Humpback whale song\n(Monterey Bay, USA)'},
+    'howler-belize': {'q': 'What is this\nsound in the\njungle at night?', 'a': 'Black howler monkeys (Belize)'},
+    'yellowstone-black-growler': {'q': 'The sound of\nthe Earth growling', 'a': 'Black Growler Steam Vent,\nYellowstone'},
+    'sea-lion-valparaiso': {'q': 'Screams at\nthe harbor.\nWhat is it?', 'a': 'Sea lions\n(Valparaíso, Chile)'},
+    'amazon-river-dolphins': {'q': 'Recorded inside\nthe Amazon river', 'a': 'Amazon river dolphins\n(Rio Tefé, underwater)'},
+    'whales-orcas-norway': {'q': 'Whales and orcas\ncalling\nunder the sea', 'a': 'Humpback whales and orcas\n(underwater, Norway)'},
+}
+ap = argparse.ArgumentParser(); ap.add_argument('--lang', default='ja', choices=['ja', 'en']); ap.add_argument('--app', required=True); ap.add_argument('--out', required=True); ap.add_argument('--ids', required=True); ap.add_argument('--start', default=datetime.date.today().isoformat())
+a = ap.parse_args(); LANG = a.lang; SUF = '_en' if LANG == 'en' else ''
 h = open(a.app, encoding='utf-8').read(); appdir = os.path.dirname(os.path.abspath(a.app))
 blk = lambda i: json.loads(re.search(r'id="%s">(.*?)</script>' % i, h, re.S).group(1))
 recs = {r['id']: r for r in blk('ae-recordings')}; man = blk('ae-audio-manifest')['recordings']; meta = blk('ae-wildlife-meta')
@@ -62,8 +77,9 @@ def text_block(d, cx, y, txt, f, fill, stroke=8, lh=1.18, maxw=820):
         d.text((cx, y), ln, font=f, fill=fill, anchor='ma', stroke_width=stroke, stroke_fill=(0, 0, 0, 230)); y += int(f.size * lh)
     return y
 def build(day, rid):
-    r = recs[rid]; assert allowed(r), rid; cp = COPY[rid]; m = meta.get(rid) or {}
-    od = os.path.join(a.out, f'{day}_wow_{rid}'); os.makedirs(od, exist_ok=True)
+    r = recs[rid]; assert allowed(r), rid; cp = dict(COPY[rid]); m = meta.get(rid) or {}
+    if LANG == 'en': cp.update(COPY_EN[rid])
+    od = os.path.join(a.out, f'{day}_wow_{rid}{SUF}'); os.makedirs(od, exist_ok=True)
     x2 = decode(src(rid)); x = x2.mean(1); dur = len(x) / SR
     # 開始位置：最初の0.5秒に強い立ち上がりがあり、12秒全体もよく鳴っている所
     env = np.sqrt(np.convolve(x ** 2, np.ones(SR // 50) / (SR // 50), 'same'))[::SR // 100]  # 10ms ごと
@@ -99,14 +115,14 @@ def build(day, rid):
     # 文字（日本語が主）
     def overlay(phase, t):
         o = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(o)
-        d.rounded_rectangle((W // 2 - 150, 92, W // 2 + 150, 148), 28, fill=(0, 0, 0, 150)); d.text((W // 2, 120), '🔊 音を出して' if False else '音を出して聴いてください', font=font(0, 26), fill=(255, 255, 255, 235), anchor='mm')
+        d.rounded_rectangle((W // 2 - 150, 92, W // 2 + 150, 148), 28, fill=(0, 0, 0, 150)); d.text((W // 2, 120), 'Turn the sound on' if LANG == 'en' else '音を出して聴いてください', font=font(0, 26), fill=(255, 255, 255, 235), anchor='mm')
         if phase == 'q':
             y = text_block(d, CX, 210, cp['q'], font(1, 96), (255, 255, 255, 255), stroke=10)
         else:
             y = text_block(d, CX, 210, cp['q'], font(1, 64), (255, 255, 255, 200), stroke=8)
             al = int(255 * min(1, (t - 6.5) / 0.3)); d.rounded_rectangle((40, y + 20, 920, y + 40 + 66 * len(cp['a'].split('\n')) + 20), 26, fill=(0, 0, 0, int(al * .62)))
             text_block(d, CX, y + 40, cp['a'], font(1, 54), (255, 228, 150, al), stroke=6, lh=1.22)
-        d.text((W // 2, 1560), cp['en'], font=font(0, 30), fill=(235, 235, 235, 220), anchor='ma', stroke_width=3, stroke_fill=(0, 0, 0, 200))
+        d.text((W // 2, 1560), '' if LANG == 'en' else cp['en'], font=font(0, 30), fill=(235, 235, 235, 220), anchor='ma', stroke_width=3, stroke_fill=(0, 0, 0, 200))
         cred = f'Recording: {r["author"]} · {r["license"]}'; d.text((60, 1610), cred[:60], font=font(0, 26), fill=(225, 225, 225, 220), stroke_width=2, stroke_fill=(0, 0, 0, 200))
         d.text((60, 1648), f'Real field recording · {URL}', font=font(0, 22), fill=(200, 200, 200, 210), stroke_width=2, stroke_fill=(0, 0, 0, 200))
         return o
@@ -128,10 +144,10 @@ def build(day, rid):
             im.alpha_composite(ova[key])
         ff.stdin.write(im.convert('RGB').tobytes())
     ff.stdin.close(); ff.wait()
-    out_mp4 = os.path.join(od, f'saww_wow_{day}_{rid}.mp4'); os.replace(os.path.join(od, 'video.mp4'), out_mp4)
+    out_mp4 = os.path.join(od, f'saww_wow_{day}_{rid}{SUF}.mp4'); os.replace(os.path.join(od, 'video.mp4'), out_mp4)
     subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'reels', 'qa.py'), out_mp4], capture_output=True)
     loc = ' · '.join(v_ for v_ in [m.get('recordedArea'), m.get('recordedCountry')] if v_) or r.get('location') or ''
-    qline = cp['q'].replace('\n', '')
+    qline = cp['q'].replace('\n', ' ' if LANG == 'en' else '')
     cap = f"""[YouTube Shorts title]
 {qline}【本物の録音】 #Shorts
 
@@ -151,6 +167,26 @@ Location / 録音地: {loc or '記載なし'}
 Changes / 加工: excerpt ({st:.1f}–{st + SEC:.1f} s), ends crossfaded for looping, loudness adjusted, spectrogram visual added / 抜粋・ループのためのつなぎ・音量の調整・映像の追加
 
 #自然の音 #フィールドレコーディング #不思議な音 #生き物 #音 #shorts #naturesounds #fieldrecording #saww
+"""
+    if LANG == 'en':
+        cap = f"""[YouTube Shorts title]
+{qline} (real recording) #Shorts
+
+[Caption — Instagram and YouTube]
+{qline}
+Answer: {cp['a'].replace(chr(10), ' ')}
+The picture is the sound itself (a spectrogram: height = pitch, brightness = loudness). The audio is not processed.
+
+{cp['en']}. A real field recording, nothing added.
+
+▶ Play, layer and run this sound through pedals in the free web app: https://{URL}/
+
+— Recording credit —
+{r.get('title') or rid} — {r['author']} / {r['license']} {r.get('licenseURL') or ''}
+Source: {r.get('url') or ''}
+Changes: excerpt ({st:.1f}–{st + SEC:.1f} s), ends crossfaded for looping, loudness adjusted, spectrogram visual added
+
+#naturesounds #fieldrecording #nature #wildlife #weirdsounds #shorts #saww
 """
     open(os.path.join(od, 'caption.txt'), 'w', encoding='utf-8').write(cap)
     print('made', out_mp4, 'start', round(st, 1), 'freq', int(flo), int(fhi), flush=True)

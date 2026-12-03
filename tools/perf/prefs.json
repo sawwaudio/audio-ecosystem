@@ -1,9 +1,9 @@
 {
  "title_style": {
-  "use": 0.809,
+  "use": 0.295,
   "desc": 1.0
  },
- "updated": "2026-11-27",
+ "updated": "2026-12-03",
  "visual": {
   "bokeh": 1.0,
   "meadow": 1.0,
@@ -11,7 +11,7 @@
   "saiun": 1.0
  },
  "look": {
-  "specimen": 1.0,
+  "specimen": 0.518,
   "full": 1.0
  }
 }

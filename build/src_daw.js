@@ -108,7 +108,8 @@ async function exportMix(){const say=m=>setStatus(m);if(!P.clips.length){say(LL(
   for(const c of P.clips.filter(c=>c.tr===t.id)){if(!srcRights(c.src)){skipped.add(srcName(c.src));continue}const cs=c.start,ce=clipEndB(c);if(ce<=a||cs>=bEnd)continue;const from=Math.max(cs,a),to=Math.min(ce,bEnd);
    if(playClip(c,b2s(from-a),b2s(from-cs),b2s(to-from),g,oc)&&c.src.t==='rec')used.set(c.src.id,true)}}
  const out=await oc.startRendering();const wav=wav24(out);const dt=new Date(),pad=n=>String(n).padStart(2,'0'),base='saww_daw_'+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+'_'+pad(dt.getHours())+pad(dt.getMinutes());dl(new Blob([wav],{type:'audio/wav'}),base+'.wav');
- const lines=['saww audio ecosystem — '+P.name,'','使った録音 / Recordings used:'];for(const id of used.keys()){try{const r=recordings.find(x=>x.id===id);if(r)lines.push('- '+(r.title||r.jp)+' — '+r.author+' — '+r.license+' — '+r.url)}catch(e){}}
+ const lines=['saww audio ecosystem — '+P.name,'','使った録音 / Recordings used:'];for(const id of used.keys()){try{const r=recordings.find(x=>x.id===id);if(r){lines.push('- '+(r.title||r.jp)+' — '+r.author+' — '+r.license+' — '+r.url);if(typeof provenanceLines==='function')lines.push(...provenanceLines(r,'  '))}}catch(e){}}
+ if(used.size&&typeof PROVENANCE_HEAD!=='undefined')lines.push('',...PROVENANCE_HEAD);
  const insts=new Set(P.clips.filter(c=>c.src.t==='inst').map(c=>(instrumentSamples.find(x=>x.id===c.src.id)||{}).sourceURL).filter(Boolean));if(insts.size)lines.push('','楽器 / Instruments (CC0 1.0): '+[...insts].join(' · '));
  if(used.size||insts.size)dl(new Blob([lines.join('\n')+'\n'],{type:'text/plain'}),base+'_credits.txt');
  say(skipped.size?LL('書き出しました（いまの商用モードで使えない録音を除きました：','Exported (excluded recordings not allowed in the current commercial mode: ')+[...skipped].join('、')+'）':LL('書き出しました','Exported'))}

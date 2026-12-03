@@ -1,0 +1,105 @@
+{
+  "name": "saww-audio-ecosystem",
+  "productName": "saww audio ecosystem",
+  "version": "1.0.0",
+  "description": "本物の自然の録音を、楽器のように鳴らす。",
+  "homepage": "https://sawwaudio.github.io/audio-ecosystem/",
+  "author": {
+    "name": "saw (篠崎颯太)",
+    "email": "info@saw-saww-official.com"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test_main.js",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:win": "electron-builder --win --publish never",
+    "dist:linux": "electron-builder --linux --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.6.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.sawwaudio.ecosystem",
+    "productName": "saww audio ecosystem",
+    "copyright": "© 2026 saw",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "offline.html",
+      "build/icon.png",
+      "package.json"
+    ],
+    "asar": true,
+    "artifactName": "saww-audio-ecosystem-${os}-${arch}.${ext}",
+    "mac": {
+      "category": "public.app-category.music",
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "hardenedRuntime": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "録音（ルーパー・DAW・自分の音の取り込み）でマイクを使います。録った音はこの Mac の中だけで扱います。"
+      },
+      "artifactName": "saww-audio-ecosystem-mac.${ext}",
+      "identity": "-"
+    },
+    "dmg": {
+      "title": "saww audio ecosystem",
+      "artifactName": "saww-audio-ecosystem-mac.dmg"
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "saww-audio-ecosystem-windows-setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "saww audio ecosystem",
+      "language": "1041",
+      "installerLanguages": [
+        "ja_JP",
+        "en_US"
+      ],
+      "artifactName": "saww-audio-ecosystem-windows-setup.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Audio",
+      "icon": "build/icon.png"
+    }
+  }
+}

@@ -107,7 +107,7 @@ const PRO_MSG=/PRO で使えます/;
  await pg.evaluate(()=>document.getElementById('exportPreset').click());await pg.waitForTimeout(800);ok('admin_exports',R.admin.plan==='admin'&&R.admin.allows&&dls.some(n=>/\.json$/.test(n))&&!calls.includes('/export/authorize'));
  // v0.81 管理者モード：状態・運用リンク・ほかのプランの見え方（このタブだけ）
  R.panel=await pg.evaluate(()=>({panel:!!document.getElementById('adminPanel'),views:[...document.querySelectorAll('[data-admin-view]')].map(b=>b.dataset.adminView).join(),links:document.querySelectorAll('.adminLinks a').length,status:document.querySelector('.adminStatus')?.textContent||''}));
- ok('admin_panel',R.panel.panel&&R.panel.views==='open,free,semi,pro'&&R.panel.links>=6&&/v0\.\d+/.test(R.panel.status));
+ ok('admin_panel',R.panel.panel&&R.panel.views==='open,free,semi,pro'&&R.panel.links>=6&&/v\d+\.\d+/.test(R.panel.status));
  const view=async v=>{await pg.evaluate(v=>document.querySelector('[data-admin-view="'+v+'"]')?document.querySelector('[data-admin-view="'+v+'"]').click():(()=>{const s=document.getElementById('adminViewSelect');s.value=v;s.dispatchEvent(new Event('change'))})(),v);await pg.waitForTimeout(500);return pg.evaluate(async()=>({plan:sawwEntitlement.plan,bar:!!document.getElementById('adminViewBar'),exp:sawwExport.allowed(),auth:(await sawwExport.authorize('audio')).ok,sampler:sawwEntitlement.allows('sampler'),mixer:sawwEntitlement.allows('mixer'),rec:window.__recAllowed('wolf-yellowstone')}))};
  R.vFree=await view('free');ok('admin_view_free',R.vFree.plan==='free'&&R.vFree.bar&&!R.vFree.exp&&!R.vFree.auth&&!R.vFree.mixer&&R.vFree.rec===false);
  R.vSemi=await view('semi');ok('admin_view_semi',R.vSemi.plan==='semi'&&!R.vSemi.exp&&!R.vSemi.sampler&&R.vSemi.mixer);

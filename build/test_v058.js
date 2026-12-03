@@ -46,6 +46,6 @@ ok('free_plays',R.freePlay.loops.includes('didge')&&R.freePlay.loops.includes('o
 ok('free_not_locked',await pg.evaluate(()=>['didge','organPedal'].every(k=>!document.getElementById('param-'+k).disabled)));
 await cx.close();
 
-R.version=/<title>saww audio ecosystem v0\.(\d+)/.exec(html)[1];ok('version',+R.version>=58);
+R.version=(m=>m[1]*100+ +m[2])(/<title>saww audio ecosystem v(\d+)\.(\d+)/.exec(html));ok('version',R.version>=58);
 R.errs=errs.filter(e=>!/favicon|net::ERR/.test(e));ok('no_console_errors',R.errs.length===0);
 console.log(JSON.stringify(R,null,1));console.log(fail.length?'FAIL: '+fail.join(', '):'ALL PASS');await b.close();process.exit(fail.length?1:0)})();

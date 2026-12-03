@@ -68,6 +68,6 @@ ok('english',/^FREE includes 25 wildlife recordings \(5 per group\) and 10 ambie
 R.over=await pg.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok('no_overflow',R.over<=0);
 await cx.close();
 
-R.version=/<title>saww audio ecosystem v0\.(\d+)/.exec(html)[1];ok('version',+R.version>=63);
+R.version=(m=>m[1]*100+ +m[2])(/<title>saww audio ecosystem v(\d+)\.(\d+)/.exec(html));ok('version',R.version>=63);
 R.errs=errs;ok('no_console_errors',errs.length===0);
 console.log(JSON.stringify(R,null,1));console.log(fail.length?'FAIL: '+fail.join(', '):'ALL PASS');await b.close();process.exit(fail.length?1:0)})();

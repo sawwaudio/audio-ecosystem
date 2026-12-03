@@ -1,0 +1,85 @@
+{
+ "id": "./",
+ "name": "saww audio ecosystem",
+ "short_name": "SAWW",
+ "description": "本物の自然の録音を、楽器のように鳴らす。鳥・虫・水・森の音と実録音の楽器を重ね、ペダル・ルーパー・DAW で曲にする。",
+ "lang": "ja",
+ "dir": "ltr",
+ "start_url": "./?source=pwa",
+ "scope": "./",
+ "display": "standalone",
+ "display_override": [
+  "standalone",
+  "minimal-ui"
+ ],
+ "orientation": "any",
+ "background_color": "#141a16",
+ "theme_color": "#141a16",
+ "categories": [
+  "music",
+  "entertainment",
+  "lifestyle"
+ ],
+ "icons": [
+  {
+   "src": "assets/app/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "assets/app/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "assets/app/maskable-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "assets/app/maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "assets/app/icon-1024.png",
+   "sizes": "1024x1024",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "assets/app/screen-wide.webp",
+   "sizes": "1440x900",
+   "type": "image/webp",
+   "form_factor": "wide",
+   "label": "DAW で並べて、重ねて、曲にする"
+  },
+  {
+   "src": "assets/app/screen-narrow.webp",
+   "sizes": "780x1688",
+   "type": "image/webp",
+   "form_factor": "narrow",
+   "label": "スマホでも DAW"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "DAW を開く",
+   "short_name": "DAW",
+   "url": "./?open=daw&source=pwa",
+   "icons": [
+    {
+     "src": "assets/app/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
+ ],
+ "prefer_related_applications": false
+}

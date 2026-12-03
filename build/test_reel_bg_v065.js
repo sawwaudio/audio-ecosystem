@@ -32,6 +32,6 @@ await pg.evaluate(()=>__i18n.set('ja'));
 const fz=(await pg.evaluate(()=>__reelDebug.state())).frames;await pg.waitForTimeout(600);ok('tick_stopped',(await pg.evaluate(()=>__reelDebug.state())).frames===fz);
 // 5. 辞書の同一性
 const src=fs.readFileSync(__dirname+'/src_i18n.js','utf8'),html=fs.readFileSync(__dirname+'/../index.html','utf8');const m=src.match(/ \[\/\^録画中にタブが裏に回っていました[^\n]*\n/);ok('i18n_parity',!!m&&html.includes(m[0]));
-ok('version',await pg.evaluate(()=>/v0\.\d+/.test(document.title)));
+ok('version',await pg.evaluate(()=>/v\d+\.\d+/.test(document.title)));
 ok('no_errors',errs.length===0);R.errs=errs;
 console.log(JSON.stringify(R,null,0));console.log(fail.length?'FAIL: '+fail.join(', '):'ALL PASS');await b.close();process.exit(fail.length?1:0)})();

@@ -113,7 +113,7 @@ if add2:h=h[:i]+'\n// v0.88 ルーパー\n'+','.join("'"+q(k)+"':'"+q(E2[k])+"'"
 A=h.index(tag)+len(tag);B=h.index('</script>',A);open('build/src_i18n.js','w',encoding='utf-8').write(h[A:B])
 PA="const t=ctx.currentTime;master._output.gain.cancelScheduledValues(t);master._output.gain.setTargetAtTime(.00001,t,.055);\ntry{await new Promise(resolve=>setTimeout(resolve,260));await ctx.suspend();"
 PB="const t=ctx.currentTime;const keepLoops=!!(window.__looper&&__looper.active());// v0.88 ルーパーが鳴っている間は、音の出口と ctx を止めない\nif(!keepLoops){master._output.gain.cancelScheduledValues(t);master._output.gain.setTargetAtTime(.00001,t,.055)}\ntry{await new Promise(resolve=>setTimeout(resolve,260));if(!keepLoops)await ctx.suspend();"
-if PB not in h:
+if PB not in h and "const keepLoops=" not in h:
     assert h.count(PA)==1,h.count(PA);h=h.replace(PA,PB)
 open(P,'w',encoding='utf-8').write(h);print('looper i18n added',len(add2))
 

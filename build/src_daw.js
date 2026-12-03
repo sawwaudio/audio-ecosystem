@@ -314,6 +314,7 @@ function launcher(){const st=$('studioGroup');if(!st||$('dawLauncher'))return;co
  E('div',{class:'dawLTxt'},E('strong',{text:'DAW — 並べて、重ねて、曲にする'}),E('p',{class:'micro',text:'自然の録音・楽器・ルーパー・いま鳴っている音を録ったものを、トラックに並べて編集し、WAV で書き出します。'})),
  E('button',{type:'button',class:'dawOpenBtn',id:'dawOpen',text:'DAW を開く',onclick:openDaw}));const lead=st.querySelector('.groupLead');(lead||st.firstElementChild).after(card)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',launcher);else launcher();
+try{if(new URLSearchParams(location.search).get('open')==='daw')setTimeout(openDaw,700)}catch(e){}
 window.__daw={open:openDaw,close,active:()=>!!run||!!rec,state:()=>P,play:()=>start(),stop,record:recStart,recStop,add:async(s,trIndex,beat)=>{const src=await resolveSrc(s);const b=await loadSrc(src);touch();const c={id:newId(),tr:P.tracks[trIndex||0].id,start:beat||0,src,off:0,len:b.duration,gain:1,fi:.01,fo:.03,loop:false,rev:false,st:0};P.clips.push(c);after();return c.id},
  select:ids=>{sel=new Set(ids);renderInspector();draw()},split,dup,del,undo,redo,exportMix,pos:posB,save,_tick:()=>tick(),zoom:zoomBy,keys};
 })();

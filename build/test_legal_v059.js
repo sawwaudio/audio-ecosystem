@@ -51,6 +51,6 @@ R.en.un=R.en.un.filter(x=>!['日本語','@aria-label=表示言語を日本語に
 ok('english',R.en.un.length===0&&R.en.title==='Before you subscribe — subscription terms'&&/Japanese law/.test(R.en.note||'')&&/renews monthly/.test(R.en.agree)&&/Legal notice/.test(R.en.link));
 ok('no_overflow',(await overflow(pg))<=0);await cx.close();
 
-const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');R.version=/<title>saww audio ecosystem v0\.(\d+)/.exec(html)[1];ok('version',+R.version>=59);
+const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');R.version=(m=>m[1]*100+ +m[2])(/<title>saww audio ecosystem v(\d+)\.(\d+)/.exec(html));ok('version',R.version>=59);
 R.errs=errs.filter(e=>!/favicon|net::ERR/.test(e));ok('no_console_errors',R.errs.length===0);
 console.log(JSON.stringify(R,null,1));console.log(fail.length?'FAIL: '+fail.join(', '):'ALL PASS');await b.close();process.exit(fail.length?1:0)})();

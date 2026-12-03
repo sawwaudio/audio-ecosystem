@@ -35,7 +35,7 @@ window.__tune={get:tuneGet,apply:tuneApply,row:tuneRow,rate:tuneRate,len:tuneLen
 if 'function tuneRate(k)' not in h:
     i=h.index('var REAL_DEF={');h=h[:i]+JS+h[i:]
 o="scheduled[key]=at+R(a,b)*Math.max(.22,1.55-bd*.45)"
-if o in h:h=h.replace(o,"scheduled[key]=at+R(a,b)*Math.max(.22,1.55-bd*.45)/(window.__tune?__tune.rate(key):1)",1)
+if o in h and o+"/(window.__tune" not in h:h=h.replace(o,"scheduled[key]=at+R(a,b)*Math.max(.22,1.55-bd*.45)/(window.__tune?__tune.rate(key):1)",1)
 # 頻度を上げた時は、すでに先に決まっている次の音を、新しい間隔の中へ引き寄せる（変えてすぐ効く）
 o="of seq){let guard=0;"
 if o in h and '__tune.rate(key):1;if(scheduled[key]' not in h:h=h.replace(o,"of seq){let guard=0;{const rr=window.__tune?__tune.rate(key):1;if(scheduled[key]-t>b*1.6/rr)scheduled[key]=t+R(.15,1)*b/rr}",1)

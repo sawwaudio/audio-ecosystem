@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>プライバシーポリシー — saww audio ecosystem</title>
+<meta name="robots" content="index,follow,noai,noimageai">
+<link rel="icon" type="image/png" href="assets/brand/favicon-32.png"><meta name="theme-color" content="#141a16">
+<style>
+:root{--bg:#f6f3ea;--fg:#1d231f;--sub:#5b6158;--line:#d9d3c3;--accent:#8a6a24;--card:#fffdf7;--warn:#9a4b2b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a16;--fg:#f1ece0;--sub:#b8b6aa;--line:#2f3a33;--accent:#e6c27a;--card:#1b231e;--warn:#e9a07f}}
+:root[data-theme="dark"]{--bg:#141a16;--fg:#f1ece0;--sub:#b8b6aa;--line:#2f3a33;--accent:#e6c27a;--card:#1b231e;--warn:#e9a07f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 "Hiragino Sans","Zen Kaku Gothic New","Noto Sans JP",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:1.45rem;line-height:1.4;margin:0 0 6px}h2{font-size:1.1rem;margin:32px 0 8px}
+.sub{color:var(--sub);font-size:.88rem;margin:0 0 18px}a{color:var(--accent)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{width:34%;font-weight:600;color:var(--sub);font-size:.92rem}tr:last-child th,tr:last-child td{border-bottom:0}
+td.missing{color:var(--warn)}.notice{border:1px solid var(--warn);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:.92rem}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}.box p{margin:.3em 0}
+@media (max-width:560px){th,td{display:block;width:100%}th{border-bottom:0;padding-bottom:2px}td{padding-top:0}}
+</style></head><body><main>
+<h1>プライバシーポリシー</h1>
+<p class="sub">saww audio ecosystem（Web 版・デスクトップ版・ストア版のアプリ）· 運営：篠崎颯太（屋号：saw）· 最終更新 2026-12-03</p>
+
+<div class="box"><p><strong>ほとんどのことは、あなたの端末の中だけで行われます。</strong>音を鳴らす・混ぜる・録る・DAW で編集する・書き出す、の操作と、その設定・プロジェクト・録った音は、端末のブラウザーの保存領域（localStorage・IndexedDB・キャッシュ）に保存され、こちらには送られません。</p>
+<p>こちらが受け取るのは、下の「受け取る情報」に書いた、あなたが自分で送ったものと、購入・ログインに必要なものだけです。広告は表示せず、情報を売ることもありません。</p></div>
+
+<h2>受け取る情報と使い道</h2>
+<table><tbody>
+<tr><th scope="row">購入（PRO・SEMI-PRO）</th><td>支払いは Stripe の画面で行い、カード情報はこのアプリにもこちらにも届きません。Stripe から、顧客 ID・契約の状態と期限・プラン・購入に使ったメールアドレスを受け取り、PRO を開放するため・ほかの端末でログインするため・問い合わせに答えるために使います。</td></tr>
+<tr><th scope="row">ログイン用のメール</th><td>「ログイン用のリンクを送る」を使った時、入力されたメールアドレスにリンクを送ります（送信は Resend を使います）。購入の記録がないアドレスには送りません。連続送信を防ぐため、アドレスを1分だけ記録します。</td></tr>
+<tr><th scope="row">録音の応募（録音プログラム）</th><td>応募した音声ファイルと、あなたが入力した題名・録音地・録音日・クレジット名・機材・メモ・ファイル名。審査と、採用された場合のクレジット表示・報酬の計算に使います。</td></tr>
+<tr><th scope="row">アカウントのライブラリ</th><td>契約者がライブラリに保存したプリセット・音声と、その名前・日時・大きさ。ほかの端末で使えるようにするためだけに使います。</td></tr>
+<tr><th scope="row">みんなの声・改善案</th><td>あなたが入力した名前と文章。使用感は公開され、改善案は公開しません。いたずらを防ぐため、送信元の IP アドレスを元に戻せない形（ハッシュ）にして、回数の制限にだけ使います。</td></tr>
+<tr><th scope="row">利用の集計（有効にしている場合のみ）</th><td>アプリを開いた・書き出した、などの出来事の名前と、来た経路（Instagram・YouTube など）、端末ごとの乱数の ID。個人を特定する情報は含みません。ブラウザーの「トラッキング拒否」（Do Not Track・Global Privacy Control）が有効なら送りません。</td></tr>
+<tr><th scope="row">マイク</th><td>録音の機能を使う時だけ、ブラウザー（アプリ）の許可を求めます。録った音は端末の中で処理され、あなたが応募やライブラリへの保存を選ばない限り送られません。</td></tr>
+</tbody></table>
+
+<h2>保存する場所と、ほかの会社</h2>
+<p>受け取った情報は、Cloudflare（Workers・KV・D1）に保存します。支払いは Stripe、メールの送信は Resend が行います。アプリの本体と音源は GitHub Pages から配信され、配信の記録（アクセスログ）は GitHub が扱います。これらの会社は日本の外（主に米国）にあるため、情報は日本の外で保存・処理されます。法律に基づく求めがある場合を除き、ほかの第三者には提供しません。</p>
+
+<h2>保存する期間</h2>
+<p>購入の記録は、契約中と、会計・税務の記録として必要な期間。応募した録音は、採用されなかったものは審査の後に期限付きで消え、採用されたものは公開している間。みんなの声・改善案は、取り下げや削除の依頼があるまで。端末の中のデータは、ブラウザーやアプリのデータを消すと消えます。</p>
+
+<h2>あなたができること</h2>
+<p>自分の情報の確認・訂正・削除・利用の停止は、下のメールアドレスへご連絡ください。解約や支払いの管理は、アプリの「支払い・領収書・解約の管理」（Stripe のページ）から、いつでもできます。</p>
+
+<h2>子どもの利用</h2>
+<p>このアプリは子ども向けに作ったものではなく、13歳未満の方の情報を意図して集めることはありません。</p>
+
+<h2>変更</h2>
+<p>内容を変える時は、このページを更新し、上の最終更新日を書き換えます。</p>
+
+<h2>お問い合わせ</h2>
+<p>篠崎颯太（屋号：saw）· <a href="mailto:info@saw-saww-official.com">info@saw-saww-official.com</a></p>
+
+<h2 lang="en">Summary in English</h2>
+<div class="box" lang="en"><p>saww audio ecosystem works mostly on your device: your settings, projects and recordings stay in your browser storage and are not sent to us. We only receive what you choose to send (recording submissions, “voices” posts, library uploads) and what purchases and sign-in require (Stripe customer ID, subscription status and the email used for purchase; card details never reach us). Optional usage counts use a random per-browser ID and are not sent when Do Not Track or Global Privacy Control is on. Data is stored with Cloudflare; payments by Stripe, email by Resend, hosting by GitHub Pages (outside Japan, mainly the US). We show no ads and do not sell data. Contact: info@saw-saww-official.com.</p></div>
+
+<p class="sub" style="margin-top:22px"><a href="./">アプリに戻る</a> · <a href="legal.html">特定商取引法に基づく表記</a> · <a href="app.html">アプリ版</a></p>
+</main></body></html>

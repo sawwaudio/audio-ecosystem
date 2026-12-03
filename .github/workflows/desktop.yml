@@ -1,0 +1,79 @@
+# デスクトップ版（Mac・Windows）を作って GitHub Releases に置く。v1.00（2026-12-03）
+# - desktop/ が変わった main への push、または手動（Actions → desktop → Run workflow）で動く。
+# - 版は desktop/package.json の version。タグ desktop-v<version> のリリースを作る（同じ版なら上書き）。
+# - app.html のダウンロードは releases/latest/download/<ファイル名> を指す。
+# - 署名：Mac は ad-hoc（Apple の Developer ID を入れたら CSC_LINK・CSC_KEY_PASSWORD・APPLE_ID などを Secrets に足す）、Windows は署名なし。
+name: desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/desktop.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            desktop
+            .github
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci || npm install --no-audit --no-fund
+      - name: build (mac)
+        if: runner.os == 'macOS'
+        run: npx electron-builder --mac --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: build (windows)
+        if: runner.os == 'Windows'
+        run: npx electron-builder --win --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ runner.os }}
+          path: |
+            desktop/dist/*.dmg
+            desktop/dist/*.zip
+            desktop/dist/*.exe
+            desktop/dist/*.blockmap
+            desktop/dist/latest*.yml
+          if-no-files-found: error
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: desktop
+      - id: v
+        run: echo "version=$(node -p "require('./desktop/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - run: ls -la out
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: desktop-v${{ steps.v.outputs.version }}
+          name: saww audio ecosystem ${{ steps.v.outputs.version }}（Mac・Windows）
+          make_latest: 'true'
+          body: |
+            saww audio ecosystem のデスクトップ版（Mac・Windows）。中身は Web 版（https://sawwaudio.github.io/audio-ecosystem/）と同じで、更新は自動で届きます。
+            - Mac：saww-audio-ecosystem-mac.dmg（Apple シリコン・Intel 両対応）
+            - Windows：saww-audio-ecosystem-windows-setup.exe（64ビット）
+            初めて開く時の注意は https://sawwaudio.github.io/audio-ecosystem/app.html をご覧ください（まだ開発者の署名を付けていません）。
+          files: |
+            out/*.dmg
+            out/*.zip
+            out/*.exe

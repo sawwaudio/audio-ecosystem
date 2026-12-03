@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>アプリ版 — saww audio ecosystem</title>
+<meta name="description" content="saww audio ecosystem を Mac・Windows のアプリとして使う。">
+<link rel="icon" type="image/png" href="assets/brand/favicon-32.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#141a16">
+<style>
+:root{--bg:#f6f3ea;--fg:#1d231f;--sub:#5b6158;--line:#d9d3c3;--accent:#8a6a24;--card:#fffdf7;--warn:#9a4b2b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a16;--fg:#f1ece0;--sub:#b8b6aa;--line:#2f3a33;--accent:#e6c27a;--card:#1b231e;--warn:#e9a07f}}
+:root[data-theme="dark"]{--bg:#141a16;--fg:#f1ece0;--sub:#b8b6aa;--line:#2f3a33;--accent:#e6c27a;--card:#1b231e;--warn:#e9a07f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 "Hiragino Sans","Zen Kaku Gothic New","Noto Sans JP",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:1.45rem;line-height:1.4;margin:0 0 6px}h2{font-size:1.1rem;margin:32px 0 8px}
+.sub{color:var(--sub);font-size:.88rem;margin:0 0 18px}a{color:var(--accent)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{width:34%;font-weight:600;color:var(--sub);font-size:.92rem}tr:last-child th,tr:last-child td{border-bottom:0}
+td.missing{color:var(--warn)}.notice{border:1px solid var(--warn);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:.92rem}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}.box p{margin:.3em 0}
+@media (max-width:560px){th,td{display:block;width:100%}th{border-bottom:0;padding-bottom:2px}td{padding-top:0}}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.dl a.card{display:flex;flex-direction:column;gap:4px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--fg);text-decoration:none;min-height:44px}
+.dl a.card strong{font-size:1.05rem}.dl a.card span{color:var(--sub);font-size:.86rem}.dl a.card:hover{border-color:var(--accent)}
+.dl a.card.mine{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+button.install{font:inherit;font-weight:700;min-height:44px;padding:10px 22px;border-radius:22px;border:1px solid var(--accent);background:var(--accent);color:#141812;cursor:pointer}
+ol{padding-left:1.3em}li{margin:.25em 0}
+</style></head><body><main>
+<h1>アプリ版</h1>
+<p class="sub">saww audio ecosystem を、ブラウザーのタブではなく、Mac・Windows のアプリとして開けます。中身は Web 版と同じで、更新も自動で届きます。</p>
+
+<h2>いちばん簡単：ブラウザーから入れる（Mac・Windows・Chromebook）</h2>
+<p>Chrome か Edge で開いている時は、下のボタンでアプリとして入れられます。Dock・タスクバー・スタートメニューから開けるようになります。</p>
+<p><button type="button" class="install" id="installBtn" hidden>アプリとして入れる</button></p>
+<p class="sub" id="installNote">ボタンが出ない時：Chrome・Edge はアドレスバー右のインストールのアイコン（または「︙」メニュー →「キャスト、保存、共有」→「アプリとしてインストール」）。Mac の Safari は「ファイル」→「Dock に追加」。</p>
+
+<h2>ダウンロード版（Mac・Windows）</h2>
+<div class="dl">
+<a class="card" id="dlMac" href="https://github.com/sawwaudio/audio-ecosystem/releases/latest/download/saww-audio-ecosystem-mac.dmg"><strong>Mac 版</strong><span>macOS 11 以降 · Apple シリコン・Intel 両対応（.dmg）</span></a>
+<a class="card" id="dlWin" href="https://github.com/sawwaudio/audio-ecosystem/releases/latest/download/saww-audio-ecosystem-windows-setup.exe"><strong>Windows 版</strong><span>Windows 10・11（64ビット）· インストーラー（.exe）</span></a>
+</div>
+<div class="box">
+<p><strong>初めて開く時の注意</strong>（いまはまだ、Apple・Microsoft の開発者の署名を付けていません）</p>
+<p>Mac：アプリを右クリック（control＋クリック）→「開く」→「開く」。それでも開けない時は「システム設定」→「プライバシーとセキュリティ」の下の「このまま開く」。</p>
+<p>Windows：「Windows によって PC が保護されました」と出たら「詳細情報」→「実行」。</p>
+</div>
+
+<h2>iPhone・iPad・Android</h2>
+<ol><li>iPhone・iPad：Safari で開き、共有ボタン →「ホーム画面に追加」。</li><li>Android：Chrome の「︙」→「アプリをインストール」（または「ホーム画面に追加」）。</li></ol>
+<p class="sub">App Store・Google Play・Microsoft Store での配信は準備中です。</p>
+
+<h2>アプリ版でできること</h2>
+<ol><li>Web 版と同じ機能（自然の音・楽器・ペダル・ルーパー・DAW・書き出し）。</li><li>一度鳴らした音は端末に保存され、電波がなくても鳴ります。</li><li>契約中の PRO・SEMI-PRO は、購入したメールアドレスでログインすればアプリ版でも使えます。</li></ol>
+
+<p class="sub" style="margin-top:22px"><a href="./">アプリに戻る</a> · <a href="privacy.html">プライバシーポリシー</a> · <a href="legal.html">特定商取引法に基づく表記</a></p>
+</main>
+<script>
+(()=>{let ev=null;const b=document.getElementById('installBtn');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false});
+b.addEventListener('click',async()=>{if(!ev)return;ev.prompt();try{await ev.userChoice}catch(e){}ev=null;b.hidden=true});
+addEventListener('appinstalled',()=>{b.hidden=true;document.getElementById('installNote').textContent='入りました。Dock・タスクバー・スタートメニューから開けます。'});
+const ua=navigator.userAgent,mac=/Macintosh|Mac OS X/.test(ua)&&!/iPhone|iPad/.test(ua),win=/Windows/.test(ua);
+if(mac)document.getElementById('dlMac').classList.add('mine');if(win)document.getElementById('dlWin').classList.add('mine');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});})();
+</script>
+</body></html>

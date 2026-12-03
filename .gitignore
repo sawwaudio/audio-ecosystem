@@ -6,3 +6,6 @@ shot_*.png
 
 server/wrangler.toml
 server/.wrangler/
+store/screens/
+desktop/node_modules/
+desktop/dist/

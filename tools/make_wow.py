@@ -36,6 +36,13 @@ COPY = {
     'sea-lion-valparaiso': {'q': '港で聞こえる\nこの叫び声、\n正体は？', 'a': 'アシカの仲間\n（チリ・バルパライソ）', 'en': 'Sea lions, Valparaíso, Chile'},
     'amazon-river-dolphins': {'q': 'アマゾンの川の中で\n録った音', 'a': 'アマゾンのカワイルカ\n（テフェ川・水中）', 'en': 'Amazonian river dolphins underwater, Rio Tefé'},
     'whales-orcas-norway': {'q': '海の中で\nクジラとシャチが\n鳴き交わす', 'a': 'ザトウクジラとシャチ\n（ノルウェーの海中）', 'en': 'Humpback whales and orcas underwater, Norway'},
+    # 「遅くすると」シリーズ（2026-12-03 神俯瞰：継続 42.7% のコウモリと同じ作り。最初の 9 秒がスロー、最後の 3 秒が元の速さ）
+    'nightingale-vendee': {'q': 'ナイチンゲールの歌を\n4分の1の速さにすると', 'a': 'ナイチンゲール（フランス・ヴァンデ県）\n0.25倍速・最後の3秒が元の速さ', 'en': 'Nightingale song at 0.25× speed, Vendée, France', 'slow': 4},
+    'eurasian-wren': {'q': 'ミソサザイのさえずりを\n4分の1の速さにすると', 'a': 'ミソサザイ（フランス・イゼール県）\n0.25倍速・最後の3秒が元の速さ', 'en': 'Eurasian wren song at 0.25× speed, Isère, France', 'slow': 4},
+    'woodpecker-illinois': {'q': 'キツツキの連打を\n4分の1の速さにすると', 'a': 'キツツキのドラミング（米国イリノイ州）\n0.25倍速・最後の3秒が元の速さ', 'en': 'Woodpecker drumming at 0.25× speed, Illinois, USA', 'slow': 4},
+    'cicada': {'q': 'アブラゼミの声を\n4分の1の速さにすると', 'a': 'アブラゼミ（神奈川県川崎市）\n0.25倍速・最後の3秒が元の速さ', 'en': 'Large brown cicada at 0.25× speed, Kawasaki, Japan', 'slow': 4},
+    'song-thrush': {'q': 'ウタツグミの歌を\n4分の1の速さにすると', 'a': 'ウタツグミ（英国ケンブリッジシャー）\n0.25倍速・最後の3秒が元の速さ', 'en': 'Song thrush at 0.25× speed, Cambridgeshire, UK', 'slow': 4},
+    'dolphin': {'q': 'イルカの声を\n4分の1の速さにすると', 'a': 'イルカ・水中（メキシコ・カリブ海）\n0.25倍速・最後の3秒が元の速さ', 'en': 'Dolphin underwater at 0.25× speed, Caribbean Sea, Mexico', 'slow': 4},
 }
 # 英語版（2026-12-03）。日本語版と同じ事実だけ
 COPY_EN = {
@@ -51,6 +58,12 @@ COPY_EN = {
     'sea-lion-valparaiso': {'q': 'Screams at\nthe harbor.\nWhat is it?', 'a': 'Sea lions\n(Valparaíso, Chile)'},
     'amazon-river-dolphins': {'q': 'Recorded inside\nthe Amazon river', 'a': 'Amazon river dolphins\n(Rio Tefé, underwater)'},
     'whales-orcas-norway': {'q': 'Whales and orcas\ncalling\nunder the sea', 'a': 'Humpback whales and orcas\n(underwater, Norway)'},
+    'nightingale-vendee': {'q': 'Nightingale song,\nslowed down 4×', 'a': 'Nightingale (Vendée, France)\n0.25× speed — last 3 s at real speed'},
+    'eurasian-wren': {'q': 'A wren\'s song,\nslowed down 4×', 'a': 'Eurasian wren (Isère, France)\n0.25× speed — last 3 s at real speed'},
+    'woodpecker-illinois': {'q': 'Woodpecker drumming,\nslowed down 4×', 'a': 'Woodpecker (Illinois, USA)\n0.25× speed — last 3 s at real speed'},
+    'cicada': {'q': 'A cicada,\nslowed down 4×', 'a': 'Large brown cicada (Kawasaki, Japan)\n0.25× speed — last 3 s at real speed'},
+    'song-thrush': {'q': 'Song thrush,\nslowed down 4×', 'a': 'Song thrush (Cambridgeshire, UK)\n0.25× speed — last 3 s at real speed'},
+    'dolphin': {'q': 'A dolphin\'s call,\nslowed down 4×', 'a': 'Dolphin underwater (Caribbean, Mexico)\n0.25× speed — last 3 s at real speed'},
 }
 ap = argparse.ArgumentParser(); ap.add_argument('--lang', default='ja', choices=['ja', 'en']); ap.add_argument('--app', required=True); ap.add_argument('--out', required=True); ap.add_argument('--ids', required=True); ap.add_argument('--start', default=datetime.date.today().isoformat())
 a = ap.parse_args(); LANG = a.lang; SUF = '_en' if LANG == 'en' else ''
@@ -90,8 +103,16 @@ def build(day, rid):
         if sc > bs: bs, best = sc, float(s)
     st = best
     # 音：加工しない。12秒＋重ね0.4秒を切り出し、終わりを頭に重ねて繰り返しにつなぐ。最後に −14 LUFS
-    XF = 0.4; n = int(SEC * SR); k = int(XF * SR); i0 = int(st * SR); seg = x2[i0:i0 + n + k].copy(); ramp = np.linspace(0, 1, k)[:, None]
-    out = seg[:n].copy(); out[:k] = seg[:k] * ramp + seg[n:n + k] * (1 - ramp)
+    SLOW = cp.get('slow'); T_N = 9.0  # スローの時：0〜9秒が 1/SLOW の速さ、9〜12秒が元の速さ（同じ所から）
+    if SLOW:
+        i0 = int(st * SR); src_s = x2[i0:i0 + int(T_N / SLOW * SR)]
+        sl_ = np.stack([np.interp(np.arange(int(T_N * SR)) / SLOW, np.arange(len(src_s)), src_s[:, c]) for c in (0, 1)], 1).astype(np.float32)
+        nm = x2[i0:i0 + int((SEC - T_N) * SR)].copy(); k = int(0.05 * SR)
+        sl_[-k:] *= np.linspace(1, 0, k)[:, None]; nm[:k] *= np.linspace(0, 1, k)[:, None]; nm[-k:] *= np.linspace(1, 0, k)[:, None]; sl_[:k] *= np.linspace(0, 1, k)[:, None]
+        nm = nm / (np.sqrt((nm ** 2).mean()) + 1e-9) * np.sqrt((sl_ ** 2).mean()); out = np.concatenate([sl_, nm])[:int(SEC * SR)]
+    else:
+        XF = 0.4; n = int(SEC * SR); k = int(XF * SR); i0 = int(st * SR); seg = x2[i0:i0 + n + k].copy(); ramp = np.linspace(0, 1, k)[:, None]
+        out = seg[:n].copy(); out[:k] = seg[:k] * ramp + seg[n:n + k] * (1 - ramp)
     raw = os.path.join(od, 'raw.wav'); wav = os.path.join(od, 'audio.wav')
     pcm = (np.clip(out, -1, 1) * 32767).astype('<i2').tobytes(); hd = bytearray(b'RIFF'); hd += (36 + len(pcm)).to_bytes(4, 'little') + b'WAVEfmt ' + (16).to_bytes(4, 'little') + (1).to_bytes(2, 'little') + (2).to_bytes(2, 'little') + SR.to_bytes(4, 'little') + (SR * 4).to_bytes(4, 'little') + (4).to_bytes(2, 'little') + (16).to_bytes(2, 'little') + b'data' + len(pcm).to_bytes(4, 'little')
     open(raw, 'wb').write(bytes(hd) + pcm)
@@ -106,6 +127,10 @@ def build(day, rid):
     S, hop = stft(xx); S = 20 * np.log10(S + 1e-7); fq = np.fft.rfftfreq(4096, 1 / SR)
     # 周波数の範囲：この録音のエネルギーがある所で画面を埋める
     prof = (10 ** (S / 20)).mean(0); cum = np.cumsum(prof) / prof.sum(); flo = max(30, fq[np.searchsorted(cum, 0.01)] * 0.7); fhi = min(20000, fq[np.searchsorted(cum, 0.995)] * 1.6)
+    if SLOW:  # スローの所（音の主役）で範囲を決める。低い雑音と高い空白で画面が埋まらないように
+        nS = int(S.shape[0] * T_N / (len(xx) / SR)); P = (10 ** (S[-int(SEC * SR / hop):][:nS] / 20)); P = P / (P.max(0, keepdims=True).mean() + 1e-12)
+        prof = np.percentile(P, 90, axis=0) - np.median(P, axis=0); prof = np.maximum(prof, 0) + 1e-12; cum = np.cumsum(prof) / prof.sum()
+        flo = max(80, fq[np.searchsorted(cum, 0.03)] * 0.7); fhi = min(20000, max(flo * 8, fq[np.searchsorted(cum, 0.97)] * 1.4))
     ys = np.geomspace(fhi, flo, H)  # 上が高い
     img = np.array([np.interp(ys, fq, row) for row in S]).T  # H × frames（周波数はなめらかに補間）
     lo, hi = np.percentile(img, 50), np.percentile(img, 99.8); v = np.clip((img - lo) / (hi - lo), 0, 1) ** 1.15
@@ -113,8 +138,11 @@ def build(day, rid):
     rgb = (colormaps['magma'](v)[..., :3] * 255).astype(np.uint8)  # H × cols × 3
     play = int(W * 0.80); total = rgb.shape[1]
     # 文字（日本語が主）
-    def overlay(phase, t):
+    def overlay(phase, t, spd=None):
         o = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(o)
+        if spd:
+            lab = {'s': (f'{1 / SLOW:.2f}×  スロー' if LANG != 'en' else f'{1 / SLOW:.2f}×  slowed'), 'n': ('1×  元の速さ' if LANG != 'en' else '1×  real speed')}[spd]
+            d.rounded_rectangle((CX - 260, 1420, CX + 260, 1510), 45, fill=(255, 228, 150, 235) if spd == 's' else (255, 255, 255, 230)); d.text((CX, 1465), lab, font=font(1, 46), fill=(10, 10, 10, 255), anchor='mm')
         d.rounded_rectangle((W // 2 - 150, 92, W // 2 + 150, 148), 28, fill=(0, 0, 0, 150)); d.text((W // 2, 120), 'Turn the sound on' if LANG == 'en' else '音を出して聴いてください', font=font(0, 26), fill=(255, 255, 255, 235), anchor='mm')
         if phase == 'q':
             y = text_block(d, CX, 210, cp['q'], font(1, 96), (255, 255, 255, 255), stroke=10)
@@ -137,10 +165,13 @@ def build(day, rid):
         # いまの線（光る）
         fr[600:, play - 2:play + 2] = np.maximum(fr[600:, play - 2:play + 2], 230)  # 上の文字にかからないように
         im = Image.fromarray(fr).convert('RGBA')
-        if t < 6.5: im.alpha_composite(ovq)
+        spd = (('s' if t < T_N else 'n') if SLOW else None)
+        if t < 6.5:
+            if ('q', spd) not in ova: ova[('q', spd)] = overlay('q', 0, spd)
+            im.alpha_composite(ova[('q', spd)])
         else:
-            key = min(10, int((t - 6.5) / 0.03))
-            if key not in ova: ova[key] = overlay('a', 6.5 + key * 0.03)
+            key = (min(10, int((t - 6.5) / 0.03)), spd)
+            if key not in ova: ova[key] = overlay('a', 6.5 + key[0] * 0.03, spd)
             im.alpha_composite(ova[key])
         ff.stdin.write(im.convert('RGB').tobytes())
     ff.stdin.close(); ff.wait()
@@ -154,7 +185,7 @@ def build(day, rid):
 [Caption — Instagram and YouTube]
 {qline}
 答え：{cp['a'].replace(chr(10), ' ')}
-映像は、この音そのものを描いたもの（スペクトログラム：縦が音の高さ、明るさが音の強さ）。音は加工していません。
+{'最初の9秒は0.25倍速（音の高さも2オクターブ下がる）、最後の3秒が元の速さ。' if SLOW else ''}映像は、この音そのものを描いたもの（スペクトログラム：縦が音の高さ、明るさが音の強さ）。{'速さのほかは' if SLOW else '音は'}加工していません。
 
 {cp['en']}. A real field recording, nothing added. The picture is the sound itself (spectrogram).
 
@@ -164,7 +195,7 @@ def build(day, rid):
 {r.get('title') or rid} — {r['author']} / {r['license']} {r.get('licenseURL') or ''}
 Source / 出典: {r.get('url') or ''}
 Location / 録音地: {loc or '記載なし'}
-Changes / 加工: excerpt ({st:.1f}–{st + SEC:.1f} s), ends crossfaded for looping, loudness adjusted, spectrogram visual added / 抜粋・ループのためのつなぎ・音量の調整・映像の追加
+Changes / 加工: excerpt (from {st:.1f} s), {'speed changed to 0.25× for the first 9 s,' if SLOW else 'ends crossfaded for looping,'} loudness adjusted, spectrogram visual added / 抜粋・ループのためのつなぎ・音量の調整・映像の追加
 
 #自然の音 #フィールドレコーディング #不思議な音 #生き物 #音 #shorts #naturesounds #fieldrecording #saww
 """
@@ -175,7 +206,7 @@ Changes / 加工: excerpt ({st:.1f}–{st + SEC:.1f} s), ends crossfaded for loo
 [Caption — Instagram and YouTube]
 {qline}
 Answer: {cp['a'].replace(chr(10), ' ')}
-The picture is the sound itself (a spectrogram: height = pitch, brightness = loudness). The audio is not processed.
+{'First 9 s at 0.25× speed (pitch drops two octaves), last 3 s at real speed. ' if SLOW else ''}The picture is the sound itself (a spectrogram: height = pitch, brightness = loudness). {'Nothing else is changed.' if SLOW else 'The audio is not processed.'}
 
 {cp['en']}. A real field recording, nothing added.
 
@@ -184,7 +215,7 @@ The picture is the sound itself (a spectrogram: height = pitch, brightness = lou
 — Recording credit —
 {r.get('title') or rid} — {r['author']} / {r['license']} {r.get('licenseURL') or ''}
 Source: {r.get('url') or ''}
-Changes: excerpt ({st:.1f}–{st + SEC:.1f} s), ends crossfaded for looping, loudness adjusted, spectrogram visual added
+Changes: excerpt (from {st:.1f} s), {'speed changed to 0.25× for the first 9 s,' if SLOW else 'ends crossfaded for looping,'} loudness adjusted, spectrogram visual added
 
 #naturesounds #fieldrecording #nature #wildlife #weirdsounds #shorts #saww
 """

@@ -61,7 +61,7 @@ T={
   ('電波がない場所でも使えますか？','一度鳴らした音は端末に保存されるので、次からはオフラインでも鳴ります。最初の 1 回だけ接続が必要です。'),
   ('スマホでも使えますか？','iPhone・Android のブラウザーで動きます。「ホーム画面に追加」すると、アプリのように開けます。'),
   ('Mac・Windows のアプリはなぜ警告が出るのですか？','いまはまだ Apple・Microsoft の開発者の署名を付けていないためです。開き方はダウンロードのページに書いています。')],
- foot_tag='自然の音を、楽器のように鳴らす。',links=[('アプリを開く',APP),('ダウンロード','/download/'),('クレジット',APP+'credits.html'),('プライバシーポリシー',APP+'privacy.html'),('特定商取引法に基づく表記',APP+'legal.html'),('Instagram','https://www.instagram.com/saww_audio_ecosystem/')],
+ foot_tag='自然の音を、楽器のように鳴らす。',links=[('アプリを開く',APP),('ダウンロード','/download/'),('クレジット',APP+'credits.html'),('プライバシーポリシー',APP+'privacy.html'),('特定商取引法に基づく表記',APP+'legal.html'),('Instagram','https://www.instagram.com/saww_audio_ecosystem/'),('YouTube','https://www.youtube.com/@sawwaudioecosystem')],
  contact='お問い合わせ',
  # ダウンロードのページ
  d_title='ダウンロード — saww audio ecosystem（Mac・Windows・iPhone・Android）',d_desc='saww audio ecosystem を Mac・Windows のアプリとして入れる。iPhone・Android はホーム画面に追加。ブラウザーならインストール不要。',
@@ -103,7 +103,7 @@ T={
   ('Does it work offline?','Sounds you have played are kept on your device, so they play offline afterwards. You need a connection the first time.'),
   ('Does it work on phones?','Yes, in the iPhone and Android browsers. “Add to Home Screen” to open it like an app.'),
   ('Why does my Mac or PC show a warning?','The apps are not yet signed with Apple or Microsoft developer certificates. The download page explains how to open them.')],
- foot_tag='Play nature like an instrument.',links=[('Open the app',APP+'?lang=en'),('Download','/en/download/'),('Credits',APP+'credits.html'),('Privacy',APP+'privacy.html'),('Legal notice (Japan)',APP+'legal.html'),('Instagram','https://www.instagram.com/saww_audio_ecosystem/')],
+ foot_tag='Play nature like an instrument.',links=[('Open the app',APP+'?lang=en'),('Download','/en/download/'),('Credits',APP+'credits.html'),('Privacy',APP+'privacy.html'),('Legal notice (Japan)',APP+'legal.html'),('Instagram','https://www.instagram.com/saww_audio_ecosystem/'),('YouTube','https://www.youtube.com/@sawwaudioecosystem')],
  contact='Contact',
  d_title='Download saww audio ecosystem — Mac, Windows, iPhone, Android',d_desc='Install saww audio ecosystem as a Mac or Windows app, or add it to your iPhone or Android home screen. No install needed in the browser.',
  d_h1='Download',d_lead='We picked the right button for your device.',
@@ -152,7 +152,7 @@ def foot(t):
 def ld_app(t,url):
     return [{"@context":"https://schema.org","@type":"SoftwareApplication","name":"saww audio ecosystem","alternateName":"SAWW","url":url,"applicationCategory":"MultimediaApplication","applicationSubCategory":"Music","operatingSystem":"Web, macOS, Windows, iOS, Android","inLanguage":["ja","en"],"description":t['desc'],"image":SITE+"assets/og.jpg","screenshot":SITE+"assets/daw-wide.webp",
  "offers":[{"@type":"Offer","name":"FREE","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"SEMI-PRO","price":"5","priceCurrency":"USD"},{"@type":"Offer","name":"PRO","price":"9.99","priceCurrency":"USD"}],
- "downloadUrl":[DL['mac'],DL['win']],"publisher":{"@type":"Organization","name":"saw","url":SITE,"logo":SITE+"assets/icon-512.png","email":"info@saw-saww-official.com","sameAs":["https://www.instagram.com/saww_audio_ecosystem/"]}},
+ "downloadUrl":[DL['mac'],DL['win']],"publisher":{"@type":"Organization","name":"saw","url":SITE,"logo":SITE+"assets/icon-512.png","email":"info@saw-saww-official.com","sameAs":["https://www.instagram.com/saww_audio_ecosystem/","https://www.youtube.com/@sawwaudioecosystem"]}},
  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in t['faq']]}]
 def dl_cards(t,base):
     hrefs={'mac':DL['mac'],'win':DL['win'],'web':APP+('?lang=en' if t['lang']=='en' else ''),'mobile':t['dlhref']+'#mobile'}

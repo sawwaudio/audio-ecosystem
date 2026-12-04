@@ -395,20 +395,28 @@ function slotOf(target){const c=ctxNow();if(!c)return null;if(target==='master')
 function rewire(){if(!built)return;const {src,dest,pedals}=built;try{src.disconnect()}catch(e){}for(const p of pedals.values())try{p.output.disconnect()}catch(e){}
  let prev=src;for(const e of st.chain){const p=pedals.get(e.id);if(!p)continue;prev.connect(p.input);prev=p.output}prev.connect(dest)}
 function teardown(){if(!built)return;const {src,dest,pedals}=built;try{src.disconnect()}catch(e){}for(const p of pedals.values()){try{p.output.disconnect()}catch(e){}p.stop()}src.connect(dest);built=null}
+// v1.04 プランごとのペダル（オーナー 2026-12-04）：無料＝マルチリバーブ（3台まで）・マルチコーラス、SEMI-PRO＝＋デジタルディレイ・フェイザー・トレモロ、PRO＝すべて。
+// 年末の全機能無料開放（plan 'open'）・PRO・管理者・テスト版（beta）はすべて使える。保存した並びは消さず、使えない台は鳴らさない（契約が確かめられたら鳴る）。
+const TIER_FREE=new Set(['reverb','chorus']),TIER_SEMI=new Set(['digitaldelay','phaser','tremolo']);
+function planNow(){try{return window.sawwEntitlement?window.sawwEntitlement.plan:'beta'}catch(e){return 'beta'}}
+function tierOf(id){const b=(P_[id]&&P_[id].twin)||id;return TIER_FREE.has(b)?'free':TIER_SEMI.has(b)?'semi':'pro'}
+function allowed(id){const p=planNow();if(p==='pro'||p==='admin'||p==='beta'||p==='open')return true;const t=tierOf(id);return t==='free'||(t==='semi'&&p==='semi')}
+function tierNote(id){const t=tierOf(id);return t==='semi'?['SEMI-PRO で使えます','Available with SEMI-PRO']:['PRO で使えます','Available with PRO']}
+function needPlan(id){const n=tierNote(id);try{const m=document.getElementById('message');if(m)m.textContent=J(n)+'。'}catch(e){}try{const a=document.getElementById('planAccount')||document.getElementById('plansSection');if(a)a.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}}
 function attach(){const c=ctxNow();if(!c)return;ensureWorklet(c).catch(()=>{});const s=slotOf(st.target);if(!s)return;
  if(built&&(built.src!==s[0]||built.c!==c))teardown();if(!built)built={c,src:s[0],dest:s[1],pedals:new Map(),order:''};
  let changed=false;const ids=new Set(st.chain.map(e=>e.id));
  for(const [id,p] of built.pedals)if(!ids.has(id)){try{p.output.disconnect()}catch(e){}p.stop();built.pedals.delete(id);changed=true}
  for(const e of st.chain)if(!built.pedals.has(e.id)){built.pedals.set(e.id,makePedal(c,e.id,e.v));changed=true}
  const order=st.chain.map(e=>e.id).join();if(changed||built.order!==order){rewire();built.order=order}
- for(const e of st.chain){const p=built.pedals.get(e.id);if(p&&p.on!==e.on)p.setOn(e.on)}}
+ for(const e of st.chain){const p=built.pedals.get(e.id),on=!!e.on&&allowed(e.id);if(p&&p.on!==on)p.setOn(on)}}
 // 足す：カタログの順の位置に入れる
 // 同じ台を複数置く（マルチリバーブは3台まで）：本体の id と、twin にその id を持つ台（reverb2・reverb3）
 function twinsOf(id){return [id,...ALL.filter(x=>P_[x].twin===id)]}
-function add(id){if(!P_[id]||entry(id)||st.chain.length>=MAXN)return false;const at=ALL.indexOf(id);let i=st.chain.findIndex(e=>ALL.indexOf(e.id)>at);if(i<0)i=st.chain.length;st.chain.splice(i,0,{id,on:P_[id].mode==='freeze'?false:true,v:defaults(id)});save();attach();renderAll();return true}
+function add(id){if(!P_[id]||entry(id)||st.chain.length>=MAXN)return false;if(!allowed(id)){needPlan(id);return false}const at=ALL.indexOf(id);let i=st.chain.findIndex(e=>ALL.indexOf(e.id)>at);if(i<0)i=st.chain.length;st.chain.splice(i,0,{id,on:P_[id].mode==='freeze'?false:true,v:defaults(id)});save();attach();renderAll();return true}
 function remove(id){const i=st.chain.findIndex(e=>e.id===id);if(i<0)return;st.chain.splice(i,1);save();attach();renderAll()}
 function move(id,dir){const i=st.chain.findIndex(e=>e.id===id),j=i+dir;if(i<0||j<0||j>=st.chain.length)return;[st.chain[i],st.chain[j]]=[st.chain[j],st.chain[i]];save();attach();renderAll();const b=document.querySelector('.pdCard[data-pedal="'+id+'"] .pdMove[data-dir="'+dir+'"]');if(b&&!b.disabled)b.focus()}
-function setOn(id,on){const e=entry(id);if(!e)return;e.on=!!on;attach();render(id)}
+function setOn(id,on){const e=entry(id);if(!e)return;if(on&&!allowed(id)){needPlan(id);return}e.on=!!on;attach();render(id)}
 function setVal(id,k,x){const e=entry(id);if(!e)return;x=clampV(id,k,x);if(x===null)return;e.v[k]=x;const p=built&&built.pedals.get(id);if(p)try{p.set(k,x)}catch(err){}save();render(id)}
 function action(id,k){const e=entry(id);if(!e)return;if(!e.on){e.on=true;attach()}const p=built&&built.pedals.get(id);if(p)p.action(k);render(id)}
 function setTarget(t){if(!TARGETS.includes(t)||t===st.target)return;st.target=t;teardown();attach();save();renderAll()}
@@ -441,7 +449,7 @@ function knobEl(id,k){const w=el('div','pdKnob'),dial=el('div','pdDial');dial.ta
 function cardEl(id,i,n){const d=P_[id],card=el('div','pdCard');card.dataset.pedal=id;card.style.setProperty('--pd',d.color);
  const head=el('div','pdHead'),nm=el('strong','pdName',J(d.name)),tools=el('div','pdTools');
  for(const [dir,txt,lab] of [[-1,'↑',UI.up],[1,'↓',UI.down]]){const b=el('button','pdMove',txt);b.type='button';b.dataset.dir=String(dir);b.setAttribute('aria-label',J(lab));b.disabled=dir<0?i===0:i===n-1;b.onclick=()=>move(id,dir);tools.append(b)}
- const x=el('button','pdRemove','×');x.type='button';x.setAttribute('aria-label',J(UI.remove));x.onclick=()=>remove(id);tools.append(x);head.append(nm,tools);card.append(head,el('span','micro pdDesc',J(d.desc)));
+ const x=el('button','pdRemove','×');x.type='button';x.setAttribute('aria-label',J(UI.remove));x.onclick=()=>remove(id);tools.append(x);head.append(nm,tools);card.append(head,el('span','micro pdDesc',J(d.desc)));if(!allowed(id)){card.classList.add('pdLocked');card.append(el('span','micro pdLockNote',J(tierNote(id))+(J(['（いまは鳴りません）',' (not playing now)']))))}
  const kn=el('div','pdKnobs');for(const k of d.knobs)kn.append(knobEl(id,k));card.append(kn);
  if(d.steps){const sw=el('div','pdSteps');sw.setAttribute('role','group');sw.setAttribute('aria-label',J(d.steps.l));sw.append(el('span','micro',J(d.steps.l)));d.steps.opts.forEach((v,ix)=>{const b=el('button',null,d.steps.labels?J(d.steps.labels[ix]):(v>0?'+':'')+v);b.type='button';b.dataset.v=String(v);b.onclick=()=>setVal(id,d.steps.k,v);sw.append(b)});card.append(sw)}
  if(d.actions){const row=el('div','pdActions');for(const a of d.actions){const b=el('button','pdAct',J(a.l));b.type='button';b.dataset.a=a.k;b.setAttribute('aria-pressed','false');b.onclick=()=>action(id,a.k);row.append(b)}card.append(row)}
@@ -464,7 +472,7 @@ function renderCatalog(){const cat=$('pdCatalog');if(!cat||cat.hidden)return;let
  inp=el('input','pdSearch');inp.id='pdSearch';inp.type='search';inp.value=query;inp.placeholder=J(UI.search);inp.setAttribute('aria-label',J(UI.search));inp.oninput=()=>{query=inp.value;renderCatalog();const n=$('pdSearch');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}};cat.append(inp);if(had)setTimeout(()=>inp.focus(),0);
  const full=st.chain.length>=MAXN;if(full)cat.append(el('p','micro pdFull',J(UI.full)));const q=query.trim().toLowerCase();let hits=0;
  for(const [ck,ja] of DEF.cats){const ids=ALL.filter(id=>P_[id].cat===ck&&(!P_[id].hidden||!!entry(id))&&(!q||[...P_[id].name,...P_[id].desc,id].some(t=>String(t).toLowerCase().includes(q))));if(!ids.length)continue;hits+=ids.length;const g=el('div','pdCatGroup');g.append(el('h4','pdCatH',ja));const list=el('div','pdCatList');
-  for(const id of ids){if(P_[id].twin)continue;const d=P_[id],tw=twinsOf(id),nOn=tw.filter(t=>entry(t)).length,has=tw.length>1?nOn>=tw.length:!!entry(id),b=el('button','pdCatItem');b.type='button';b.dataset.pedal=id;b.style.setProperty('--pd',d.color);b.disabled=has||full;b.append(el('strong',null,J(d.name)),el('span','micro',has?J(UI.added):(nOn?J(UI.addAnother)+' ('+(nOn+1)+'/'+tw.length+')':J(d.desc))));b.onclick=()=>{const t=tw.find(x=>!entry(x))||id;if(add(t)){const id=t;const c=document.querySelector('.pdCard[data-pedal="'+id+'"]');if(c)c.scrollIntoView({block:'nearest'})}};list.append(b)}
+  for(const id of ids){if(P_[id].twin)continue;const d=P_[id],tw=twinsOf(id),nOn=tw.filter(t=>entry(t)).length,has=tw.length>1?nOn>=tw.length:!!entry(id),b=el('button','pdCatItem');b.type='button';b.dataset.pedal=id;b.style.setProperty('--pd',d.color);b.disabled=has||full;b.append(el('strong',null,J(d.name)),el('span','micro',has?J(UI.added):(nOn?J(UI.addAnother)+' ('+(nOn+1)+'/'+tw.length+')':J(d.desc))));if(!allowed(id)){b.classList.add('pdTierLocked');b.dataset.tier=tierOf(id);b.prepend(el('span','pdTier',tierOf(id)==='semi'?'SEMI-PRO':'PRO'))}b.onclick=()=>{if(!allowed(id)){needPlan(id);return}const t=tw.find(x=>!entry(x))||id;if(add(t)){const id=t;const c=document.querySelector('.pdCard[data-pedal="'+id+'"]');if(c)c.scrollIntoView({block:'nearest'})}};list.append(b)}
   g.append(list);cat.append(g)}
  if(!hits)cat.append(el('p','micro',J(UI.nohit)))}
 function build(){const box=$('pdBoard');if(!box||box.dataset.built)return;box.dataset.built='1';
@@ -485,6 +493,6 @@ function loudWatch(){const box=$('pdLoud');const c=ctxNow();if(!box||!c||c.state
  const hi=_lvBase>0.0002&&(v>Math.max(_lvBase*2.8,0.012)||v>0.35);_lvHi=hi?_lvHi+1:0;if(_lvHi>=3&&now-_lvShown>45000){_lvShown=now;box.textContent='';box.append(document.createTextNode(J(UI.loudNow)));box.hidden=false;setTimeout(()=>{if(performance.now()-_lvShown>=9900)box.hidden=true},10000)}
  if(!hi)_lvBase=_lvBase?_lvBase+(v-_lvBase)*.08:v;else if(_lvHi>6)_lvBase=v;return {v,base:_lvBase}}
 setInterval(loudWatch,400);
-window.__pedals={ready:c=>ensureWorklet(c),loudWatch,preset,applyPreset,attach,add,remove,move,setOn,setVal,action,setTarget,allOff,routePreview,probe,ids:ALL.slice(),def:P_,cats:DEF.cats,makePedal,shifter,
+window.__pedals={tierRefresh:()=>{try{attach();renderAll()}catch(e){}},allowed,tierOf,ready:c=>ensureWorklet(c),loudWatch,preset,applyPreset,attach,add,remove,move,setOn,setVal,action,setTarget,allOff,routePreview,probe,ids:ALL.slice(),def:P_,cats:DEF.cats,makePedal,shifter,
  state:()=>JSON.parse(JSON.stringify(st)),built:()=>built?{target:st.target,pedals:st.chain.filter(e=>built.pedals.has(e.id)).map(e=>e.id)}:null,instance:id=>built&&built.pedals.get(id)};
 })();

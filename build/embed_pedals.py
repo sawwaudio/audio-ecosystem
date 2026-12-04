@@ -5,7 +5,7 @@ D=json.load(open('build/pedals_def.json',encoding='utf-8'))
 src=open('build/src_pedals.js',encoding='utf-8').read().replace('/*PEDALS_DEF*/null',json.dumps(D,ensure_ascii=False,separators=(',',':'))).rstrip()+'\n'
 a=h.index('/*<ae-pedals>*/\n')+len('/*<ae-pedals>*/\n');b=h.index('/*</ae-pedals>*/');h=h[:a]+src+h[b:]
 U=D['ui'];J=lambda x:x[0]
-sec=('<details id="pedalSection" data-tier="pro"><summary><span>ペダル / PEDALS</span><span class="micro">100種類から、使うものだけ</span></summary>'
+sec=('<details id="pedalSection"><summary><span>ペダル / PEDALS</span><span class="micro">100種類から、使うものだけ</span></summary>'
  '<div class="pdTop"><label class="micro" for="pdTarget">'+J(U['target'])+'</label><select id="pdTarget"></select>'
  '<button type="button" id="pdAdd" aria-expanded="false" aria-controls="pdCatalog">'+J(U['add'])+'</button><button type="button" id="pdAllOff">'+J(U['alloff'])+'</button><span class="micro pdCount" id="pdCount" data-i18n-skip></span></div>'
  '<div id="pdCatalog" class="pdCatalog" hidden></div>'

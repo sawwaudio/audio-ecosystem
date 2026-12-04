@@ -57,3 +57,4 @@ html.dawOpen{overflow:hidden}
 .daw .dawTRow input[type=range]{min-height:0;height:14px;padding:0}
 .daw .dawTName{min-height:0}.daw .dawAddTrack{min-height:24px}
 @media (max-width:820px){.daw .dawTB{height:20px;min-height:20px;min-width:22px;font-size:10px}.daw .dawTRow input[type=range]{height:12px}}
+.dawProTag{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:6px;background:rgba(230,194,122,.18);color:#e6c27a;font:700 11px/1.4 system-ui,sans-serif;letter-spacing:.08em;vertical-align:2px}.dawLockNote{flex-basis:100%;margin:0;color:#e6c27a}

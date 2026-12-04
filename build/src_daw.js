@@ -306,14 +306,17 @@ function keys(e){if(e.target.closest('input,select,textarea')&&e.key!=='Escape')
  else if((k==='ArrowUp'||k==='ArrowDown')&&sel.size){e.preventDefault();touch();const d=k==='ArrowUp'?-1:1;for(const c of P.clips)if(sel.has(c.id)){const i=P.tracks.findIndex(t=>t.id===c.tr);c.tr=P.tracks[clamp(i+d,0,P.tracks.length-1)].id}after()}}
 // ───────── 開く・閉じる ─────────
 let lastFocus=null;
-async function openDaw(){build();if(!P.loaded){try{const last=localStorage.getItem('saww.daw.last');const x=last&&await idb('projects','get',last);if(x)P=Object.assign(blank(),x)}catch(e){}P.loaded=true}
+// v1.04 DAW は PRO の機能（オーナー 2026-12-04）。年末の全機能無料開放（open）・管理者・テスト版（beta）でも使える。
+function dawAllowed(){let p='beta';try{p=window.sawwEntitlement?window.sawwEntitlement.plan:'beta'}catch(e){}return p==='pro'||p==='admin'||p==='beta'||p==='open'}
+function dawNeedPro(){const n=$('dawLockNote');if(n){n.hidden=false}try{const a=$('planAccount')||$('plansSection');if(a)a.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}}
+async function openDaw(){if(!dawAllowed()){dawNeedPro();return}build();if(!P.loaded){try{const last=localStorage.getItem('saww.daw.last');const x=last&&await idb('projects','get',last);if(x)P=Object.assign(blank(),x)}catch(e){}P.loaded=true}
  lastFocus=document.activeElement;open=true;root.hidden=false;document.documentElement.classList.add('dawOpen');await refreshMine();renderAll();for(const c of P.clips)loadSrc(c.src).catch(()=>{});setTimeout(()=>$('dawPlay').focus(),30)}
 function close(){if(!root)return;stop();save();open=false;root.hidden=true;document.documentElement.classList.remove('dawOpen');if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 document.addEventListener('saww:lang',()=>{if(root&&open)renderAll()});
 // 入口：スタジオの欄に「DAW」を置く
 function launcher(){const st=$('studioGroup');if(!st||$('dawLauncher'))return;const card=E('section',{class:'dawLauncher',id:'dawLauncher'},
- E('div',{class:'dawLTxt'},E('strong',{text:'DAW — 並べて、重ねて、曲にする'}),E('p',{class:'micro',text:'自然の録音・楽器・ルーパー・いま鳴っている音を録ったものを、トラックに並べて編集し、WAV で書き出します。'})),
- E('button',{type:'button',class:'dawOpenBtn',id:'dawOpen',text:'DAW を開く',onclick:openDaw}));const lead=st.querySelector('.groupLead');(lead||st.firstElementChild).after(card)}
+ E('div',{class:'dawLTxt'},E('strong',{text:'DAW — 並べて、重ねて、曲にする'}),E('span',{class:'dawProTag',text:'PRO'}),E('p',{class:'micro',text:'自然の録音・楽器・ルーパー・いま鳴っている音を録ったものを、トラックに並べて編集し、WAV で書き出します。'})),
+ E('button',{type:'button',class:'dawOpenBtn',id:'dawOpen',text:'DAW を開く',onclick:openDaw}),E('p',{class:'micro dawLockNote',id:'dawLockNote',hidden:true,text:'DAW は PRO で使えます。'}));const lead=st.querySelector('.groupLead');(lead||st.firstElementChild).after(card)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',launcher);else launcher();
 try{if(new URLSearchParams(location.search).get('open')==='daw')setTimeout(openDaw,700)}catch(e){}
 window.__daw={open:openDaw,close,active:()=>!!run||!!rec,state:()=>P,play:()=>start(),stop,record:recStart,recStop,add:async(s,trIndex,beat)=>{const src=await resolveSrc(s);const b=await loadSrc(src);touch();const c={id:newId(),tr:P.tracks[trIndex||0].id,start:beat||0,src,off:0,len:b.duration,gain:1,fi:.01,fo:.03,loop:false,rev:false,st:0};P.clips.push(c);after();return c.id},

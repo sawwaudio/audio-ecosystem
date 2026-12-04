@@ -1,234 +1,234 @@
 {
- "_note": "v0.43 FREE / PRO の機能区分（docs/PRODUCT_TIERS.md）。料金は米ドル建ての提案価格で未承認。課金は無効（billing: disabled）。テスト公開中はすべての機能を無料で使える。",
- "currency": "USD",
- "status": "proposed",
- "billing": "disabled",
- "plans": [
-  {
-   "id": "free",
-   "name": "FREE",
-   "tagline": "create & share.",
-   "price": "$0",
-   "period": "forever",
-   "note_ja": "アカウントなしで使えます。リール動画の書き出しもできます（音声ファイルの書き出しは PRO）。",
-   "note_en": "No account needed. Includes reel video export (audio file export needs PRO).",
-   "live_ja": "アカウントなしで使えます。リール動画の書き出しもできます（音声ファイルの書き出しは PRO）。",
-   "live_en": "No account needed. Includes reel video export (audio file export needs PRO)."
+  "_note": "v0.43 FREE / PRO の機能区分（docs/PRODUCT_TIERS.md）。料金は米ドル建ての提案価格で未承認。課金は無効（billing: disabled）。テスト公開中はすべての機能を無料で使える。",
+  "currency": "USD",
+  "status": "proposed",
+  "billing": "disabled",
+  "plans": [
+    {
+      "id": "free",
+      "name": "FREE",
+      "tagline": "create & share.",
+      "price": "$0",
+      "period": "forever",
+      "note_ja": "アカウントなしで使えます。ペダルはマルチリバーブとマルチコーラス。リール動画の書き出しもできます（DAW と音声ファイルの書き出しは PRO）。",
+      "note_en": "No account needed. Pedals: Multi reverb and Multi chorus. Includes reel video export (the DAW and audio file export need PRO).",
+      "live_ja": "アカウントなしで使えます。ペダルはマルチリバーブとマルチコーラス。リール動画の書き出しもできます（DAW と音声ファイルの書き出しは PRO）。",
+      "live_en": "No account needed. Pedals: Multi reverb and Multi chorus. Includes reel video export (the DAW and audio file export need PRO)."
+    },
+    {
+      "id": "semi",
+      "name": "SEMI-PRO",
+      "tagline": "perform.",
+      "price": "$5",
+      "period": "USD / month",
+      "note_ja": "すべての音源とミキサー・FX・トラック、ペダル5種（マルチリバーブ・マルチコーラス・デジタルディレイ・フェイザー・トレモロ）、リール動画の書き出し。サンプラー・DAW・ほかのペダル・音声ファイルの書き出し（WAV・AIFF）は含みません。",
+      "note_en": "Every recording, the mixer, FX and tracks, five pedals (Multi reverb, Multi chorus, Digital delay, Phaser, Tremolo) and reel video export. No sampler, DAW, other pedals or audio file export (WAV, AIFF).",
+      "live_ja": "月額 US$5 または年額 US$50（税込）。いつでも解約でき、支払い済みの期間の終わりまで SEMI-PRO のまま使えます。",
+      "live_en": "US$5/month or US$50/year (tax incl.). Cancel any time; SEMI-PRO stays on until the paid period ends.",
+      "alt": "年額 US$50（税込）"
+    },
+    {
+      "id": "pro",
+      "name": "PRO",
+      "tagline": "perform & produce.",
+      "price": "$9.99",
+      "period": "USD / month",
+      "alt": null,
+      "note_ja": "提案価格（未確定）。いまはテスト公開中のため PRO の機能も無料で使えます。課金はまだ始めていません。",
+      "note_en": "Proposed price (not final). During the public test, PRO features are free. Billing has not started.",
+      "live_ja": "いつでも解約でき、次の更新日までは PRO のまま使えます。",
+      "live_en": "Cancel any time; PRO stays on until the next renewal date."
+    }
+  ],
+  "features": [
+    {
+      "id": "tiles",
+      "tier": "free",
+      "ja": "写真をタップして実録音を再生・重ねる",
+      "en": "Tap photos to play and layer real recordings"
+    },
+    {
+      "id": "library",
+      "tier": "free",
+      "ja": "実録音ライブラリ（検索・地域・試聴・権利情報）",
+      "en": "Recording library (filters, regions, preview, rights info)"
+    },
+    {
+      "id": "import",
+      "tier": "free",
+      "ja": "自分の音を読み込む（端末の外へ送らない）",
+      "en": "Import your own audio (never uploaded)"
+    },
+    {
+      "id": "reel",
+      "tier": "free",
+      "ja": "リール作成と動画の書き出し・共有（9:16・1080×1920・15〜60秒・テンプレート）",
+      "en": "Reel creator with video export and sharing (9:16, 1080×1920, 15–60 s, templates)"
+    },
+    {
+      "id": "credits",
+      "tier": "free",
+      "ja": "クレジット（帰属表示）の自動作成・コピー・保存",
+      "en": "Automatic credits (attribution): copy and save"
+    },
+    {
+      "id": "autoplay",
+      "tier": "free",
+      "ja": "自律演奏（自然な鳴き交わし）",
+      "en": "Autonomous play (natural call-and-response)"
+    },
+    {
+      "id": "creatures_free",
+      "tier": "free",
+      "ja": "生き物の声25録音（鳥・虫・両生類・哺乳類・水の生き物から各5録音）と環境音10録音",
+      "en": "25 wildlife recordings (5 each from birds, insects, amphibians, mammals and aquatic life) and 10 ambience recordings"
+    },
+    {
+      "id": "creatures_all",
+      "tier": "pro",
+      "ja": "すべての生き物の声（97録音）",
+      "en": "Every creature voice (97 recordings)"
+    },
+    {
+      "id": "instruments_free",
+      "tier": "free",
+      "ja": "楽器（実録音）6種：ディジュリドゥ・自然の低音・パイプオルガンのペダル・ハープ・カリンバ・フレームドラム、合成音はすべて",
+      "en": "6 real-recorded instruments (didgeridoo, nature low, pipe organ pedal, harp, kalimba, frame drum) and all synth sounds"
+    },
+    {
+      "id": "instruments_all",
+      "tier": "pro",
+      "ja": "すべての楽器（実録音）：ムビラ・バラフォン・ダン・チャン・弓で弾くプサルテリーなどの伝統楽器を含む",
+      "en": "All real-recorded instruments, including traditional ones such as mbira, balafon, đàn tranh and bowed psaltery"
+    },
+    {
+      "id": "mixer",
+      "tier": "pro",
+      "ja": "DJ ミキサー（チャンネル EQ・フィルター・マスター EQ）",
+      "en": "DJ mixer (channel EQ, filter, master EQ)"
+    },
+    {
+      "id": "fx",
+      "tier": "pro",
+      "ja": "BEAT FX 10種・チャンネル FX",
+      "en": "10 BEAT FX and channel FX"
+    },
+    {
+      "id": "sampler",
+      "tier": "pro",
+      "ja": "サンプラー（切り取り・8パッド）",
+      "en": "Sampler (slice, 8 pads)"
+    },
+    {
+      "id": "tracks",
+      "tier": "pro",
+      "ja": "マルチトラック（重ね録り・ミュート・ソロ・送り先）",
+      "en": "Multitrack (overdub, mute, solo, routing)"
+    },
+    {
+      "id": "export",
+      "tier": "pro",
+      "ja": "音声ファイルの書き出し（WAV・AIFF 24-bit）とプリセットの書き出し",
+      "en": "Audio file export (WAV, AIFF 24-bit) and preset export"
+    },
+    {
+      "id": "midi",
+      "tier": "pro",
+      "ja": "MIDI コントローラー（予定）",
+      "en": "MIDI controllers (planned)"
+    },
+    {
+      "id": "projects",
+      "tier": "pro",
+      "ja": "プロジェクトの保存（予定）",
+      "en": "Project saving (planned)"
+    }
+  ],
+  "instruments": {
+    "_note": "v0.55 無料版で鳴らせる楽器（実録音）。ここにない実録音の楽器は PRO。合成音（シンセ）は無料版でも全部使える。オーナー要望 2026-11-07「無料版では出せる楽器を限る」。ディジュリドゥ（持続音）は入口として無料に残す。",
+    "free": [
+      "didge",
+      "natureLow",
+      "organPedal",
+      "harp",
+      "kalimba",
+      "frameDrum"
+    ]
   },
-  {
-   "id": "semi",
-   "name": "SEMI-PRO",
-   "tagline": "perform.",
-   "price": "$5",
-   "period": "USD / month",
-   "note_ja": "すべての音源とミキサー・FX・トラックなどの操作、リール動画の書き出し。サンプラーと音声ファイルの書き出し（WAV・AIFF）は含みません。",
-   "note_en": "Every recording, the mixer, FX and tracks, and reel video export. No sampler and no audio file export (WAV, AIFF).",
-   "live_ja": "月額 US$5 または年額 US$50（税込）。いつでも解約でき、支払い済みの期間の終わりまで SEMI-PRO のまま使えます。",
-   "live_en": "US$5/month or US$50/year (tax incl.). Cancel any time; SEMI-PRO stays on until the paid period ends.",
-   "alt": "年額 US$50（税込）"
+  "checkout": {
+    "_note": "v0.56 課金（Stripe の支払いリンク・月額）。status を live にし、apiBase（課金の確認サーバーの URL）と publicKey（server/keygen.mjs の公開鍵）を入れると、無料版と PRO の区別が始まる。それまではテスト公開（全部使える）。秘密の鍵・Stripe の鍵はここに入れない。",
+    "status": "live",
+    "paymentLink": "https://buy.stripe.com/7sY00jfWlfNp9SX8inbZe07",
+    "portalLink": "https://billing.stripe.com/p/login/fZu7sLcK9dFhfdhcyDbZe00",
+    "apiBase": "https://saww-billing.7j7dv7drmy.workers.dev",
+    "publicKey": {
+      "kty": "EC",
+      "crv": "P-256",
+      "x": "nxJCQg21F3z8NC753XmMW475iST7O79DXblufFPvakI",
+      "y": "7_1kds9TKcgR6VrmGAwqhbKVcKNotGBW_Jo1QUytqj4",
+      "kid": "saww-2026-11-08"
+    },
+    "annualPaymentLink": "https://buy.stripe.com/aFa5kDdOd1Wz3uz9mrbZe08",
+    "semiPaymentLink": "https://buy.stripe.com/5kQdR9cK9cBd8OTeGLbZe09",
+    "semiAnnualPaymentLink": "https://buy.stripe.com/14AdR911rdFh0indCHbZe0a",
+    "_semi_note": "v0.74 SEMI-PRO：月額 US$5（price_1UdW3YIfqi9dWAQIenmwXziF）・年額 US$50（price_1UdW3fIfqi9dWAQIGb3FQ8ap）、税込。支払いリンクを semiPaymentLink・semiAnnualPaymentLink に入れると購入欄に出る。課金の確認サーバーの SEMI_PRICE_IDS に両方の価格 ID を入れる。"
   },
-  {
-   "id": "pro",
-   "name": "PRO",
-   "tagline": "perform & produce.",
-   "price": "$9.99",
-   "period": "USD / month",
-   "alt": null,
-   "note_ja": "提案価格（未確定）。いまはテスト公開中のため PRO の機能も無料で使えます。課金はまだ始めていません。",
-   "note_en": "Proposed price (not final). During the public test, PRO features are free. Billing has not started.",
-   "live_ja": "いつでも解約でき、次の更新日までは PRO のまま使えます。",
-   "live_en": "Cancel any time; PRO stays on until the next renewal date."
-  }
- ],
- "features": [
-  {
-   "id": "tiles",
-   "tier": "free",
-   "ja": "写真をタップして実録音を再生・重ねる",
-   "en": "Tap photos to play and layer real recordings"
+  "recordings": {
+    "_note": "生き物の声は5分類から各5録音、環境音は10録音。自分の音も無料。",
+    "perCategory": 5,
+    "free": {
+      "birds": [
+        "uguisu-yokohama",
+        "song-thrush",
+        "eurasian-wren",
+        "nightingale-russia",
+        "tawny-owl"
+      ],
+      "insects": [
+        "cicada",
+        "higurashi",
+        "kashiwa-insects",
+        "crickets-washington",
+        "tsukutsukuboshi"
+      ],
+      "amphibians": [
+        "common-toad",
+        "ricefield-frogs",
+        "pacific-treefrog-chorus",
+        "malaysian-frogs",
+        "treefrog-france"
+      ],
+      "mammals": [
+        "roe-deer",
+        "wolf",
+        "siamang-belgium",
+        "bat-batbox",
+        "fox"
+      ],
+      "aquatic": [
+        "atlantic-spotted-dolphin",
+        "humpback",
+        "dolphin",
+        "garden-pond-hydrophone",
+        "snapping-shrimp"
+      ]
+    },
+    "freeAmbience": [
+      "takayama-river",
+      "california-stream",
+      "kyoto-rain",
+      "rain-field",
+      "rocky-beach",
+      "waves-big-lagoon",
+      "midwest-woods-wind",
+      "bamboo-stream",
+      "tide-rocks",
+      "forest-thunderstorm-hamburg"
+    ]
   },
-  {
-   "id": "library",
-   "tier": "free",
-   "ja": "実録音ライブラリ（検索・地域・試聴・権利情報）",
-   "en": "Recording library (filters, regions, preview, rights info)"
-  },
-  {
-   "id": "import",
-   "tier": "free",
-   "ja": "自分の音を読み込む（端末の外へ送らない）",
-   "en": "Import your own audio (never uploaded)"
-  },
-  {
-   "id": "reel",
-   "tier": "free",
-   "ja": "リール作成と動画の書き出し・共有（9:16・1080×1920・15〜60秒・テンプレート）",
-   "en": "Reel creator with video export and sharing (9:16, 1080×1920, 15–60 s, templates)"
-  },
-  {
-   "id": "credits",
-   "tier": "free",
-   "ja": "クレジット（帰属表示）の自動作成・コピー・保存",
-   "en": "Automatic credits (attribution): copy and save"
-  },
-  {
-   "id": "autoplay",
-   "tier": "free",
-   "ja": "自律演奏（自然な鳴き交わし）",
-   "en": "Autonomous play (natural call-and-response)"
-  },
-  {
-   "id": "creatures_free",
-   "tier": "free",
-   "ja": "生き物の声25録音（鳥・虫・両生類・哺乳類・水の生き物から各5録音）と環境音10録音",
-   "en": "25 wildlife recordings (5 each from birds, insects, amphibians, mammals and aquatic life) and 10 ambience recordings"
-  },
-  {
-   "id": "creatures_all",
-   "tier": "pro",
-   "ja": "すべての生き物の声（97録音）",
-   "en": "Every creature voice (97 recordings)"
-  },
-  {
-   "id": "instruments_free",
-   "tier": "free",
-   "ja": "楽器（実録音）6種：ディジュリドゥ・自然の低音・パイプオルガンのペダル・ハープ・カリンバ・フレームドラム、合成音はすべて",
-   "en": "6 real-recorded instruments (didgeridoo, nature low, pipe organ pedal, harp, kalimba, frame drum) and all synth sounds"
-  },
-  {
-   "id": "instruments_all",
-   "tier": "pro",
-   "ja": "すべての楽器（実録音）：ムビラ・バラフォン・ダン・チャン・弓で弾くプサルテリーなどの伝統楽器を含む",
-   "en": "All real-recorded instruments, including traditional ones such as mbira, balafon, đàn tranh and bowed psaltery"
-  },
-  {
-   "id": "mixer",
-   "tier": "pro",
-   "ja": "DJ ミキサー（チャンネル EQ・フィルター・マスター EQ）",
-   "en": "DJ mixer (channel EQ, filter, master EQ)"
-  },
-  {
-   "id": "fx",
-   "tier": "pro",
-   "ja": "BEAT FX 10種・チャンネル FX",
-   "en": "10 BEAT FX and channel FX"
-  },
-  {
-   "id": "sampler",
-   "tier": "pro",
-   "ja": "サンプラー（切り取り・8パッド）",
-   "en": "Sampler (slice, 8 pads)"
-  },
-  {
-   "id": "tracks",
-   "tier": "pro",
-   "ja": "マルチトラック（重ね録り・ミュート・ソロ・送り先）",
-   "en": "Multitrack (overdub, mute, solo, routing)"
-  },
-  {
-   "id": "export",
-   "tier": "pro",
-   "ja": "音声ファイルの書き出し（WAV・AIFF 24-bit）とプリセットの書き出し",
-   "en": "Audio file export (WAV, AIFF 24-bit) and preset export"
-  },
-  {
-   "id": "midi",
-   "tier": "pro",
-   "ja": "MIDI コントローラー（予定）",
-   "en": "MIDI controllers (planned)"
-  },
-  {
-   "id": "projects",
-   "tier": "pro",
-   "ja": "プロジェクトの保存（予定）",
-   "en": "Project saving (planned)"
-  }
- ],
- "instruments": {
-  "_note": "v0.55 無料版で鳴らせる楽器（実録音）。ここにない実録音の楽器は PRO。合成音（シンセ）は無料版でも全部使える。オーナー要望 2026-11-07「無料版では出せる楽器を限る」。ディジュリドゥ（持続音）は入口として無料に残す。",
-  "free": [
-   "didge",
-   "natureLow",
-   "organPedal",
-   "harp",
-   "kalimba",
-   "frameDrum"
-  ]
- },
- "checkout": {
-  "_note": "v0.56 課金（Stripe の支払いリンク・月額）。status を live にし、apiBase（課金の確認サーバーの URL）と publicKey（server/keygen.mjs の公開鍵）を入れると、無料版と PRO の区別が始まる。それまではテスト公開（全部使える）。秘密の鍵・Stripe の鍵はここに入れない。",
-  "status": "live",
-  "paymentLink": "https://buy.stripe.com/7sY00jfWlfNp9SX8inbZe07",
-  "portalLink": "https://billing.stripe.com/p/login/fZu7sLcK9dFhfdhcyDbZe00",
-  "apiBase": "https://saww-billing.7j7dv7drmy.workers.dev",
-  "publicKey": {
-   "kty": "EC",
-   "crv": "P-256",
-   "x": "nxJCQg21F3z8NC753XmMW475iST7O79DXblufFPvakI",
-   "y": "7_1kds9TKcgR6VrmGAwqhbKVcKNotGBW_Jo1QUytqj4",
-   "kid": "saww-2026-11-08"
-  },
-  "annualPaymentLink": "https://buy.stripe.com/aFa5kDdOd1Wz3uz9mrbZe08",
-  "semiPaymentLink": "https://buy.stripe.com/5kQdR9cK9cBd8OTeGLbZe09",
-  "semiAnnualPaymentLink": "https://buy.stripe.com/14AdR911rdFh0indCHbZe0a",
-  "_semi_note": "v0.74 SEMI-PRO：月額 US$5（price_1UdW3YIfqi9dWAQIenmwXziF）・年額 US$50（price_1UdW3fIfqi9dWAQIGb3FQ8ap）、税込。支払いリンクを semiPaymentLink・semiAnnualPaymentLink に入れると購入欄に出る。課金の確認サーバーの SEMI_PRICE_IDS に両方の価格 ID を入れる。"
- },
- "recordings": {
-  "_note": "生き物の声は5分類から各5録音、環境音は10録音。自分の音も無料。",
-  "perCategory": 5,
-  "free": {
-   "birds": [
-    "uguisu-yokohama",
-    "song-thrush",
-    "eurasian-wren",
-    "nightingale-russia",
-    "tawny-owl"
-   ],
-   "insects": [
-    "cicada",
-    "higurashi",
-    "kashiwa-insects",
-    "crickets-washington",
-    "tsukutsukuboshi"
-   ],
-   "amphibians": [
-    "common-toad",
-    "ricefield-frogs",
-    "pacific-treefrog-chorus",
-    "malaysian-frogs",
-    "treefrog-france"
-   ],
-   "mammals": [
-    "roe-deer",
-    "wolf",
-    "siamang-belgium",
-    "bat-batbox",
-    "fox"
-   ],
-   "aquatic": [
-    "atlantic-spotted-dolphin",
-    "humpback",
-    "dolphin",
-    "garden-pond-hydrophone",
-    "snapping-shrimp"
-   ]
-  },
-  "freeAmbience": [
-   "takayama-river",
-   "california-stream",
-   "kyoto-rain",
-   "rain-field",
-   "rocky-beach",
-   "waves-big-lagoon",
-   "midwest-woods-wind",
-   "bamboo-stream",
-   "tide-rocks",
-   "forest-thunderstorm-hamburg"
-  ]
- },
- "semiLocked": [
-  "sampler",
-  "export"
- ],
- "_semiNote": "v0.69 SEMI-PRO（月額 US$5・オーナー指示 2026-11-13 21:10）：サンプラーと録音・書き出し（トラックのマイク録音・出音の録音・WAV/AIFF の書き出し・LIVE CAPTURE）以外が使える。checkout.semiPaymentLink を入れると購入欄に出る。"
+  "semiLocked": [
+    "sampler",
+    "export"
+  ],
+  "_semiNote": "v0.69 SEMI-PRO（月額 US$5・オーナー指示 2026-11-13 21:10）：サンプラーと録音・書き出し（トラックのマイク録音・出音の録音・WAV/AIFF の書き出し・LIVE CAPTURE）以外が使える。checkout.semiPaymentLink を入れると購入欄に出る。"
 }

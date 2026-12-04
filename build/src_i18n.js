@@ -13,6 +13,9 @@ const LANGS=['ja','en','es','pt','de','fr','ko','zh'],LANG_NAMES={ja:'日本語'
 let XL={};try{XL=JSON.parse(document.getElementById('ae-i18n-x').textContent)}catch(e){XL={}}
 function pickLang(v){v=String(v||'').toLowerCase();if(LANGS.includes(v))return v;const p=v.split(/[-_]/)[0];return LANGS.includes(p)?p:null}
 const EXACT={
+// v1.04
+'DAW は PRO で使えます。':'The DAW is available with PRO.',
+
 // v1.00 アプリ版
 'アプリ版（Mac・Windows）':'App (Mac & Windows)','プライバシーポリシー':'Privacy policy','アプリとして入れる':'Install as an app',
 

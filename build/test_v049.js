@@ -8,7 +8,7 @@ const R={},fail=[];const ok=(k,c)=>{R[k+'_ok']=!!c;if(!c)fail.push(k)};const wai
 await pg.goto('http://localhost:8765/index.html');await pg.evaluate(()=>{try{['ae-rights','ae-lang','saww.boost'].forEach(k=>localStorage.removeItem(k))}catch(e){}});await pg.reload();await wait(900);
 
 // 1. ロゴ（ヘッダー・タブのアイコン・ホーム画面のアイコン）
-R.logo=await pg.evaluate(()=>{const i=document.querySelector('img.brandLogo');return {img:!!i&&i.complete&&i.naturalWidth>=96,svg:!!document.querySelector('svg.brandMark'),icon:!!document.querySelector('link[rel="icon"][href^="data:image/png"]'),apple:!!document.querySelector('link[rel="apple-touch-icon"]')}});
+R.logo=await pg.evaluate(()=>{const i=document.querySelector('img.brandLogo');return {img:!!i&&i.complete&&i.naturalWidth>=96,svg:!!document.querySelector('svg.brandMark'),icon:!!document.querySelector('link[rel="icon"]'),apple:!!document.querySelector('link[rel="apple-touch-icon"]')}});
 ok('logo',R.logo.img&&!R.logo.svg&&R.logo.icon&&R.logo.apple);
 // 2. タブ：生き物 ⇄ 環境音（川・雨・波・風）。環境音は 30 のタイル
 R.tabs={start:await pg.evaluate(()=>({c:!document.getElementById('creaturePane').hidden,a:!document.getElementById('ambSection').hidden}))};

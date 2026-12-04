@@ -7,7 +7,7 @@ const cx=await b.newContext({viewport:{width:390,height:844},acceptDownloads:tru
 const errs=[];pg.on('pageerror',e=>errs.push('PAGEERR '+e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('CONSOLE '+m.text())});
 const wait=ms=>pg.waitForTimeout(ms);
 await pg.goto('http://localhost:8765/index.html');await pg.evaluate(()=>{try{localStorage.removeItem('ae-lang');localStorage.removeItem('saww.daw.last');indexedDB.deleteDatabase('saww-daw')}catch(e){}});await pg.reload();await wait(900);
-ok('version',/v1\.0[12]/.test(await pg.title()));
+ok('version',(m=>m&&(+m[1])*100+(+m[2])>=101)(/v(\d+)\.(\d+)/.exec(await pg.title())));
 // 1. 全素材のクレジット
 await pg.evaluate(()=>{document.getElementById('creditsPanel').open=true});
 const dl=pg.waitForEvent('download');await pg.click('#creditsAttribution');const d=await dl;const lib=fs.readFileSync(await d.path(),'utf8');

@@ -9,3 +9,4 @@ server/.wrangler/
 store/screens/
 desktop/node_modules/
 desktop/dist/
+build/logo_out/

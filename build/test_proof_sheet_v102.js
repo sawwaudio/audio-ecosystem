@@ -6,7 +6,7 @@ const cx=await b.newContext({viewport:{width:390,height:844},permissions:['clipb
 const errs=[];pg.on('pageerror',e=>errs.push('PAGEERR '+e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('CONSOLE '+m.text())});
 const wait=ms=>pg.waitForTimeout(ms);
 await pg.goto('http://localhost:8765/index.html');await pg.evaluate(()=>{try{localStorage.removeItem('ae-lang')}catch(e){}});await pg.reload();await wait(900);
-ok('version',/v1\.02/.test(await pg.title()));
+ok('version',(m=>m&&(+m[1])*100+(+m[2])>=102)(/v(\d+)\.(\d+)/.exec(await pg.title())));
 const pick=await pg.evaluate(()=>{const ids=new Set(__reviewDebug.ids());const recs=JSON.parse(document.getElementById('ae-recordings').textContent).filter(r=>ids.has(r.id));const man=JSON.parse(document.getElementById('ae-audio-manifest').textContent).recordings;
  const H=r=>r.sha256?[r.sha256,true]:r.embeddedOriginalBytes&&r.embeddedSha256?[r.embeddedSha256,true]:[r.embeddedSha256,false];
  const withOrig=recs.find(r=>{const [h,o]=H(r);return o&&man[r.id]?.original?.sha256===h&&(man[r.id].original.bytes||0)<3e6});

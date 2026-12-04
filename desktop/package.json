@@ -1,7 +1,7 @@
 {
   "name": "saww-audio-ecosystem",
   "productName": "saww audio ecosystem",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "本物の自然の録音を、楽器のように鳴らす。",
   "homepage": "https://sawwaudio.github.io/audio-ecosystem/",
   "author": {

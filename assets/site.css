@@ -114,3 +114,12 @@ h1,h2,h3,.lead,.sec-lead,.rt{word-break:auto-phrase}.sound{white-space:nowrap;fl
 /* 公式サイトの印（アプリ本体と見分ける。サイトは明るい地のロゴ、アプリは暗い地のロゴ） */
 .site-tag{font:600 11px/1 var(--jp);font-style:normal;letter-spacing:.06em;color:var(--ink);background:rgba(244,239,227,.08);border:1px solid var(--line2);padding:5px 8px;border-radius:999px;margin-left:4px;white-space:nowrap}
 @media (max-width:700px){.site-tag{display:inline-block;padding:4px 7px;font-size:10.5px}}
+
+/* 言語切り替え（2026-12-06）：日本語｜EN の切り替えを並べ、ダウンロードボタンと間をあける */
+.langsw{display:inline-flex;align-items:center;border:1px solid var(--line2);border-radius:999px;padding:3px;margin:0 10px 0 6px;flex:none}
+nav.links .langsw a{min-height:36px;padding:0 12px;border-radius:999px;font:600 12.5px/1 var(--la);letter-spacing:.04em;color:var(--sub)}
+nav.links .langsw a[aria-current]{background:rgba(244,239,227,.14);color:var(--ink);pointer-events:none}
+@media (max-width:700px){.brand{flex:none}.langsw{margin:0 8px 0 0}nav.links .langsw a{min-height:40px;padding:0 10px}nav.links{margin-left:auto;flex:none}}
+@media (max-width:520px){.brand>span{display:none}}
+@media (max-width:440px){.top .wrap{padding-left:14px;padding-right:14px;gap:6px}.brand{gap:8px}nav.links .btn.small{padding:10px 14px;font-size:13px}.langsw{margin-right:6px}nav.links .langsw a{padding:0 9px}}
+@media (max-width:379px){nav.links .btn.small{padding:10px 11px;font-size:12.5px}nav.links .langsw a{padding:0 8px}.langsw{margin-right:5px}}@media (max-width:369px){.site-tag{display:none}}

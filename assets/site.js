@@ -21,3 +21,7 @@ $$('.reel[data-yt]').forEach(r=>r.addEventListener('click',()=>{if(r.querySelect
 // 少しずつ見せる
 if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}},{rootMargin:'0px 0px -8% 0px'});$$('.reveal').forEach(x=>io.observe(x))}else $$('.reveal').forEach(x=>x.classList.add('in'));
 })();
+
+// 言語切り替え：同じ場所（#見出し）とスクロール位置を保ったまま反対の言語へ
+document.querySelectorAll('a[data-lsw]').forEach(a=>a.addEventListener('click',ev=>{if(a.hasAttribute('aria-current'))return;ev.preventDefault();try{sessionStorage.setItem('saww_lsw',String(window.scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)))}catch(e){}location.href=a.getAttribute('href')+(location.hash||'')}));
+try{const r=sessionStorage.getItem('saww_lsw');if(r!==null){sessionStorage.removeItem('saww_lsw');if(!location.hash)requestAnimationFrame(()=>scrollTo(0,parseFloat(r)*(document.documentElement.scrollHeight-innerHeight)))}}catch(e){}

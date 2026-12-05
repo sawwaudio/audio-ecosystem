@@ -162,7 +162,7 @@ def head(t,title,desc,path,ja,en,ld):
 <a class="skip" href="#main">{'本文へ' if t['lang']=='ja' else 'Skip to content'}</a>
 <header class="top"><div class="wrap">
 <a class="brand" href="{t['home']}" aria-label="saww audio ecosystem"><img src="/assets/icon-site.svg" alt="" width="30" height="30"><span>saww<small>AUDIO ECOSYSTEM</small></span><em class="site-tag">{'公式サイト' if t['lang']=='ja' else 'Official site'}</em></a>
-<nav class="links" aria-label="{'メニュー' if t['lang']=='ja' else 'Menu'}">{''.join(f'<a href="{(t["home"]+h) if h.startswith("#") else h}">{e(l)}</a>' for h,l in t['nav'])}<a class="lang keep" href="{t['other_href'] if path in ('/','/en/') else ('/download/' if t['lang']=='en' else '/en/download/')}" hreflang="{t['other']}" lang="{t['other']}">{t['other_label']}</a><a class="btn primary small keep" data-dl="{dl_json(t)}" href="{t['dlhref']}"><span class="t">{e(t['dl_default'][0])}</span></a></nav>
+<nav class="links" aria-label="{'メニュー' if t['lang']=='ja' else 'Menu'}">{''.join(f'<a href="{(t["home"]+h) if h.startswith("#") else h}">{e(l)}</a>' for h,l in t['nav'])}<span class="langsw keep" role="group" aria-label="Language / 言語">{''.join(f'<a class="keep" data-lsw href="{h}" hreflang="{c}" lang="{c}"'+(' aria-current="true"' if c==t['lang'] else '')+f'>{l}</a>' for c,l,h in (('ja','日本語',('/' if path in ('/','/en/') else '/download/')),('en','EN',('/en/' if path in ('/','/en/') else '/en/download/'))))}</span><a class="btn primary small keep" data-dl="{dl_json(t)}" href="{t['dlhref']}"><span class="t">{e(t['dl_default'][0])}</span></a></nav>
 </div></header>
 '''
 def foot(t):

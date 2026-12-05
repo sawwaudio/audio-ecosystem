@@ -8,7 +8,7 @@ const R={},fail=[];const ok=(k,c)=>{R[k+'_ok']=!!c;if(!c)fail.push(k)};
 await pg.goto('http://localhost:8765/index.html');await pg.evaluate(()=>{try{localStorage.removeItem('ae-lang')}catch(e){}});await pg.reload();await pg.waitForTimeout(900);
 R.ui=await pg.evaluate(()=>({first:[...document.querySelectorAll('.tplGroup')][0].querySelector('.tplGroupName').textContent,chips:[...document.querySelectorAll('#tplShapes .tplChip')].map(c=>c.dataset.tpl+':'+c.textContent.trim()),opts:[...document.querySelectorAll('#reelStyle option')].map(o=>o.value).filter(v=>v.startsWith('shape-')),plan:sawwEntitlement.plan,
  thumbs:[...document.querySelectorAll('#tplShapes .tplThumb')].map(t=>getComputedStyle(t).backgroundImage.includes('shape-'))}));
-ok('chips_first',R.ui.first==='音の形'&&R.ui.chips.join()==='shape-phase:線,shape-salt:塩の模様,shape-water:水面の模様'&&R.ui.opts.length===3&&R.ui.thumbs.every(Boolean));
+ok('chips_first',R.ui.first==='音の形'&&R.ui.chips.join()==='shape-scene:景色,shape-fractal:フラクタル,shape-phase:線,shape-salt:塩の模様,shape-water:水面の模様'&&R.ui.opts.length===5&&R.ui.thumbs.every(Boolean));
 const snap=()=>pg.evaluate(()=>{const s=document.createElement('canvas');s.width=108;s.height=192;const g=s.getContext('2d');g.drawImage(document.getElementById('reelCanvas'),0,0,108,192);return [...g.getImageData(0,0,108,192).data]});
 const diff=(a,b)=>{let d=0,n=0;for(let i=0;i<a.length;i+=4){d+=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);n+=3}return d/n};
 const bright=a=>{let s=0;for(let i=0;i<a.length;i+=4)s+=(a[i]+a[i+1]+a[i+2])/3;return s/(a.length/4)};
@@ -36,6 +36,6 @@ R.overflow=await pg.evaluate(()=>document.documentElement.scrollWidth);ok('no_ov
 await pg.evaluate(()=>{localStorage.setItem('ae-lang','en')});await pg.goto('http://localhost:8765/index.html?lang=en');await pg.waitForTimeout(1200);
 R.en=await pg.evaluate(()=>({g:document.querySelector('#tplShapes .tplGroupName').textContent,c:[...document.querySelectorAll('#tplShapes .tplName')].map(x=>x.textContent).join('|')}));
 R.enLabel=await pg.evaluate(()=>{const c=document.getElementById('reelCanvas').getContext('2d');const L=[];const f=c.fillText;c.fillText=function(t,...a){L.push(String(t));return f.call(this,t,...a)};__studioDebug.setTemplate('shape-salt');__shapes.draw();c.fillText=f;return L.filter(t=>/simulation|シミュレーション/i.test(t))});
-ok('english',R.en.g==='Shape of sound'&&R.en.c==='Line|Salt pattern|Water pattern'&&R.enLabel.length>=1&&/simulation/.test(R.enLabel[0])&&!/[ぁ-ん]/.test(R.enLabel[0]));
+ok('english',R.en.g==='Shape of sound'&&R.en.c==='Scene|Fractal|Line|Salt pattern|Water pattern'&&R.enLabel.length>=1&&/simulation/.test(R.enLabel[0])&&!/[ぁ-ん]/.test(R.enLabel[0]));
 R.errs=errs;ok('no_errors',errs.length===0);
 console.log(JSON.stringify(R,null,1));console.log(fail.length?'FAIL '+fail.join(','):'ALL PASS');await b.close();process.exit(fail.length?1:0)})();

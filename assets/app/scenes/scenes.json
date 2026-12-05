@@ -1,0 +1,44 @@
+[
+ {
+  "src": "assets/app/scenes/meadow.jpg",
+  "credit": "Gerda Arendt · CC0 (Wikimedia Commons)",
+  "title": "File:Meadow of wildflowers, Oberauroff.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Meadow_of_wildflowers,_Oberauroff.jpg",
+  "license": "CC0"
+ },
+ {
+  "src": "assets/app/scenes/canopy.jpg",
+  "credit": "Krishna k. sahh · CC0 (Wikimedia Commons)",
+  "title": "File:Looking up into a dense green forest canopy.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Looking_up_into_a_dense_green_forest_canopy.jpg",
+  "license": "CC0"
+ },
+ {
+  "src": "assets/app/scenes/autumn.jpg",
+  "credit": "David Whelan · CC0 (Wikimedia Commons)",
+  "title": "File:Autumn sun through the trees (30106016861).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Autumn_sun_through_the_trees_(30106016861).jpg",
+  "license": "CC0"
+ },
+ {
+  "src": "assets/app/scenes/beech.jpg",
+  "credit": "W.carter · CC0 (Wikimedia Commons)",
+  "title": "File:Young beech in spruce forest.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Young_beech_in_spruce_forest.jpg",
+  "license": "CC0"
+ },
+ {
+  "src": "assets/app/scenes/reservoir.jpg",
+  "credit": "Brianegge · CC0 (Wikimedia Commons)",
+  "title": "File:Cross River Reservoir Reflection.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Cross_River_Reservoir_Reflection.JPG",
+  "license": "CC0"
+ },
+ {
+  "src": "assets/app/scenes/grass.jpg",
+  "credit": "Fons Heijnsbroek · CC0 (Wikimedia Commons)",
+  "title": "File:A photo of evening sunset over the grass fields in Laaghalerveen; Drenthe, 2012.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:A_photo_of_evening_sunset_over_the_grass_fields_in_Laaghalerveen;_Drenthe,_2012.jpg",
+  "license": "CC0"
+ }
+]

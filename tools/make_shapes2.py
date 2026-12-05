@@ -52,6 +52,10 @@ SP = {
  'bonsho-chomeiji': ('お寺の鐘', 'Temple bell', '滋賀県', 'Shiga, Japan', (60, 1200)),
 }
 VERB = {  # 描き方ごとの問いかけ（日本語・英語）と説明
+ 'fractal': ('で\nフラクタルを描くと', ' —\nas a fractal', '形は、この声の高さと強さで式（ジュリア集合 z→z²+c）の c を動かして計算したもの。声が変わると形が変わります。音は加工していません。', 'The shape is computed from this call: its pitch and loudness move c in the Julia set z→z²+c. The audio is not processed.'),
+ 'warp': ('で\n景色が歪む', ' —\nthe landscape melts', '景色は写真1枚。声が強いほど大きく歪み、高いほど細かくうねり、鳴き始めるたびに波紋が広がります。歪みと色のずれは、この録音から計算したもの。音は加工していません。写真と録音は別の場所のものです。', 'One photo of a landscape. The louder the call, the more it warps; the higher, the finer the ripples; each new call sends a ring outward. The warp and colour shifts are computed from this recording. The sound is unedited. The photo and the recording are from different places.'),
+ 'scene': ('が\n景色に模様を描く', ' —\ndrawn into the landscape', '景色は写真1枚。その上の光の模様は、この声の高さで金属の板が揺れた時に塩が集まる線（クラドニ図形）を計算で再現したもの（シミュレーション）。声が強いほどはっきりし、止むと消えます。音は加工していません。写真と録音は別の場所のものです。',
+           'One still photo. The light pattern is a computer simulation of where salt would gather on a plate vibrating at the pitch of this call (Chladni figures). It brightens when the call is loud and fades when it stops. The audio is not processed. The photo and the recording come from different places.'),
  'phase': ('を\n形にすると', ' —\nwhat it looks like', '形は、この声の波を「いま」と「少し前」の2軸で描いたもの（位相の図）。音は加工していません。',
            'The shape plots this sound wave against itself a moment earlier (a phase portrait). The audio is not processed.'),
  'salt': ('で\n塩が模様を描くと', ' —\nwhat salt does to it', '金属の板に塩をまき、この声の高さで板が揺れた時に、塩が「揺れない線」に集まる様子を計算で再現したもの（クラドニ図形のシミュレーション。撮影ではありません）。音は加工していません。',
@@ -64,7 +68,7 @@ VERB = {  # 描き方ごとの問いかけ（日本語・英語）と説明
 SIM = {'salt': ('計算で再現（シミュレーション）', 'Computer simulation'), 'water': ('計算で再現（シミュレーション）', 'Computer simulation')}
 
 ap = argparse.ArgumentParser(); ap.add_argument('--app', required=True); ap.add_argument('--out', required=True)
-ap.add_argument('--make', required=True); ap.add_argument('--lang', default='ja', choices=['ja', 'en']); ap.add_argument('--square', action='store_true'); ap.add_argument('--sec', type=float, default=14)
+ap.add_argument('--make', required=True); ap.add_argument('--frames', default=''); ap.add_argument('--lang', default='ja', choices=['ja', 'en']); ap.add_argument('--square', action='store_true'); ap.add_argument('--sec', type=float, default=14); ap.add_argument('--photo'); ap.add_argument('--photo-credit', default=''); ap.add_argument('--photo-place', default=''); ap.add_argument('--focus', type=float, default=.5); ap.add_argument('--tag', default='')
 a = ap.parse_args(); LANG = a.lang; T = lambda ja, en: en if LANG == 'en' else ja; SUF = ('_en' if LANG == 'en' else '') + ('_sq' if a.square else '')
 W, H = (1080, 1080) if a.square else (1080, 1920)
 h = open(a.app, encoding='utf-8').read(); appdir = os.path.dirname(os.path.abspath(a.app))
@@ -191,6 +195,8 @@ class Salt:
     def nearest(s, f):
         k2 = f / s.fbase; return min(s.modes, key=lambda q: abs(q[0] - k2) + 0.001 * q[1])
     def frame(s, f, t):
+        s.step(f); return s.render(f)
+    def step(s, f):
         voiced = s.rn[f] > 0.22 and s.conf[f] > 5
         if voiced:
             md = s.nearest(s.f0[f])
@@ -207,6 +213,7 @@ class Salt:
                 s.p += s.rng.normal(0, 1, s.p.shape) * step[:, None]
                 s.p[:, 0] -= 0.00035 * amp * gx[iy, ix]; s.p[:, 1] -= 0.00035 * amp * gy[iy, ix]
                 s.p = np.abs(s.p); s.p = 1 - np.abs(1 - s.p)  # 板の縁で跳ね返る
+    def render(s, f):
         img = np.zeros((s.S, s.S), np.float32); ix = np.clip((s.p[:, 0] * (s.S - 1)).astype(np.int32), 0, s.S - 1); iy = np.clip((s.p[:, 1] * (s.S - 1)).astype(np.int32), 0, s.S - 1)
         np.add.at(img, (iy, ix), 1.0); img = cv2.GaussianBlur(img, (0, 0), 1.3); v = 1 - np.exp(-img * 1.6)
         pl = s.plate * (1 - v[..., None]) + np.array([248, 244, 232], np.float32) * v[..., None]
@@ -216,6 +223,117 @@ class Salt:
         if not a.square and s.cur is not None:
             cv2.putText(fr, f'{int(round(s.fshow)):,} Hz', (s.ox + s.S - 210, s.oy + s.S + 52), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (200, 200, 200), 2, cv2.LINE_AA)
         return fr
+
+
+class Scene(Salt):
+    """景色に重ねる（2026-12-06）：1枚の景色に、声の高さで計算した塩の模様を光としてうっすらにじませる。声が強いほどはっきり、止むと溶ける。文字なし（クレジットだけ小さく）"""
+    def __init__(s, y, f0, conf, rn):
+        super().__init__(y, f0, conf, rn); s.S = 1080; s.lit = 0.0
+        im = cv2.cvtColor(cv2.imread(a.photo), cv2.COLOR_BGR2RGB).astype(np.float32) / 255
+        h0, w0 = im.shape[:2]; tw = int(h0 * 9 / 16)
+        if tw <= w0: x0 = int((w0 - tw) * a.focus); im = im[:, x0:x0 + tw]
+        else: th = int(w0 * 16 / 9); y0 = (h0 - th) // 2; im = im[y0:y0 + th]
+        BW, BH = int(W * 1.06), int(H * 1.06); im = cv2.resize(im, (BW, BH), interpolation=cv2.INTER_AREA)
+        im = np.clip(im * np.array([1.05, 1.0, 0.9]) , 0, 1); im = np.clip((im - .5) * 1.06 + .5, 0, 1)  # 暖かく・少しだけ締める
+        yy, xx = np.mgrid[0:BH, 0:BW]; r = np.hypot((xx - BW / 2) / (BW * .62), (yy - BH * .5) / (BH * .62)); im *= np.clip(1.08 - .45 * r ** 2, .45, 1)[..., None]
+        s.bg = im; s.BW, s.BH = BW, BH
+        yy, xx = np.mgrid[0:s.S, 0:s.S]; s.mask = np.clip(1 - (np.hypot(xx - s.S / 2, yy - s.S / 2) / (s.S / 2)) ** 2.2, 0, 1).astype(np.float32)
+        s.col = np.array([1.0, .93, .78], np.float32); s.rng2 = np.random.default_rng(5)
+    def render(s, f):
+        s.lit += ((min(1.0, s.rn[f]) if (s.rn[f] > .22 and s.conf[f] > 5) else 0.0) - s.lit) * .07
+        t = f / FPS; z = 1.0 + .02 * (1 + math.sin(t * 2 * math.pi / a.sec)) / 2  # ループに合わせた、ごくゆっくりした息
+        cw, ch = int(s.BW / z), int(s.BH / z); x0, y0 = (s.BW - cw) // 2, (s.BH - ch) // 2
+        bg = cv2.resize(s.bg[y0:y0 + ch, x0:x0 + cw], (W, H), interpolation=cv2.INTER_LINEAR)
+        img = np.zeros((s.S, s.S), np.float32); ix = np.clip((s.p[:, 0] * (s.S - 1)).astype(np.int32), 0, s.S - 1); iy = np.clip((s.p[:, 1] * (s.S - 1)).astype(np.int32), 0, s.S - 1)
+        np.add.at(img, (iy, ix), 1.0); img = cv2.GaussianBlur(img, (0, 0), 1.6); v = (1 - np.exp(-img * 1.4)) * s.mask
+        v = v + cv2.GaussianBlur(v, (0, 0), 9) * .9  # にじみ
+        D = int(W * 1.25); vv = cv2.resize(v, (D, D)); lay = np.zeros((H, W), np.float32); cy = int(H * .52)
+        sx0 = (D - W) // 2; y_top = cy - D // 2; a0 = max(0, -y_top); a1 = min(D, H - y_top)
+        lay[y_top + a0:y_top + a1] = vv[a0:a1, sx0:sx0 + W]
+        al = (.10 + .62 * s.lit) * lay[..., None] * s.col
+        out = 1 - (1 - bg) * (1 - np.clip(al, 0, 1))
+        out += s.rng2.normal(0, .022, (H // 2, W // 2, 1)).repeat(2, 0).repeat(2, 1)  # フィルムの粒
+        return (np.clip(out, 0, 1) * 255).astype(np.uint8)
+
+class Warp:
+    """景色が歪む（2026-12-06、オーナー「画面がサイケに歪む感じ」）：1枚の景色を、声で動く流れ（二重のドメインワープ）で液体のように歪ませる。
+    声の強さ＝歪みの大きさ、声の高さ＝うねりの細かさと色のずれ、声の立ち上がり＝中心から広がる波紋。色は場所ごとに色相がゆれ、RGB が少しずれる。
+    ループの長さで周期が閉じるので、つなぎ目なく回る。写真は CC0、歪みは音から計算したもの"""
+    def __init__(s, y, f0, conf, rn):
+        s.f0, s.conf, s.rn = f0, conf, rn
+        voiced = (rn > 0.22) & (conf > 5); lf = np.log(np.clip(f0, 50, 20000)); s.lo, s.hi = (np.percentile(lf[voiced], 5), np.percentile(lf[voiced], 95)) if voiced.sum() > 5 else (lf.min(), lf.max() + 1e-3)
+        im = cv2.cvtColor(cv2.imread(a.photo), cv2.COLOR_BGR2RGB).astype(np.float32) / 255
+        h0, w0 = im.shape[:2]; tw = int(h0 * 9 / 16)
+        if tw <= w0: x0 = int((w0 - tw) * a.focus); im = im[:, x0:x0 + tw]
+        else: th = int(w0 * 16 / 9); y0 = (h0 - th) // 2; im = im[y0:y0 + th]
+        s.M = 1.12; BW, BH = int(W * s.M), int(H * s.M); s.bg = np.ascontiguousarray(cv2.resize(im, (BW, BH), interpolation=cv2.INTER_AREA)); s.BW, s.BH = BW, BH
+        s.w, s.h = W // 4, H // 4; ys, xs = np.mgrid[0:s.h, 0:s.w].astype(np.float32); s.u = xs / s.w; s.v = ys / s.h * (H / W)
+        s.amp = 0.0; s.p = 0.5; s.prev = None; s.rip = []; s.last = 0.0; s.om = 2 * math.pi / a.sec
+    def frame(s, f, t):
+        r = s.rn[f]; voiced = r > 0.22 and s.conf[f] > 5
+        if voiced: s.p += (np.clip((np.log(max(50, s.f0[f])) - s.lo) / max(1e-3, s.hi - s.lo), 0, 1) - s.p) * .06
+        tgt = min(1.2, r) if voiced else 0.0; s.amp += (tgt - s.amp) * (.18 if tgt > s.amp else .04)
+        if voiced and r - s.last > .25 and (not s.rip or t - s.rip[-1][0] > .45): s.rip.append((t, min(1.0, r)))
+        s.last = r; s.rip = [q for q in s.rip if t - q[0] < 3.0]
+        om, u, v = s.om, s.u, s.v; k = .7 + 1.1 * s.p; st = .016 + .04 * s.amp
+        # 二重のドメインワープ（周期は om の整数倍でループに閉じる）
+        qx = np.sin(2 * math.pi * k * v + om * 2 * t) + .6 * np.sin(2 * math.pi * 1.7 * k * u - om * 3 * t + 1.3)
+        qy = np.sin(2 * math.pi * k * u - om * 1 * t + .7) + .6 * np.sin(2 * math.pi * 1.3 * k * v + om * 4 * t)
+        u2, v2 = u + .12 * qx, v + .12 * qy
+        dx = np.sin(2 * math.pi * .9 * k * v2 + om * 3 * t) + .35 * np.sin(2 * math.pi * 1.6 * k * u2 + om * 5 * t)
+        dy = np.sin(2 * math.pi * .9 * k * u2 - om * 2 * t + 2.1) + .35 * np.sin(2 * math.pi * 1.7 * k * v2 - om * 6 * t)
+        dx *= st; dy *= st
+        cx, cy = .5, .5 * H / W
+        for t0, aa in s.rip:
+            e = t - t0; rr = np.hypot(u - cx, v - cy) + 1e-4; w_ = aa * .03 * np.exp(-e * 1.4) * np.sin(2 * math.pi * (rr * 9 - e * 1.6)) * np.exp(-((rr - e * .32) / .18) ** 2)
+            dx += w_ * (u - cx) / rr; dy += w_ * (v - cy) / rr
+        z = 1.0 + .03 * (1 - math.cos(om * t)) / 2
+        X0 = ((u + dx - .5) / z + .5) * s.BW; Y0 = (((v + dy) / (H / W)) - .5) / z * s.BH + s.BH / 2
+        DX, DY = (dx / (H / W)) * 0 + dx * s.BW, dy / (H / W) * s.BH
+        X0 = cv2.resize(X0.astype(np.float32), (W, H)); Y0 = cv2.resize(Y0.astype(np.float32), (W, H)); cs = .10 + .22 * s.amp
+        DX = cv2.resize(DX.astype(np.float32), (W, H)) * cs; DY = cv2.resize(DY.astype(np.float32), (W, H)) * cs
+        f32 = lambda q: np.ascontiguousarray(q, dtype=np.float32)
+        R = cv2.remap(s.bg[..., 0], f32(X0 + DX), f32(Y0 + DY), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        G = cv2.remap(s.bg[..., 1], f32(X0), f32(Y0), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        B = cv2.remap(s.bg[..., 2], f32(X0 - DX), f32(Y0 - DY), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        out = np.stack([R, G, B], -1)
+        # 色相のゆれ（場所と時間で変わる虹色のにじみ）
+        hsv = cv2.cvtColor((np.clip(out, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2HSV).astype(np.float32)
+        hs = (np.sin(2 * math.pi * (1.1 * u + .7 * v) + om * 2 * t) * (5 + 16 * s.amp + 6 * s.p))
+        hsv[..., 0] = (hsv[..., 0] + cv2.resize(hs.astype(np.float32), (W, H))) % 180
+        hsv[..., 1] = np.clip(hsv[..., 1] * (1.12 + .2 * s.amp), 0, 255)
+        out = cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2RGB).astype(np.float32) / 255
+        if s.prev is not None: out = out * .8 + s.prev * .2
+        s.prev = out
+        yy, xx = np.mgrid[0:H:4, 0:W:4]; vg = np.clip(1.1 - .5 * (((xx - W / 2) / (W * .6)) ** 2 + ((yy - H / 2) / (H * .6)) ** 2), .5, 1).astype(np.float32)
+        out = out * cv2.resize(vg, (W, H))[..., None]
+        return (np.clip(out, 0, 1) * 255).astype(np.uint8)
+
+class Fractal:
+    """フラクタル（2026-12-06、オーナー「フラクタル面白い」）：ジュリア集合 z→z²+c。c の向きを声の高さで、半径を声の強さで動かす。
+    ゆっくり寄っていく。色は暖色から虹色へ。形は式と音から計算したもの（加工した写真ではない）"""
+    def __init__(s, y, f0, conf, rn):
+        s.f0, s.conf, s.rn = f0, conf, rn; s.w, s.h = W // 2, H // 2
+        voiced = (rn > 0.25) & (conf > 6); lf = np.log(np.clip(f0, 50, 20000)); s.lo, s.hi = (np.percentile(lf[voiced], 5), np.percentile(lf[voiced], 95)) if voiced.sum() > 5 else (lf.min(), lf.max() + 1e-3)
+        xs = np.linspace(-1, 1, s.w) * (s.w / s.h); ys = np.linspace(-1, 1, s.h); s.X, s.Y = np.meshgrid(xs, ys)
+        s.th = 0.0; s.amp = 0.0; s.p = 0.0
+    def frame(s, f, t):
+        voiced = s.rn[f] > 0.22 and s.conf[f] > 5
+        if voiced: s.p += ((np.log(max(50, s.f0[f])) - s.lo) / max(1e-3, s.hi - s.lo) - s.p) * .08
+        s.amp += ((min(1.2, s.rn[f]) if voiced else 0) - s.amp) * .08
+        ang = 2.1 + 1.1 * np.clip(s.p, 0, 1) + .25 * math.sin(2 * math.pi * t / a.sec); r = .7885 - .02 + .03 * s.amp
+        c = r * complex(math.cos(ang), math.sin(ang))
+        zoom = 1.45 * (0.82 ** (0.5 - 0.5 * math.cos(2 * math.pi * t / a.sec)))  # ループに合わせて寄って戻る
+        rot = .15 * math.sin(2 * math.pi * t / a.sec)
+        Z = (s.X + 1j * s.Y) * zoom * np.exp(1j * rot); N = 90; it = np.zeros(Z.shape, np.float32); alive = np.ones(Z.shape, bool)
+        for k in range(N):
+            Z[alive] = Z[alive] * Z[alive] + c; esc = alive & (np.abs(Z) > 4); it[esc] = k + 1 - np.log2(np.log(np.abs(Z[esc]) + 1e-9) + 1e-9); alive &= ~esc
+        v = np.where(alive, 0, it / N).astype(np.float32)
+        hue = (0.02 + 0.9 * v + 0.08 * t / a.sec + 0.15 * s.amp) % 1.0
+        sat = np.clip(.5 + .45 * v, 0, 1); val = np.clip((v - .03) * 1.7, 0, 1) ** .85 * (~alive) + alive * .03
+        hsv = np.stack([hue * 179, sat * 255, val * 255], -1).astype(np.uint8); rgb = cv2.cvtColor(hsv, cv2.COLOR_HSV2RGB)
+        rgb = cv2.resize(rgb, (W, H), interpolation=cv2.INTER_CUBIC)
+        return glow(rgb, .5)
 
 class Water:
     """サイマティクス：丸い皿の水面の定在波 J_n(k r)cos(nθ)。表面の傾きを、皿の上に並べた明かりの映り込みとして描く"""
@@ -288,16 +406,30 @@ class Print:
 
 def make(style, rid):
     r = recs[rid]; assert allowed(r), rid; nj, ne, pj, pe, band = SP[rid]; sec = a.sec
-    od = os.path.join(a.out, f'{style}_{rid}{SUF}'); os.makedirs(od, exist_ok=True)
+    od = os.path.join(a.out, f'{style}{a.tag}_{rid}{SUF}'); os.makedirs(od, exist_ok=True)
     x2 = decode(src(rid)); st = pick_start(x2, band, sec); y = loudnorm(loopcut(x2, st, sec), os.path.join(od, 'audio.wav'))
     n = int(sec * FPS); f0, conf, rn = pitch_track(y.mean(1), band, n)
-    V = {'phase': Phase, 'salt': Salt, 'water': Water}.get(style)
+    V = {'phase': Phase, 'salt': Salt, 'water': Water, 'scene': Scene, 'fractal': Fractal, 'warp': Warp}.get(style)
     vis = V(y, f0, conf, rn) if V else Print(y, f0, conf, rn, band)
     vj, ve, how_j, how_e = VERB[style]; q = T(nj + vj, ne + ve); place = T(pj, pe)
-    ans = T(f'{nj}' + (f'（{pj}）' if pj else ''), ne + (f' — {pe}' if pe else '')) + '\n' + T({'phase': '形は、この声の波から描いたもの', 'salt': '塩は「揺れない線」に集まります', 'water': '声が高いほど細かい模様に', 'print': '明るい線が、声の高さの動き'}[style],
-                                                                                         {'phase': 'Drawn from the sound wave itself', 'salt': 'Salt gathers where the plate stays still', 'water': 'Higher notes make finer patterns', 'print': 'The bright line traces the pitch'}[style])
-    sim = T(*SIM[style]) if style in SIM else None; ov = overlays(q, ans, r, sim, None)
-    mp4 = os.path.join(od, f'saww_{style}_{rid}{SUF}.mp4')
+    ans = T(f'{nj}' + (f'（{pj}）' if pj else ''), ne + (f' — {pe}' if pe else '')) + '\n' + T({'fractal': '形は、この声で式を動かして描いたもの', 'scene': '', 'warp': '', 'phase': '形は、この声の波から描いたもの', 'salt': '塩は「揺れない線」に集まります', 'water': '声が高いほど細かい模様に', 'print': '明るい線が、声の高さの動き'}[style],
+                                                                                         {'fractal': 'Computed from this call', 'scene': '', 'warp': '', 'phase': 'Drawn from the sound wave itself', 'salt': 'Salt gathers where the plate stays still', 'water': 'Higher notes make finer patterns', 'print': 'The bright line traces the pitch'}[style])
+    if style in ('scene', 'fractal', 'warp'):
+        ans = ''
+        def _fn(d):
+            yy = 1640
+            d.text((60, yy), T(f'音：{nj} — {r["author"]} · {r["license"]}', f'Sound: {ne} — {r["author"]} · {r["license"]}')[:70], font=font(0, 22), fill=(236, 230, 216, 200), stroke_width=2, stroke_fill=(0, 0, 0, 160))
+            d.text((60, yy + 32), (T('景色：', 'Scene: ') + a.photo_credit + ' · ' if a.photo_credit else '') + (T('形は声の高さと強さで式を動かして計算', 'Shape computed from the pitch and loudness') if style == 'fractal' else T('歪みは音から計算', 'Warp computed from the sound') if style == 'warp' else T('模様は音から計算（シミュレーション）', 'Pattern computed from the sound (simulation)')), font=font(0, 20), fill=(220, 214, 200, 185), stroke_width=2, stroke_fill=(0, 0, 0, 160))
+        _ov = rgba(_fn); ov = lambda t, f: _ov
+    else:
+        sim = T(*SIM[style]) if style in SIM else None; ov = overlays(q, ans, r, sim, None)
+    if a.frames:
+        want = sorted(int(x) for x in a.frames.split(','))
+        for f in range(max(want) + 1):
+            fr = vis.frame(f, f / FPS)
+            if f in want: cv2.imwrite(os.path.join(od, f'f{f:04d}.jpg'), cv2.cvtColor(comp(fr, ov(f / FPS, f)), cv2.COLOR_RGB2BGR))
+        print('frames', od, flush=True); return
+    mp4 = os.path.join(od, f'saww_{style}{a.tag}_{rid}{SUF}.mp4')
     ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-i', os.path.join(od, 'audio.wav'), '-map', '0:v', '-map', '1:a', *ENC.V_FINAL, *ENC.A_FINAL, '-t', str(sec), mp4], stdin=subprocess.PIPE)
     # 最初のコマから模様が見えるように、塩は数秒ぶん先に動かしておく（音は流さない準備運動）
     if style == 'salt':
@@ -308,10 +440,11 @@ def make(style, rid):
     ff.stdin.close(); ff.wait()
     cr = f"{r.get('title') or rid} — {r['author']} / {r['license']} {r.get('licenseURL') or ''}\nSource / 出典: {r.get('url') or ''}\nLocation / 録音地: {' · '.join(v for v in [(meta.get(rid) or {}).get('recordedArea'), (meta.get(rid) or {}).get('recordedCountry')] if v) or '記載なし'}"
     J = ' ' if LANG == 'en' else ''; hook = q.replace('\n', J)
+    if style in ('scene', 'warp'): cr += f"\nScene / 景色: {a.photo_credit} (CC0){(' — ' + a.photo_place) if a.photo_place else ''}"
     if LANG == 'en':
-        cap = f"[YouTube Shorts title]\n{hook} (real recording) #Shorts\n\n[Caption]\n{hook}\n{how_e}\n\n{ne}{(' — ' + pe) if pe else ''}. Real field recording — nothing added.\n\n▶ Play this sound in the free web app: https://{URL}/\n\n— Recording credit —\n{cr}\nChanges: excerpt (start {st:.1f} s), loudness adjusted, visual added\n\n#naturesounds #fieldrecording #cymatics #soundvisualization #shapeofsound #shorts #saww\n"
+        cap = f"[YouTube Shorts title]\n{hook} (real recording) #Shorts\n\n[Caption]\n{hook}\n{how_e}\n\n{ne}{(' — ' + pe) if pe else ''}. Real field recording — nothing added.\n\n▶ Play this sound in the free web app: https://{URL}/\n\n— Recording credit —\n{cr}\nChanges: excerpt (start {st:.1f} s), loudness adjusted, visual added\n\n#naturesounds #fieldrecording #fractal #cymatics #soundvisualization #shapeofsound #shorts #saww\n"
     else:
-        cap = f"[YouTube Shorts title]\n{hook}【本物の録音】 #Shorts\n\n[Caption]\n{hook}\n{how_j}\n\n{ne}{(' — ' + pe) if pe else ''}. Real field recording.\n\n▶ この音をアプリで鳴らす（無料）: https://{URL}/\n\n— Recording credit / 録音クレジット —\n{cr}\nChanges / 加工: excerpt (start {st:.1f} s), loudness adjusted, visual added / 抜粋・音量の調整・映像の追加\n\n#音の形 #自然の音 #フィールドレコーディング #クラドニ図形 #サイマティクス #shorts #naturesounds #saww\n"
+        cap = f"[YouTube Shorts title]\n{hook}【本物の録音】 #Shorts\n\n[Caption]\n{hook}\n{how_j}\n\n{ne}{(' — ' + pe) if pe else ''}. Real field recording.\n\n▶ この音をアプリで鳴らす（無料）: https://{URL}/\n\n— Recording credit / 録音クレジット —\n{cr}\nChanges / 加工: excerpt (start {st:.1f} s), loudness adjusted, visual added / 抜粋・音量の調整・映像の追加\n\n#音の形 #自然の音 #フィールドレコーディング #フラクタル #クラドニ図形 #サイマティクス #shorts #naturesounds #saww\n"
     if not a.square: open(os.path.join(od, 'caption.txt'), 'w', encoding='utf-8').write(cap)
     print('made', mp4, flush=True); return mp4
 

@@ -161,7 +161,7 @@ def head(t,title,desc,path,ja,en,ld):
 <body>
 <a class="skip" href="#main">{'本文へ' if t['lang']=='ja' else 'Skip to content'}</a>
 <header class="top"><div class="wrap">
-<a class="brand" href="{t['home']}" aria-label="saww audio ecosystem"><img src="/assets/icon-site.svg" alt="" width="30" height="30"><span>saww<small>AUDIO ECOSYSTEM</small></span><em class="site-tag">{'公式サイト' if t['lang']=='ja' else 'Official site'}</em></a>
+<a class="brand" href="{t['home']}" aria-label="saww audio ecosystem"><img src="/assets/icon-site.svg" alt="" width="30" height="30"><span class="bname"><b>saww audio ecosystem</b><em class="site-tag">{'公式サイト' if t['lang']=='ja' else 'Official site'}</em></span></a>
 <nav class="links" aria-label="{'メニュー' if t['lang']=='ja' else 'Menu'}">{''.join(f'<a href="{(t["home"]+h) if h.startswith("#") else h}">{e(l)}</a>' for h,l in t['nav'])}<span class="langsw keep" role="group" aria-label="Language / 言語">{''.join(f'<a class="keep" data-lsw href="{h}" hreflang="{c}" lang="{c}"'+(' aria-current="true"' if c==t['lang'] else '')+f'>{l}</a>' for c,l,h in (('ja','日本語',('/' if path in ('/','/en/') else '/download/')),('en','EN',('/en/' if path in ('/','/en/') else '/en/download/'))))}</span><a class="btn primary small keep" data-keeplabel data-dl="{dl_json(t)}" href="{t['dlhref']}"><span class="t">{e(t['dl_default'][0])}</span></a></nav>
 </div></header>
 '''
@@ -218,7 +218,7 @@ def page_home(t):
     soc=''.join(f'<a class="sc" href="{u}"><span class="thumbs">{thumbs}</span><span><strong>{ICON[ic].replace("<svg ","<svg style=\"width:18px;height:18px;vertical-align:-3px;margin-right:6px\" ")}{e(n)}</strong><span>{e(d)}</span></span>{ICON["arrow"]}</a>' for ic,n,d,u in t['soc'])
     h+=f'''<main id="main">
 <section class="hero" aria-labelledby="h1"><div class="wrap hgrid" id="stage">
-<div class="hcopy"><h1 id="h1">{t['h1']}</h1><p class="lead">{e(t['lead'])}</p>
+<div class="hcopy"><p class="hname"><img src="/assets/icon-site.svg" alt="" width="40" height="40">saww audio ecosystem</p><h1 id="h1">{t['h1']}</h1><p class="lead">{e(t['lead'])}</p>
 <div class="ctas"><a class="btn primary" data-dl="{dl_json(t)}" href="{t['dlhref']}">{ICON['play'].replace('<svg ','<svg style="width:16px;height:16px" ')}<span class="t">{e(t['dl_default'][0])}</span></a><a class="btn ghost" href="{app_url(t)}">{ICON['globe']}{e(t['open_web'])}</a></div>
 <p class="note">{e(t['note'])}</p></div>
 <div class="hstage" id="shape">{stage(t)}</div>

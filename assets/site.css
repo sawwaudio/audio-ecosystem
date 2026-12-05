@@ -162,3 +162,12 @@ html[lang=ja] .hero h1{font-size:clamp(38px,4.9vw,76px);line-height:1.14;letter-
 .strip .pick strong{word-break:auto-phrase;line-break:strict}
 @media (min-width:1001px){.strip .pick{width:108px}}
 @media (max-width:1060px){nav.links a:not(.keep){display:none}}
+/* 名前（2026-12-06 オーナー「サイトに saww audio ecosystem って名前いれる」） */
+.brand .bname{display:flex!important;flex-direction:column;align-items:flex-start;gap:4px}
+.brand .bname b{font:650 17px/1 var(--la);letter-spacing:-.01em;color:var(--ink);white-space:nowrap}
+.brand .bname .site-tag{display:inline-block!important;margin:0;font-size:10px;padding:3px 7px}
+.hname{display:flex;align-items:center;gap:12px;margin:0 0 22px;font:650 clamp(20px,2vw,26px)/1.1 var(--la);letter-spacing:-.015em;color:var(--ink)}
+.hname img{width:40px;height:40px;border-radius:11px}
+@media (max-width:520px){.brand .bname b{font-size:15px}nav.links .btn.small{display:none}.langsw{margin-right:0}.hname{font-size:19px;margin-bottom:16px}.hname img{width:32px;height:32px;border-radius:9px}}
+@media (max-width:360px){.brand .bname b{font-size:13.5px}}
+@media (max-width:340px){.brand>img{display:none}}

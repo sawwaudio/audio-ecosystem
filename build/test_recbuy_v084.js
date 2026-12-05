@@ -25,7 +25,7 @@ async function page(tok,old=false){const cx=await b.newContext({viewport:{width:
  await pg.reload({waitUntil:'domcontentloaded'});await pg.waitForTimeout(1500);
  await pg.evaluate(()=>{const s=document.getElementById('plansSection');for(let n=s;n;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true});return {cx,pg,calls}}
 // 1. FREE には出さない
-{const {cx,pg}=await page(null);R.free=await pg.evaluate(()=>!!document.getElementById('recProgram'));ok('hidden_for_free',!R.free);await cx.close()}
+{const {cx,pg}=await page(null);await pg.waitForTimeout(800);R.free=await pg.evaluate(()=>{const w=document.getElementById('recProgram');return w?{summary:w.querySelector('summary').textContent,anon:/^[0-9a-f-]{36}$/.test(localStorage.getItem('saww_rec_anon')||'')}:null});ok('free_can_send_v109',!!R.free&&/クレジットに名前/.test(R.free.summary)&&R.free.anon);await cx.close()}
 // 2. PRO：送る（確認3つが必須・ヘッダーと中身）・自分の一覧
 {const {cx,pg,calls}=await page(await token('pro'));
  R.shown=await pg.evaluate(()=>!!document.getElementById('recProgram')&&!document.getElementById('recProgram').hidden&&!!document.querySelector('a[href="recording-program.html"]'));ok('shown_for_pro',R.shown);

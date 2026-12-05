@@ -963,6 +963,16 @@ var REC_PER_MONTH_APPROVED = 5;
 var REC_PER_MONTH_SUBMIT = 15;
 var REC_CREDIT_CENTS = 100;
 var REC_TERMS_VERSION = "2026-11-25";
+var REC_FREE_TERMS_VERSION = "2026-12-06";
+var REC_FREE_PER_MONTH = 5;
+var REC_FREE_PER_IP_DAY = 5;
+var REC_FREE_PENDING_MAX = 300;
+var ANON_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+async function ipKey(req) {
+  const ip = req.headers.get("CF-Connecting-IP") || "x";
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("saww-rec-ip:" + ip));
+  return [...new Uint8Array(d)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 var AUDIO_TYPES = /* @__PURE__ */ new Set(["audio/wav", "audio/x-wav", "audio/wave", "audio/flac", "audio/x-flac", "audio/aiff", "audio/x-aiff", "audio/mpeg", "audio/mp4", "audio/x-m4a", "audio/aac", "audio/ogg", "audio/opus", "audio/webm"]);
 var STUDIO_PUBLIC_KEY = { kty: "EC", crv: "P-256", x: "n9AJGHmG7scZ-sSMfgY60Q12HGtxBWAXGNnVGzi1ZsE", y: "_V3fn6OoOlvSlJxpX5I9bz2C-U-Ia7sKnFUtscsHNu4" };
 var STUDIO_AUDIENCES = ["https://sawwaudio.github.io/audio-ecosystem/", "https://sawwaudio.github.io/audio-ecosystem-sounds-1/"];
@@ -979,7 +989,7 @@ function corsFor(env, req) {
   const origin = req.headers.get("Origin") || "";
   const allow = String(env.ALLOWED_ORIGINS || (env.APP_URL ? new URL(env.APP_URL).origin : "")).split(",").map((s) => s.trim()).filter(Boolean);
   if (env.TEST_ORIGIN) allow.push(env.TEST_ORIGIN);
-  return allow.includes(origin) ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Saww-Admin, X-Saww-Meta", "Access-Control-Max-Age": "600", Vary: "Origin" } : {};
+  return allow.includes(origin) ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Saww-Admin, X-Saww-Meta, X-Saww-Anon", "Access-Control-Max-Age": "600", Vary: "Origin" } : {};
 }
 var out = (obj, status, h) => new Response(JSON.stringify(obj), { status: status || 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...h || {} } });
 async function verifyAdmin(req, env) {
@@ -1049,10 +1059,20 @@ async function recordingsRoute(req, env, deps) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
   if (path === "/recordings" && req.method === "POST") {
     const tok = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-    const pl = await deps.readToken(env, tok);
-    if (!pl || !pl.sub || pl.typ || pl.exp < Date.now() / 1e3) return out({ ok: false, error: "token" }, 401, h);
-    const rec = await deps.freshRec(env, pl.sub, 3600);
-    if (!deps.isPro(rec)) return out({ ok: false, error: "plan" }, 403, h);
+    const anon = (req.headers.get("X-Saww-Anon") || "").toLowerCase();
+    let pl = null, rec = null, free = false;
+    if (tok) {
+      pl = await deps.readToken(env, tok);
+      if (!pl || !pl.sub || pl.typ || pl.exp < Date.now() / 1e3) return out({ ok: false, error: "token" }, 401, h);
+      rec = await deps.freshRec(env, pl.sub, 3600);
+      if (!deps.isPro(rec)) {
+        if (!ANON_RE.test(anon)) return out({ ok: false, error: "plan" }, 403, h);
+        free = true;
+        pl = null;
+      }
+    } else if (ANON_RE.test(anon)) free = true;
+    else return out({ ok: false, error: "token" }, 401, h);
+    if (free) pl = { sub: "anon:" + anon };
     let meta;
     try {
       meta = fromB64uJSON(req.headers.get("X-Saww-Meta") || "");
@@ -1063,19 +1083,27 @@ async function recordingsRoute(req, env, deps) {
     if (!AUDIO_TYPES.has(type)) return out({ ok: false, error: "type" }, 415, h);
     const len = Number(req.headers.get("Content-Length") || 0);
     if (len > REC_MAX_BYTES) return out({ ok: false, error: "size" }, 413, h);
-    if (!meta || meta.terms !== REC_TERMS_VERSION || meta.own !== true || meta.noPeople !== true || meta.license !== true) return out({ ok: false, error: "terms" }, 400, h);
+    if (!meta || meta.terms !== (free ? REC_FREE_TERMS_VERSION : REC_TERMS_VERSION) || meta.own !== true || meta.noPeople !== true || meta.license !== true) return out({ ok: false, error: "terms" }, 400, h);
     const title = clip(meta.title, 120);
     if (title.length < 2) return out({ ok: false, error: "title" }, 400, h);
     const month = monthJST();
     const c = await counts(env, pl.sub, month);
-    if (c.submitted >= REC_PER_MONTH_SUBMIT) return out({ ok: false, error: "limit", month, ...c }, 429, h);
+    if (c.submitted >= (free ? REC_FREE_PER_MONTH : REC_PER_MONTH_SUBMIT)) return out({ ok: false, error: "limit", month, ...c }, 429, h);
+    let ipk = "";
+    if (free) {
+      ipk = "recip:" + await ipKey(req) + ":" + new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+      const n = Number(await env.SAWW_KV.get(ipk) || 0);
+      if (n >= REC_FREE_PER_IP_DAY) return out({ ok: false, error: "limit", scope: "day" }, 429, h);
+      const pend = Number(await env.SAWW_KV.get("recfree:pending") || 0);
+      if (pend >= REC_FREE_PENDING_MAX) return out({ ok: false, error: "busy" }, 503, h);
+    }
     const buf = await req.arrayBuffer();
     if (!buf.byteLength || buf.byteLength > REC_MAX_BYTES) return out({ ok: false, error: "size" }, 413, h);
     const id = crypto.randomUUID();
     const r = {
       id,
       cus: pl.sub,
-      plan: rec.plan === "semi" ? "semi" : "pro",
+      plan: free ? "free" : rec.plan === "semi" ? "semi" : "pro",
       month,
       at: Math.floor(Date.now() / 1e3),
       status: "pending",
@@ -1087,14 +1115,18 @@ async function recordingsRoute(req, env, deps) {
       credit: clip(meta.creditName, 60),
       gear: clip(meta.gear, 120),
       memo: clip(meta.memo, 500),
-      terms: REC_TERMS_VERSION,
+      terms: free ? REC_FREE_TERMS_VERSION : REC_TERMS_VERSION,
       name: clip(meta.fileName, 120)
     };
     await env.SAWW_KV.put("recaudio:" + id, buf, { metadata: { type } });
     await putRec(env, r);
     await env.SAWW_KV.put("recby:" + pl.sub + ":" + month + ":" + id, "1", { metadata: { status: "pending" } });
     await env.SAWW_KV.put("recq:" + String(r.at).padStart(12, "0") + ":" + id, "1", { metadata: { status: "pending" } });
-    return out({ ok: true, id, month, submitted: c.submitted + 1, approved: c.approved, limit: REC_PER_MONTH_APPROVED }, 200, h);
+    if (free) {
+      await env.SAWW_KV.put(ipk, String(Number(await env.SAWW_KV.get(ipk) || 0) + 1), { expirationTtl: 2 * 86400 });
+      await env.SAWW_KV.put("recfree:pending", String(Number(await env.SAWW_KV.get("recfree:pending") || 0) + 1));
+    }
+    return out({ ok: true, id, month, free, submitted: c.submitted + 1, approved: c.approved, limit: free ? REC_FREE_PER_MONTH : REC_PER_MONTH_APPROVED }, 200, h);
   }
   if (path === "/recordings/mine" && req.method === "POST") {
     let body = {};
@@ -1102,7 +1134,8 @@ async function recordingsRoute(req, env, deps) {
       body = await req.json();
     } catch (e) {
     }
-    const pl = await deps.readToken(env, body.token);
+    let pl = body.token ? await deps.readToken(env, body.token) : null;
+    if ((!pl || !pl.sub || pl.typ) && ANON_RE.test(String(body.anon || "").toLowerCase())) pl = { sub: "anon:" + String(body.anon).toLowerCase() };
     if (!pl || !pl.sub || pl.typ) return out({ ok: false, error: "token" }, 401, h);
     const month = monthJST();
     const keys = await listAll(env, "recby:" + pl.sub + ":", 200);
@@ -1127,7 +1160,7 @@ async function recordingsRoute(req, env, deps) {
         const r2 = await getRec(env, k.name.split(":").pop());
         if (!r2) continue;
         const c = await counts(env, r2.cus, r2.month);
-        items.push({ ...r2, monthApproved: c.approved, stripeUrl: "https://dashboard.stripe.com/customers/" + r2.cus });
+        items.push({ ...r2, monthApproved: c.approved, stripeUrl: r2.plan === "free" ? null : "https://dashboard.stripe.com/customers/" + r2.cus });
         if (items.length >= 50) break;
       }
       return out({ ok: true, items, autoCredit: !!env.STRIPE_CREDIT_KEY, limit: REC_PER_MONTH_APPROVED }, 200, h);
@@ -1149,7 +1182,14 @@ async function recordingsRoute(req, env, deps) {
       }
       if (r.status !== "pending") return out({ ok: false, error: "decided", status: r.status }, 409, h);
       const qKey = "recq:" + String(r.at).padStart(12, "0") + ":" + id, byKey = "recby:" + r.cus + ":" + r.month + ":" + id;
+      const freeDone = async () => {
+        if (r.plan === "free") {
+          const n = Number(await env.SAWW_KV.get("recfree:pending") || 0);
+          await env.SAWW_KV.put("recfree:pending", String(Math.max(0, n - 1)));
+        }
+      };
       if (body.action === "reject") {
+        await freeDone();
         r.status = "rejected";
         r.note = clip(body.note, 300);
         r.decidedAt = Math.floor(Date.now() / 1e3);
@@ -1162,8 +1202,9 @@ async function recordingsRoute(req, env, deps) {
       }
       if (body.action === "approve") {
         const c = await counts(env, r.cus, r.month);
-        if (c.approved >= REC_PER_MONTH_APPROVED) return out({ ok: false, error: "limit", approved: c.approved, limit: REC_PER_MONTH_APPROVED }, 409, h);
-        const cr = await creditCustomer(env, r);
+        if (r.plan !== "free" && c.approved >= REC_PER_MONTH_APPROVED) return out({ ok: false, error: "limit", approved: c.approved, limit: REC_PER_MONTH_APPROVED }, 409, h);
+        const cr = r.plan === "free" ? { mode: "none" } : await creditCustomer(env, r);
+        if (r.plan === "free") await freeDone();
         if (cr.mode === "error") return out({ ok: false, error: "stripe", detail: cr.error }, 502, h);
         r.status = "approved";
         r.note = clip(body.note, 300);
@@ -1173,7 +1214,7 @@ async function recordingsRoute(req, env, deps) {
         await putRec(env, r);
         await env.SAWW_KV.put(qKey, "1", { metadata: { status: "approved" } });
         await env.SAWW_KV.put(byKey, "1", { metadata: { status: "approved" } });
-        return out({ ok: true, status: "approved", credit: cr.mode, txn: cr.txn || null, stripeUrl: "https://dashboard.stripe.com/customers/" + r.cus, monthApproved: c.approved + 1 }, 200, h);
+        return out({ ok: true, status: "approved", credit: cr.mode, txn: cr.txn || null, stripeUrl: r.plan === "free" ? null : "https://dashboard.stripe.com/customers/" + r.cus, monthApproved: c.approved + 1 }, 200, h);
       }
       return out({ ok: false, error: "action" }, 400, h);
     }

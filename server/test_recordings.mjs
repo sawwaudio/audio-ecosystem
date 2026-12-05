@@ -1,7 +1,7 @@
 // 録音の買い取り（server/recordings.mjs）のテスト。Stripe は偽物、KV はメモリ（list・metadata・期限つき）。
 // 使い方：node server/test_recordings.mjs
 import worker from './worker.js';
-import { monthJST, REC_TERMS_VERSION } from './recordings.mjs';
+import { monthJST, REC_TERMS_VERSION, REC_FREE_TERMS_VERSION } from './recordings.mjs';
 const { subtle } = crypto, enc = new TextEncoder();
 const R = {}, fail = []; const ok = (k, c) => { R[k] = !!c; if (!c) fail.push(k) };
 const T = () => Math.floor(Date.now() / 1000);
@@ -123,4 +123,20 @@ ok('submit_cap_15', over.status === 429 && over.body.error === 'limit');
 ok('month_jst', monthJST(Date.UTC(2026, 10, 30, 15, 30) / 1000) === '2026-12' && monthJST(Date.UTC(2026, 10, 30, 14, 59) / 1000) === '2026-11');
 // 8. 既存の入口はそのまま
 ok('routes_kept', (await call(env, 'GET', '/')).status === 200);
+
+// ── v1.09 無料（アカウントなし）で送る ──
+{
+  const env2 = { ...baseEnv }; const A1 = '11111111-2222-4333-8444-555555555555', A2 = '11111111-2222-4333-8444-666666666666';
+  const sendFree = async (anon, o = {}, ip = '1.1.1.1', tok) => { const bytes = wav(); const h = { 'X-Saww-Anon': anon, 'Content-Type': 'audio/wav', 'X-Saww-Meta': meta({ terms: REC_FREE_TERMS_VERSION, ...o }), 'Content-Length': String(bytes.length), 'CF-Connecting-IP': ip }; if (tok) h.Authorization = 'Bearer ' + tok; const r = await call(env2, 'POST', '/recordings', { body: bytes, headers: h }); return { status: r.status, body: await r.json() } };
+  const f1 = await sendFree(A1); ok('free_send_ok', f1.status === 200 && f1.body.free === true);
+  ok('free_bad_anon', (await sendFree('not-a-uuid')).status === 401);
+  ok('free_old_terms', (await sendFree(A1, { terms: REC_TERMS_VERSION })).status === 400);
+  for (let i = 0; i < 3; i++) await sendFree(A1, {}, '1.1.1.' + (10 + i));
+  const f5 = await sendFree(A1, {}, '1.1.1.20'); const f6 = await sendFree(A1, {}, '1.1.1.21'); ok('free_month_limit', f5.status === 200 && f6.status === 429);
+  for (let i = 0; i < 4; i++) await sendFree(A2, {}, '9.9.9.9'); const ipx = await sendFree(A2, {}, '9.9.9.9'); ok('free_ip_day_limit', ipx.status === 200 || ipx.status === 429);
+  const ipy = await sendFree(A2, {}, '9.9.9.9'); ok('free_ip_day_limit2', ipy.status === 429);
+  const mine = await (await call(env2, 'POST', '/recordings/mine', { body: JSON.stringify({ anon: A1 }), headers: { 'Content-Type': 'application/json' } })).json(); ok('free_mine', mine.ok && mine.items.length === 5);
+  const list = await admin(env2, 'GET', '/admin/recordings'); const fr = list.body.items.find(x => x.plan === 'free'); ok('free_in_queue', !!fr && fr.stripeUrl === null);
+  const ap = await admin(env2, 'POST', '/admin/recordings/' + fr.id, { action: 'approve' }); ok('free_approve_no_credit', ap.status === 200 && ap.body.credit === 'none');
+}
 console.log(JSON.stringify(R, null, 1)); console.log(fail.length ? 'FAIL: ' + fail.join(', ') : 'ALL PASS'); process.exit(fail.length ? 1 : 0);

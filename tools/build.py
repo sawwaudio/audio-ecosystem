@@ -50,7 +50,7 @@ REELS=[ # (id, 型ja, 題ja, 型en, 題en)
 ]
 T={
 'ja':dict(lang='ja',other='en',other_label='EN',other_href='/en/',home='/',dlhref='/download/',
- title='saww audio ecosystem — 自然の音を、楽器のように鳴らす｜鳥・虫・雨の実録音で作曲するアプリ',
+ title='公式サイト｜saww audio ecosystem — 自然の音を、楽器のように鳴らすアプリ',
  desc=f'本物の自然の録音（鳥・虫・カエル・クジラ・雨）{FACTS["recs"]} 本と、実際に録音された楽器 {FACTS["inst_kinds"]} 種を重ね、ペダル・ルーパー・DAW で曲にする。ブラウザーで無料ではじめられ、Mac・Windows のアプリもあります。',
  nav=[('#shape','音の形'),('#features','できること'),('#watch','動画'),('#pricing','料金'),('/download/','ダウンロード')],
  eyebrow='NATURE AS AN INSTRUMENT',h1='<span class="nb">自然の音を、</span><span class="nb">楽器のように</span><span class="nb">鳴らす。</span>',
@@ -85,7 +85,7 @@ T={
  final_h='自然を、あなたの楽器に。',final_p='登録なしで、いますぐ鳴らせます。',
  foot_tag='自然の音を、楽器のように鳴らす。',foot_cols=[('アプリ',[('ブラウザーで開く',APP),('ダウンロード','/download/'),('Mac 版','/download/mac/'),('Windows 版','/download/windows/')]),('見る',[('YouTube',YT_CH),('音の形（再生リスト）',PL_JA),('Instagram',IG)]),('情報',[('クレジット',APP+'credits.html'),('プライバシーポリシー',APP+'privacy.html'),('特定商取引法に基づく表記',APP+'legal.html'),('お問い合わせ','mailto:info@saw-saww-official.com')])],
  # ダウンロードのページ
- d_title='ダウンロード — saww audio ecosystem（Mac・Windows・iPhone・Android）',d_desc='saww audio ecosystem を Mac・Windows のアプリとして入れる。iPhone・Android はホーム画面に追加。ブラウザーならインストール不要。',
+ d_title='ダウンロード｜saww audio ecosystem 公式サイト（Mac・Windows・iPhone・Android）',d_desc='saww audio ecosystem を Mac・Windows のアプリとして入れる。iPhone・Android はホーム画面に追加。ブラウザーならインストール不要。',
  d_h1='ダウンロード',d_lead2='あなたの端末に合わせたボタンを出しています。',
  d_auto={'mac':('Mac 版をダウンロード','macOS 11 以降 · Apple シリコン / Intel · .dmg'),'win':('Windows 版をダウンロード','Windows 10・11（64 ビット）· .exe'),'ios':('ホーム画面に追加する','Safari の共有ボタン → 「ホーム画面に追加」'),'android':('アプリとして入れる','Chrome のメニュー → 「アプリをインストール」'),'other':('ブラウザーで開く','インストールなしで、そのまま鳴らせます')},
  d_all='ほかの端末',d_first='初めて開く時',d_first_mac='Mac：ダウンロードした .dmg を開き、アプリを「アプリケーション」へ。最初の 1 回は、アプリを右クリック（control＋クリック）→「開く」→「開く」。開けない時は「システム設定」→「プライバシーとセキュリティ」の「このまま開く」。',
@@ -93,7 +93,7 @@ T={
  d_ios=['Safari で <a href="'+APP+'">アプリのページ</a>を開く','下の共有ボタン（四角から上向きの矢印）を押す','「ホーム画面に追加」→「追加」'],d_android=['Chrome で <a href="'+APP+'">アプリのページ</a>を開く','右上の「︙」を押す','「アプリをインストール」または「ホーム画面に追加」'],
  d_install='パソコンのブラウザーから',d_install_note='Chrome・Edge（Mac・Windows・Chromebook）でアプリのページを開くと、いちばん下に「アプリとして入れる」ボタンが出ます。',d_install_btn='アプリのページを開く',crumbs='ホーム'),
 'en':dict(lang='en',other='ja',other_label='日本語',other_href='/',home='/en/',dlhref='/en/download/',
- title='saww audio ecosystem — Play real nature recordings like instruments',
+ title='Official site｜saww audio ecosystem — play real nature recordings like instruments',
  desc=f'Layer {FACTS["recs"]} real field recordings of birds, insects, frogs, whales and rain with {FACTS["inst_kinds"]} real recorded instruments, then shape them into tracks with pedals, a looper and a DAW. Free in your browser, with apps for Mac and Windows.',
  nav=[('#shape','Shape of sound'),('#features','Features'),('#watch','Watch'),('#pricing','Pricing'),('/en/download/','Download')],
  eyebrow='NATURE AS AN INSTRUMENT',h1='<span class="nb">Play nature</span> <span class="nb">like an instrument.</span>',
@@ -127,7 +127,7 @@ T={
   ('Why does my Mac or PC show a warning?','The apps are not yet signed with Apple or Microsoft developer certificates. The download page explains how to open them.')],
  final_h='Make nature your instrument.',final_p='No sign-up. Start playing right now.',
  foot_tag='Play nature like an instrument.',foot_cols=[('App',[('Open in browser',APP+'?lang=en'),('Download','/en/download/'),('Mac','/download/mac/'),('Windows','/download/windows/')]),('Watch',[('YouTube',YT_CH),('The Shape of Sound',PL_EN),('Instagram',IG)]),('About',[('Credits',APP+'credits.html'),('Privacy',APP+'privacy.html'),('Legal notice (Japan)',APP+'legal.html'),('Contact','mailto:info@saw-saww-official.com')])],
- d_title='Download saww audio ecosystem — Mac, Windows, iPhone, Android',d_desc='Install saww audio ecosystem as a Mac or Windows app, or add it to your iPhone or Android home screen. No install needed in the browser.',
+ d_title='Download｜saww audio ecosystem official site — Mac, Windows, iPhone, Android',d_desc='Install saww audio ecosystem as a Mac or Windows app, or add it to your iPhone or Android home screen. No install needed in the browser.',
  d_h1='Download',d_lead2='We picked the right button for your device.',
  d_auto={'mac':('Download for Mac','macOS 11 or later · Apple silicon / Intel · .dmg'),'win':('Download for Windows','Windows 10 / 11 (64-bit) · .exe'),'ios':('Add to Home Screen','Safari Share button → “Add to Home Screen”'),'android':('Install the app','Chrome menu → “Install app”'),'other':('Open in your browser','Play right away, no install')},
  d_all='Other devices',d_first='Opening it the first time',d_first_mac='Mac: open the .dmg and drag the app to Applications. The first time, right-click (control-click) the app → Open → Open. If it still won’t open, go to System Settings → Privacy & Security and choose “Open Anyway”.',
@@ -153,7 +153,7 @@ def head(t,title,desc,path,ja,en,ld):
 <meta property="og:type" content="website"><meta property="og:site_name" content="saww audio ecosystem"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{SITE}{path.lstrip('/')}"><meta property="og:image" content="{SITE}assets/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="saww audio ecosystem"><meta property="og:locale" content="{'ja_JP' if t['lang']=='ja' else 'en_US'}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="/assets/icon-small.svg"><link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="/assets/icon-site-small.svg"><link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-site-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=site"><meta name="apple-mobile-web-app-title" content="{'SAWW 公式サイト' if t['lang']=='ja' else 'SAWW site'}">
 <link rel="preconnect" href="https://i.ytimg.com" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=3">
 <script type="application/ld+json">{json.dumps(ld,ensure_ascii=False)}</script>
@@ -161,14 +161,14 @@ def head(t,title,desc,path,ja,en,ld):
 <body>
 <a class="skip" href="#main">{'本文へ' if t['lang']=='ja' else 'Skip to content'}</a>
 <header class="top"><div class="wrap">
-<a class="brand" href="{t['home']}" aria-label="saww audio ecosystem"><img src="/assets/icon.svg" alt="" width="30" height="30"><span>saww<small>AUDIO ECOSYSTEM</small></span></a>
+<a class="brand" href="{t['home']}" aria-label="saww audio ecosystem"><img src="/assets/icon-site.svg" alt="" width="30" height="30"><span>saww<small>AUDIO ECOSYSTEM</small></span><em class="site-tag">{'公式サイト' if t['lang']=='ja' else 'Official site'}</em></a>
 <nav class="links" aria-label="{'メニュー' if t['lang']=='ja' else 'Menu'}">{''.join(f'<a href="{(t["home"]+h) if h.startswith("#") else h}">{e(l)}</a>' for h,l in t['nav'])}<a class="lang keep" href="{t['other_href'] if path in ('/','/en/') else ('/download/' if t['lang']=='en' else '/en/download/')}" hreflang="{t['other']}" lang="{t['other']}">{t['other_label']}</a><a class="btn primary small keep" data-dl="{dl_json(t)}" href="{t['dlhref']}"><span class="t">{e(t['dl_default'][0])}</span></a></nav>
 </div></header>
 '''
 def foot(t):
     cols=''.join(f'<div><h4>{e(h)}</h4><nav>{"".join(f"<a href=\"{u}\">{e(l)}</a>" for l,u in ls)}</nav></div>' for h,ls in t['foot_cols'])
     return f'''<footer><div class="wrap">
-<div><a class="brand" href="{t['home']}"><img src="/assets/icon.svg" alt="" width="30" height="30"><span>saww<small>AUDIO ECOSYSTEM</small></span></a><p style="margin:14px 0 4px">{e(t['foot_tag'])}</p><p style="margin:0;color:var(--dim)">© 2026 saw</p></div>
+<div><a class="brand" href="{t['home']}"><img src="/assets/icon-site.svg" alt="" width="30" height="30"><span>saww<small>AUDIO ECOSYSTEM</small></span></a><p style="margin:14px 0 4px">{e(t['foot_tag'])}</p><p style="margin:0;color:var(--dim)">© 2026 saw</p></div>
 {cols}
 </div></footer>
 <script src="/assets/site.js?v=3" defer></script>
@@ -177,7 +177,7 @@ def foot(t):
 def ld_app(t,url):
     return [{"@context":"https://schema.org","@type":"SoftwareApplication","name":"saww audio ecosystem","alternateName":"SAWW","url":url,"applicationCategory":"MultimediaApplication","applicationSubCategory":"Music","operatingSystem":"Web, macOS, Windows, iOS, Android","inLanguage":["ja","en"],"description":t['desc'],"image":SITE+"assets/og.jpg","screenshot":SITE+"assets/daw-wide.webp",
  "offers":[{"@type":"Offer","name":"FREE","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"SEMI-PRO","price":"5","priceCurrency":"USD"},{"@type":"Offer","name":"PRO","price":"9.99","priceCurrency":"USD"}],
- "downloadUrl":[DL['mac'],DL['win']],"publisher":{"@type":"Organization","name":"saw","url":SITE,"logo":SITE+"assets/icon-512.png","email":"info@saw-saww-official.com","sameAs":[IG,YT_CH]}},
+ "downloadUrl":[DL['mac'],DL['win']],"publisher":{"@type":"Organization","name":"saw","url":SITE,"logo":SITE+"assets/icon-site-512.png","email":"info@saw-saww-official.com","sameAs":[IG,YT_CH]}},
  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in t['faq']]}]
 def video_ld(t):
     return [{"@context":"https://schema.org","@type":"VideoObject","name":(n if t['lang']=='ja' else ne),"description":(t['stage_p']),"thumbnailUrl":SITE+f"assets/v/{f}.webp","contentUrl":SITE+f"assets/v/{f}.mp4","uploadDate":"2026-12-05","duration":"PT12S"} for f,n,p,ne,pe,c in STAGE]

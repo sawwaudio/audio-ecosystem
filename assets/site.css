@@ -111,3 +111,6 @@ footer h4{margin:0 0 10px;font:700 12px/1 var(--la);letter-spacing:.16em;color:v
 .fm.phone{justify-self:center;width:fit-content;max-width:100%}.fm.phone img{max-height:620px;width:auto}
 h1,h2,h3,.lead,.sec-lead,.rt{word-break:auto-phrase}.sound{white-space:nowrap;flex:none}
 @media (max-width:700px){.hud .now span{display:none}.hud .now b{font-size:17px}}
+/* 公式サイトの印（アプリ本体と見分ける。サイトは明るい地のロゴ、アプリは暗い地のロゴ） */
+.site-tag{font:600 11px/1 var(--jp);font-style:normal;letter-spacing:.06em;color:var(--ink);background:rgba(244,239,227,.08);border:1px solid var(--line2);padding:5px 8px;border-radius:999px;margin-left:4px;white-space:nowrap}
+@media (max-width:700px){.site-tag{display:inline-block;padding:4px 7px;font-size:10.5px}}

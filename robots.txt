@@ -1,57 +1,143 @@
-# saww audio ecosystem — AI crawlers are not permitted (see /audio-ecosystem/ai-policy.html)
+# saww audio ecosystem — robots.txt（2026-12-05）
+# AI の学習には使えません / No AI training: https://sawwaudio.github.io/audio-ecosystem/ai-policy.html
+# AI の検索・回答は、公式サイトのページだけ読めます（アプリと音源は不可）。
+# AI search and answer agents may read the official site pages only (not the app or the recordings).
+
 User-agent: GPTBot
 Disallow: /
-User-agent: ChatGPT-User
-Disallow: /
-User-agent: OAI-SearchBot
-Disallow: /
+
 User-agent: ClaudeBot
 Disallow: /
-User-agent: Claude-User
-Disallow: /
-User-agent: Claude-SearchBot
-Disallow: /
+
 User-agent: anthropic-ai
 Disallow: /
+
 User-agent: Google-Extended
 Disallow: /
+
 User-agent: Applebot-Extended
 Disallow: /
+
 User-agent: CCBot
 Disallow: /
-User-agent: PerplexityBot
-Disallow: /
-User-agent: Perplexity-User
-Disallow: /
+
 User-agent: Bytespider
 Disallow: /
+
 User-agent: Meta-ExternalAgent
 Disallow: /
-User-agent: Meta-ExternalFetcher
-Disallow: /
+
 User-agent: FacebookBot
 Disallow: /
+
 User-agent: Amazonbot
 Disallow: /
+
 User-agent: cohere-ai
 Disallow: /
+
 User-agent: cohere-training-data-crawler
 Disallow: /
+
 User-agent: Diffbot
 Disallow: /
-User-agent: DuckAssistBot
-Disallow: /
-User-agent: MistralAI-User
-Disallow: /
-User-agent: YouBot
-Disallow: /
+
 User-agent: Timpibot
 Disallow: /
+
 User-agent: omgili
 Disallow: /
+
 User-agent: ImagesiftBot
 Disallow: /
+
 User-agent: img2dataset
+Disallow: /
+
+User-agent: YouBot
+Disallow: /
+
+User-agent: Meta-ExternalFetcher
+Disallow: /
+
+User-agent: OAI-SearchBot
+Allow: /$
+Allow: /en/
+Allow: /download/
+Allow: /llms.txt
+Allow: /assets/
+Disallow: /audio-ecosystem/
+Disallow: /audio-ecosystem-sounds-1/
+Disallow: /
+
+User-agent: ChatGPT-User
+Allow: /$
+Allow: /en/
+Allow: /download/
+Allow: /llms.txt
+Allow: /assets/
+Disallow: /audio-ecosystem/
+Disallow: /audio-ecosystem-sounds-1/
+Disallow: /
+
+User-agent: Claude-SearchBot
+Allow: /$
+Allow: /en/
+Allow: /download/
+Allow: /llms.txt
+Allow: /assets/
+Disallow: /audio-ecosystem/
+Disallow: /audio-ecosystem-sounds-1/
+Disallow: /
+
+User-agent: Claude-User
+Allow: /$
+Allow: /en/
+Allow: /download/
+Allow: /llms.txt
+Allow: /assets/
+Disallow: /audio-ecosystem/
+Disallow: /audio-ecosystem-sounds-1/
+Disallow: /
+
+User-agent: PerplexityBot
+Allow: /$
+Allow: /en/
+Allow: /download/
+Allow: /llms.txt
+Allow: /assets/
+Disallow: /audio-ecosystem/
+Disallow: /audio-ecosystem-sounds-1/
+Disallow: /
+
+User-agent: Perplexity-User
+Allow: /$
+Allow: /en/
+Allow: /download/
+Allow: /llms.txt
+Allow: /assets/
+Disallow: /audio-ecosystem/
+Disallow: /audio-ecosystem-sounds-1/
+Disallow: /
+
+User-agent: DuckAssistBot
+Allow: /$
+Allow: /en/
+Allow: /download/
+Allow: /llms.txt
+Allow: /assets/
+Disallow: /audio-ecosystem/
+Disallow: /audio-ecosystem-sounds-1/
+Disallow: /
+
+User-agent: MistralAI-User
+Allow: /$
+Allow: /en/
+Allow: /download/
+Allow: /llms.txt
+Allow: /assets/
+Disallow: /audio-ecosystem/
+Disallow: /audio-ecosystem-sounds-1/
 Disallow: /
 
 # Ordinary search engines may index the public pages

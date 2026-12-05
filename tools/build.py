@@ -149,7 +149,7 @@ def head(t,title,desc,path,ja,en,ld):
 <link rel="canonical" href="{SITE}{path.lstrip('/')}">
 <link rel="alternate" hreflang="ja" href="{SITE}{ja.lstrip('/')}"><link rel="alternate" hreflang="en" href="{SITE}{en.lstrip('/')}"><link rel="alternate" hreflang="x-default" href="{SITE}{ja.lstrip('/')}">
 <meta name="theme-color" content="#07090a"><meta name="color-scheme" content="dark">
-<meta name="robots" content="index,follow,noai,noimageai"><meta name="tdm-reservation" content="1"><meta name="tdm-policy" content="{APP}ai-policy.html">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1,noai,noimageai"><meta name="tdm-reservation" content="1"><meta name="tdm-policy" content="{APP}ai-policy.html">
 <meta property="og:type" content="website"><meta property="og:site_name" content="saww audio ecosystem"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{SITE}{path.lstrip('/')}"><meta property="og:image" content="{SITE}assets/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="saww audio ecosystem"><meta property="og:locale" content="{'ja_JP' if t['lang']=='ja' else 'en_US'}">
 <meta name="twitter:card" content="summary_large_image">
@@ -274,3 +274,43 @@ for u in ('audio-ecosystem/','audio-ecosystem/app.html','audio-ecosystem/credits
 sm.append('</urlset>')
 open(os.path.join(ROOT,'sitemap.xml'),'w').write('\n'.join(sm)+'\n')
 print('built',list(out))
+
+# ── AI の検索・回答からの発見（2026-12-06 オーナー「AIがサイト発見しやすく」）──
+# 公式サイトのページだけ、AI の検索・回答用のクローラーと、人が頼んだ時の取得を許す。
+# 学習用のクローラーは今まで通り全部断る。アプリ（/audio-ecosystem/）と音源（/audio-ecosystem-sounds-1/）は AI にはどれも許さない。
+TRAIN=['GPTBot','ClaudeBot','anthropic-ai','Google-Extended','Applebot-Extended','CCBot','Bytespider','Meta-ExternalAgent','FacebookBot','Amazonbot','cohere-ai','cohere-training-data-crawler','Diffbot','Timpibot','omgili','ImagesiftBot','img2dataset','YouBot','Meta-ExternalFetcher']
+SEARCH=['OAI-SearchBot','ChatGPT-User','Claude-SearchBot','Claude-User','PerplexityBot','Perplexity-User','DuckAssistBot','MistralAI-User']
+rb=['# saww audio ecosystem — robots.txt（'+FACTS['updated']+'）','# AI の学習には使えません / No AI training: '+APP+'ai-policy.html','# AI の検索・回答は、公式サイトのページだけ読めます（アプリと音源は不可）。','# AI search and answer agents may read the official site pages only (not the app or the recordings).','']
+for b in TRAIN:rb+=[f'User-agent: {b}','Disallow: /','']
+for b in SEARCH:rb+=[f'User-agent: {b}','Allow: /$','Allow: /en/','Allow: /download/','Allow: /llms.txt','Allow: /assets/','Disallow: /audio-ecosystem/','Disallow: /audio-ecosystem-sounds-1/','Disallow: /','']
+rb+=['# Ordinary search engines may index the public pages','User-agent: *','Allow: /','',f'Sitemap: {SITE}sitemap.xml','']
+open(os.path.join(ROOT,'robots.txt'),'w',encoding='utf-8').write('\n'.join(rb))
+J,E=T['ja'],T['en']
+llms=f"""# saww audio ecosystem (SAWW)
+
+> A free instrument app that lets you play real nature field recordings — birds, insects, frogs, whales, rain — like instruments, layered with real recorded instruments. Made in Japan by saw, an independent maker. Runs in the browser and as an app on Mac, Windows, iPhone and Android.
+> 本物の自然の録音（鳥・虫・カエル・クジラ・雨）を楽器のように鳴らし、実際に録音された楽器と重ねて曲にする、無料から使えるアプリ。日本の個人制作（屋号 saw）。
+
+## Key facts
+- {FACTS['recs']} real field recordings; {FACTS['inst_kinds']} kinds of real recorded instruments ({FACTS['inst_samples']} samples); {FACTS['pedals']} effect pedals; {FACTS['loops']}-channel looper.
+- No synthesized animal calls. Every recording is credited with who recorded it, where, and its license (CC0, public domain or CC BY; a few CC BY-SA recordings are used only inside the app, never in videos or live streams).
+- "The Shape of Sound" (音の形): visuals drawn only from each recording's waveform; salt and water patterns are computed simulations.
+- Plans: FREE (US$0), SEMI-PRO (US$5/month), PRO (US$9.99/month). Payments by Stripe.
+- Recordings and content may not be used for AI training.
+
+## Official pages
+- [Official site (English)]({SITE}en/): overview, features, videos, pricing, FAQ
+- [公式サイト（日本語）]({SITE}): 概要・機能・動画・料金・よくある質問
+- [Download (English)]({SITE}en/download/) / [ダウンロード]({SITE}download/)
+- [Open the app in your browser]({APP}?lang=en)
+- [Credits — every recording and its license]({APP}credits.html)
+- [Privacy]({APP}privacy.html) · [Terms]({APP}terms.html) · [AI policy]({APP}ai-policy.html)
+
+## Videos
+- [YouTube channel]({YT_CH})
+- [The Shape of Sound (English playlist)]({PL_EN}) / [音の形（日本語の再生リスト）]({PL_JA})
+- [Instagram]({IG})
+
+## FAQ
+""" + "\n".join(f"- **{q}** {a}" for q,a in E['faq']) + "\n\n## よくある質問\n" + "\n".join(f"- **{q}** {a}" for q,a in J['faq']) + f"\n\nContact: info@saw-saww-official.com · Updated {FACTS['updated']}\n"
+open(os.path.join(ROOT,'llms.txt'),'w',encoding='utf-8').write(llms)

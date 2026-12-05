@@ -1,0 +1,42 @@
+# saww audio ecosystem (SAWW)
+
+> A free instrument app that lets you play real nature field recordings — birds, insects, frogs, whales, rain — like instruments, layered with real recorded instruments. Made in Japan by saw, an independent maker. Runs in the browser and as an app on Mac, Windows, iPhone and Android.
+> 本物の自然の録音（鳥・虫・カエル・クジラ・雨）を楽器のように鳴らし、実際に録音された楽器と重ねて曲にする、無料から使えるアプリ。日本の個人制作（屋号 saw）。
+
+## Key facts
+- 165 real field recordings; 50 kinds of real recorded instruments (275 samples); 100 effect pedals; 6-channel looper.
+- No synthesized animal calls. Every recording is credited with who recorded it, where, and its license (CC0, public domain or CC BY; a few CC BY-SA recordings are used only inside the app, never in videos or live streams).
+- "The Shape of Sound" (音の形): visuals drawn only from each recording's waveform; salt and water patterns are computed simulations.
+- Plans: FREE (US$0), SEMI-PRO (US$5/month), PRO (US$9.99/month). Payments by Stripe.
+- Recordings and content may not be used for AI training.
+
+## Official pages
+- [Official site (English)](https://sawwaudio.github.io/en/): overview, features, videos, pricing, FAQ
+- [公式サイト（日本語）](https://sawwaudio.github.io/): 概要・機能・動画・料金・よくある質問
+- [Download (English)](https://sawwaudio.github.io/en/download/) / [ダウンロード](https://sawwaudio.github.io/download/)
+- [Open the app in your browser](https://sawwaudio.github.io/audio-ecosystem/?lang=en)
+- [Credits — every recording and its license](https://sawwaudio.github.io/audio-ecosystem/credits.html)
+- [Privacy](https://sawwaudio.github.io/audio-ecosystem/privacy.html) · [Terms](https://sawwaudio.github.io/audio-ecosystem/terms.html) · [AI policy](https://sawwaudio.github.io/audio-ecosystem/ai-policy.html)
+
+## Videos
+- [YouTube channel](https://www.youtube.com/@sawwaudioecosystem)
+- [The Shape of Sound (English playlist)](https://www.youtube.com/playlist?list=PLfeDIL4Z0C6g) / [音の形（日本語の再生リスト）](https://www.youtube.com/playlist?list=PLY0ansQd9b3w)
+- [Instagram](https://www.instagram.com/saww_audio_ecosystem/)
+
+## FAQ
+- **Is it free?** Yes. Without an account you can play nature and instruments, use 2 pedals and export reel videos. Every recording comes with SEMI-PRO; all 100 pedals, the DAW and audio file export come with PRO.
+- **Are the recordings real?** Yes. All 165 are real field recordings — no synthesized calls. The recordist, location, date and license of each are listed in the app’s credits.
+- **Can I use exports in my own work?** Exports include credits for every recording used. Follow each recording’s license (CC0, public domain or Creative Commons); some require attribution.
+- **Does it work offline?** Sounds you have played are kept on your device, so they play offline afterwards. You need a connection the first time.
+- **How are the “shape of sound” videos made?** Each picture plots the recording’s waveform against itself a moment earlier (a phase portrait). Pitch and overtones decide the shape; nothing is drawn by hand and the audio is not processed.
+- **Why does my Mac or PC show a warning?** The apps are not yet signed with Apple or Microsoft developer certificates. The download page explains how to open them.
+
+## よくある質問
+- **無料で使えますか？** はい。アカウントなしで、自然の音と楽器を鳴らし、ペダル 2 種を使い、リール動画を書き出せます。すべての録音は SEMI-PRO から、100 種類すべてのペダル・DAW・音声ファイルの書き出しは PRO です。
+- **本物の録音ですか？** はい。165 本すべてが実際の野外録音で、合成した鳴き声は使っていません。録った人・録音地・録音日・ライセンスはアプリのクレジットで確認できます。
+- **書き出した音を自分の作品に使えますか？** 書き出すと、使った録音のクレジットが自動で付きます。録音ごとのライセンス（CC0・パブリックドメイン・クリエイティブ・コモンズ）に従って使ってください。クレジットの表記が要る録音もあります。
+- **電波がない場所でも使えますか？** 一度鳴らした音は端末に保存されるので、次からはオフラインでも鳴ります。最初の 1 回だけ接続が必要です。
+- **「音の形」の映像はどうやって作っていますか？** 録音の波を、「いま」と「少し前」の 2 つの軸に描いた図（位相の図）です。声の高さと倍音で形が決まり、絵を足したり音を加工したりはしていません。
+- **Mac・Windows のアプリで警告が出るのはなぜですか？** いまはまだ Apple・Microsoft の開発者の署名を付けていないためです。開き方はダウンロードのページに書いています。
+
+Contact: info@saw-saww-official.com · Updated 2026-12-05

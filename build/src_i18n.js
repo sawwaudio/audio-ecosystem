@@ -13,6 +13,9 @@ const LANGS=['ja','en','es','pt','de','fr','ko','zh'],LANG_NAMES={ja:'日本語'
 let XL={};try{XL=JSON.parse(document.getElementById('ae-i18n-x').textContent)}catch(e){XL={}}
 function pickLang(v){v=String(v||'').toLowerCase();if(LANGS.includes(v))return v;const p=v.split(/[-_]/)[0];return LANGS.includes(p)?p:null}
 const EXACT={
+// v1.05
+'音の形':'Shape of sound','線':'Line','塩の模様':'Salt pattern','水面の模様':'Water pattern','音の形・線':'Shape of sound · line','音の形・塩の模様':'Shape of sound · salt','音の形・水面の模様':'Shape of sound · water',
+
 // v1.04
 'DAW は PRO で使えます。':'The DAW is available with PRO.',
 

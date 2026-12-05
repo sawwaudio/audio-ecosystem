@@ -54,25 +54,45 @@ function shpScenePick(){const RI=window.__reelImg;if(!RI)return null;const b=RI.
  if(SHP_SCENES.length){const s=SHP_SCENES[shpSceneIdx%SHP_SCENES.length];const e=RI.canvasImage(s.src);if(e.ok)return {img:e.img,credit:s.credit}}
  const n=typeof reelNowPlaying==='function'?reelNowPlaying()[0]:null;const ph=n?RI.subj(n.id||(n.r&&n.r.id)):null;if(ph&&ph.e&&ph.e.ok)return {img:ph.e.img,credit:ph.credit||(ph.p?(ph.p.author+' · '+ph.p.license):'')};return null}
 function shpGrain(){if(!SHP.grain){SHP.grain=[];for(let k=0;k<4;k++){const cv=document.createElement('canvas');cv.width=270;cv.height=480;const g=cv.getContext('2d'),im=g.createImageData(270,480),d=im.data;for(let i=0;i<d.length;i+=4){const v=128+(Math.random()+Math.random()+Math.random()-1.5)*70;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}g.putImageData(im,0,0);SHP.grain.push(cv)}}return SHP.grain[(SHP.gi=(SHP.gi||0)+1)%4]}
-function shpScene(c,v){const H=SHP,S=shpSaltUpdate(v);shpSaltPaint(S,[0,0,0],[255,236,196],1.8);
- H.lit=(H.lit||0)+(((H.on?Math.min(1,H.amp):0)-(H.lit||0))*.06);const sc=shpScenePick(),t=v.t;
+// 景色が歪む（v1.08・オーナー 2026-12-06「画面がサイケに歪む感じ」）：景色の写真を、声で動く流れ（二重のドメインワープ）で液体のように歪ませる。
+// 声の強さ＝歪みの大きさ、声の高さ＝うねりの細かさと色のずれ、声の立ち上がり＝中心から広がる波紋。RGB を少しずらし、色相を場所ごとにゆらす。
+// WebGL で 540×960 に描いて引き伸ばす。WebGL が使えない端末では、横の帯をずらす簡易版。
+const SHP_WARP_FS=`precision mediump float;varying vec2 vUv;uniform sampler2D img;uniform float t,k,st,cs,hs,z,asp,ia;uniform vec4 rip[4];
+vec3 hue(vec3 c,float a){const vec3 w=vec3(.57735);float ca=cos(a);return c*ca+cross(w,c)*sin(a)+w*dot(w,c)*(1.-ca);}
+void main(){vec2 u=vec2(vUv.x,(1.-vUv.y)*asp);float T=6.2831853;
+ vec2 q=vec2(sin(T*k*u.y+2.*t)+.6*sin(T*1.7*k*u.x-3.*t+1.3),sin(T*k*u.x-t+.7)+.6*sin(T*1.3*k*u.y+4.*t));vec2 u2=u+.12*q;
+ vec2 d=st*vec2(sin(T*.9*k*u2.y+3.*t)+.35*sin(T*1.6*k*u2.x+5.*t),sin(T*.9*k*u2.x-2.*t+2.1)+.35*sin(T*1.7*k*u2.y-6.*t));
+ vec2 cc=vec2(.5,.5*asp);for(int i=0;i<4;i++){float e=rip[i].x;if(e<0.||e>3.)continue;vec2 r=u-cc;float rr=length(r)+1e-4;d+=rip[i].y*.03*exp(-e*1.4)*sin(T*(rr*9.-e*1.6))*exp(-pow((rr-e*.32)/.18,2.))*r/rr;}
+ vec2 p=u+d;vec2 g=vec2((p.x-.5)/z+.5,((p.y/asp)-.5)/z+.5);vec2 dd=vec2(d.x,d.y/asp)*cs;
+ vec2 tl=vec2(1.)-abs(mod(vec2(g),2.)-1.);vec2 ga=1.-abs(mod(g+dd,2.)-1.),gb=1.-abs(mod(g-dd,2.)-1.);
+ vec3 col=vec3(texture2D(img,ga).r,texture2D(img,tl).g,texture2D(img,gb).b);col=hue(col,hs*sin(T*(1.1*u.x+.7*u.y)+2.*t));
+ float l=dot(col,vec3(.299,.587,.114));col=mix(vec3(l),col,1.12+.2*ia);vec2 vv=(vUv-.5)/.6;col*=clamp(1.1-.5*dot(vv,vv),.5,1.);gl_FragColor=vec4(col,1.);}`;
+function shpWarpGL(){const H=SHP;if(H.wgl!==undefined)return H.wgl;H.wgl=null;try{const cv=document.createElement('canvas');cv.width=540;cv.height=960;const gl=cv.getContext('webgl',{preserveDrawingBuffer:true,premultipliedAlpha:false});if(!gl)return null;
+ const sh=(ty,src)=>{const o=gl.createShader(ty);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+ const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 vUv;void main(){vUv=a*.5+.5;gl_Position=vec4(a,0.,1.);}'));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,SHP_WARP_FS));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error('link');gl.useProgram(pr);
+ const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const al=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
+ const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ const U={};for(const n of ['t','k','st','cs','hs','z','asp','ia','rip'])U[n]=gl.getUniformLocation(pr,n);
+ const tc=document.createElement('canvas');tc.width=720;tc.height=1280;H.wgl={cv,gl,U,tc,tcx:tc.getContext('2d'),src:null}}catch(e){H.wgl=null}return H.wgl}
+function shpScene(c,v){const H=SHP,sc=shpScenePick();const dt=Math.min(.1,v.dt||0);
+ if(!H.wp)H.wp={amp:0,p:.5,t:0,rip:[],last:0};const W=H.wp;const r=H.on?Math.min(1.2,H.amp):0;
+ if(H.on&&H.fr){const q=Math.log(H.f/H.fr)/Math.log(4)+.5;W.p+=(Math.max(0,Math.min(1,q))-W.p)*.06}
+ W.amp+=(r-W.amp)*(r>W.amp?.18:.04);W.t+=dt;if(H.on&&r-W.last>.25&&(!W.rip.length||W.t-W.rip[W.rip.length-1][0]>.45))W.rip.push([W.t,Math.min(1,r)]);W.last=r;W.rip=W.rip.filter(q=>W.t-q[0]<3).slice(-4);
  c.save();c.globalCompositeOperation='source-over';c.globalAlpha=1;c.fillStyle='#0b0d0b';c.fillRect(0,0,REEL_W,REEL_H);
- if(sc)window.__reelImg.cover(c,sc.img,0,0,REEL_W,REEL_H,1.04+.012*Math.sin(t*.21));
- // 暖かい色と周辺減光
- c.globalCompositeOperation='soft-light';c.fillStyle='rgba(255,170,90,.32)';c.fillRect(0,0,REEL_W,REEL_H);
- c.globalCompositeOperation='multiply';const vg=c.createRadialGradient(REEL_W/2,REEL_H*.48,REEL_H*.2,REEL_W/2,REEL_H*.5,REEL_H*.72);vg.addColorStop(0,'rgba(255,255,255,1)');vg.addColorStop(1,'rgba(70,60,50,1)');c.fillStyle=vg;c.fillRect(0,0,REEL_W,REEL_H);
- // 模様：音が強いほどはっきり。周りはぼかして景色に溶かす
- if(!H.mask){H.mask=document.createElement('canvas');H.mask.width=H.mask.height=720}const m=H.mask.getContext('2d');m.globalCompositeOperation='source-over';m.clearRect(0,0,720,720);m.imageSmoothingEnabled=true;m.drawImage(S.cv,0,0,720,720);
- m.globalCompositeOperation='destination-in';const rg=m.createRadialGradient(360,360,120,360,360,360);rg.addColorStop(0,'rgba(0,0,0,1)');rg.addColorStop(1,'rgba(0,0,0,0)');m.fillStyle=rg;m.fillRect(0,0,720,720);
- const D=REEL_W*1.25,X=(REEL_W-D)/2,Y=REEL_H*.52-D/2,a=.2+.75*H.lit;c.globalCompositeOperation='screen';c.filter='blur(10px)';c.globalAlpha=a*.7;c.drawImage(H.mask,X,Y,D,D);c.filter='none';c.globalAlpha=a;c.drawImage(H.mask,X,Y,D,D);
- // フィルムの粒
- c.globalCompositeOperation='overlay';c.globalAlpha=.10;c.imageSmoothingEnabled=false;c.drawImage(shpGrain(),0,0,REEL_W,REEL_H);c.imageSmoothingEnabled=true;
+ const G=sc?shpWarpGL():null;
+ if(G){if(G.src!==sc.img){G.tcx.fillStyle='#000';G.tcx.fillRect(0,0,720,1280);window.__reelImg.cover(G.tcx,sc.img,0,0,720,1280,1.12);const gl=G.gl;gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,G.tc);G.src=sc.img}
+  const gl=G.gl,U=G.U,om=2*Math.PI/14;gl.viewport(0,0,540,960);gl.uniform1f(U.t,W.t*om);gl.uniform1f(U.k,.7+1.1*W.p);gl.uniform1f(U.st,.016+.04*W.amp);gl.uniform1f(U.cs,.10+.22*W.amp);
+  gl.uniform1f(U.hs,(5+16*W.amp+6*W.p)*Math.PI/90);gl.uniform1f(U.z,1+.03*(1-Math.cos(om*W.t))/2);gl.uniform1f(U.asp,REEL_H/REEL_W);gl.uniform1f(U.ia,W.amp);
+  const rp=new Float32Array(16).fill(-1);W.rip.forEach((q,i)=>{rp[i*4]=W.t-q[0];rp[i*4+1]=q[1]});gl.uniform4fv(U.rip,rp);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  c.imageSmoothingEnabled=true;c.drawImage(G.cv,0,0,REEL_W,REEL_H)}
+ else if(sc){// WebGL なし：横の帯を声でずらす
+  const N=64,hh=REEL_H/N,amp=(14+70*W.amp),k=.7+1.1*W.p;for(let i=0;i<N;i++){const y=i*hh,dx=amp*Math.sin(i/N*6.283*k*2+W.t*.9)+amp*.4*Math.sin(i/N*6.283*k*5-W.t*1.7);c.save();c.beginPath();c.rect(0,y,REEL_W,hh+1);c.clip();window.__reelImg.cover(c,sc.img,dx,0,REEL_W,REEL_H,1.12);c.restore()}}
  c.restore();
  // 小さなクレジットだけ（下の端）
  const n=typeof reelNowPlaying==='function'?reelNowPlaying()[0]:null,rec=n?((n.r.author||'')+' · '+(n.r.license||'')):'';
  c.save();c.globalCompositeOperation='source-over';c.globalAlpha=1;const g=c.createLinearGradient(0,REEL_H-260,0,REEL_H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.55)');c.fillStyle=g;c.fillRect(0,REEL_H-260,REEL_W,260);
- c.font='20px '+REEL_MONO;c.fillStyle='rgba(235,228,214,.78)';const y0=REEL_SAFE.y1-70;
- const L1=(shpJa()?'音：':'Sound: ')+(n?(n.r.jp||n.en||'')+(rec?' — '+rec:''):''),L2=(sc&&sc.credit?(shpJa()?'景色：':'Scene: ')+sc.credit+' · ':'')+(shpJa()?'模様は音から計算（シミュレーション）':'Pattern computed from the sound (simulation)');
+ c.font='20px '+REEL_MONO;c.fillStyle='rgba(235,228,214,.8)';const y0=REEL_SAFE.y1-70;
+ const L1=(shpJa()?'音：':'Sound: ')+(n?(n.r.jp||n.en||'')+(rec?' — '+rec:''):''),L2=(sc&&sc.credit?(shpJa()?'景色：':'Scene: ')+sc.credit+' · ':'')+(shpJa()?'歪みは音から計算':'Warp computed from the sound');
  c.fillText(reelFit(c,L1,960),60,y0);c.fillText(reelFit(c,L2,960),60,y0+30);c.restore()}
 // ── 水面の模様（サイマティクス） ──
 function shpBessel(n,x){let s=0;const K=40;for(let i=0;i<K;i++){const t=(i+.5)/K*Math.PI;s+=Math.cos(n*t-x*Math.sin(t))}return s/K}
@@ -114,5 +134,5 @@ function shpDraw(c,style,v){if(!SHAPE_STYLES.includes(style))return false;shpLis
 for(const s of SHAPE_STYLES){if(!VX_STYLES.includes(s))VX_STYLES.push(s);if(!REEL_STYLES.includes(s))REEL_STYLES.push(s)}
 
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.tplChip[data-tpl="shape-scene"]');if(b&&b.getAttribute('aria-pressed')==='true')shpSceneIdx++},true);// 選んである「景色」をもう一度押すと、内蔵の景色が次に変わる
-window.__shapes={styles:SHAPE_STYLES,draw:()=>reelDraw(),state:()=>({sceneIdx:shpSceneIdx,pick:(()=>{try{const p=shpScenePick();return p?('img'+(p.credit?' credit':'')):'none'}catch(e){return 'err '+e.message}})(),lit:SHP.lit,scenes:SHP_SCENES.length,f:SHP.f,fr:SHP.fr,on:SHP.on,salt:SHP.salt&&SHP.salt.cur,water:SHP.water&&SHP.water.cur})};
+window.__shapes={styles:SHAPE_STYLES,draw:()=>reelDraw(),state:()=>({sceneIdx:shpSceneIdx,pick:(()=>{try{const p=shpScenePick();return p?('img'+(p.credit?' credit':'')):'none'}catch(e){return 'err '+e.message}})(),lit:SHP.lit,warp:SHP.wp?{amp:SHP.wp.amp,gl:!!SHP.wgl}:null,scenes:SHP_SCENES.length,f:SHP.f,fr:SHP.fr,on:SHP.on,salt:SHP.salt&&SHP.salt.cur,water:SHP.water&&SHP.water.cur})};
 /*</ae-shapes>*/

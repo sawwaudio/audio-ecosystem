@@ -153,7 +153,7 @@ def head(t,title,desc,path,ja,en,ld):
 <meta property="og:type" content="website"><meta property="og:site_name" content="saww audio ecosystem"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{SITE}{path.lstrip('/')}"><meta property="og:image" content="{SITE}assets/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="saww audio ecosystem"><meta property="og:locale" content="{'ja_JP' if t['lang']=='ja' else 'en_US'}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="/assets/icon-site-small.svg"><link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-site-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=site"><meta name="apple-mobile-web-app-title" content="{'SAWW 公式サイト' if t['lang']=='ja' else 'SAWW site'}">
+<link rel="preload" href="/assets/bricolage.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" type="image/svg+xml" href="/assets/icon-site-small.svg"><link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-site-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=site"><meta name="apple-mobile-web-app-title" content="{'SAWW 公式サイト' if t['lang']=='ja' else 'SAWW site'}">
 <link rel="preconnect" href="https://i.ytimg.com" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=3">
 <script type="application/ld+json">{json.dumps(ld,ensure_ascii=False)}</script>
@@ -162,7 +162,7 @@ def head(t,title,desc,path,ja,en,ld):
 <a class="skip" href="#main">{'本文へ' if t['lang']=='ja' else 'Skip to content'}</a>
 <header class="top"><div class="wrap">
 <a class="brand" href="{t['home']}" aria-label="saww audio ecosystem"><img src="/assets/icon-site.svg" alt="" width="30" height="30"><span>saww<small>AUDIO ECOSYSTEM</small></span><em class="site-tag">{'公式サイト' if t['lang']=='ja' else 'Official site'}</em></a>
-<nav class="links" aria-label="{'メニュー' if t['lang']=='ja' else 'Menu'}">{''.join(f'<a href="{(t["home"]+h) if h.startswith("#") else h}">{e(l)}</a>' for h,l in t['nav'])}<span class="langsw keep" role="group" aria-label="Language / 言語">{''.join(f'<a class="keep" data-lsw href="{h}" hreflang="{c}" lang="{c}"'+(' aria-current="true"' if c==t['lang'] else '')+f'>{l}</a>' for c,l,h in (('ja','日本語',('/' if path in ('/','/en/') else '/download/')),('en','EN',('/en/' if path in ('/','/en/') else '/en/download/'))))}</span><a class="btn primary small keep" data-dl="{dl_json(t)}" href="{t['dlhref']}"><span class="t">{e(t['dl_default'][0])}</span></a></nav>
+<nav class="links" aria-label="{'メニュー' if t['lang']=='ja' else 'Menu'}">{''.join(f'<a href="{(t["home"]+h) if h.startswith("#") else h}">{e(l)}</a>' for h,l in t['nav'])}<span class="langsw keep" role="group" aria-label="Language / 言語">{''.join(f'<a class="keep" data-lsw href="{h}" hreflang="{c}" lang="{c}"'+(' aria-current="true"' if c==t['lang'] else '')+f'>{l}</a>' for c,l,h in (('ja','日本語',('/' if path in ('/','/en/') else '/download/')),('en','EN',('/en/' if path in ('/','/en/') else '/en/download/'))))}</span><a class="btn primary small keep" data-keeplabel data-dl="{dl_json(t)}" href="{t['dlhref']}"><span class="t">{e(t['dl_default'][0])}</span></a></nav>
 </div></header>
 '''
 def foot(t):
@@ -186,12 +186,10 @@ def dl_cards(t):
     return '<div class="dl">'+''.join(f'<a class="dlc" data-os="{k}" href="{hrefs[k]}">{ICON[ic]}<strong>{e(n)}</strong><span>{e(s)}</span><span class="tag">{e(tg)}</span></a>' for k,ic,n,s,tg in t['dlc'])+'</div>'
 def stage(t):
     ja=t['lang']=='ja';f0=STAGE[0]
-    picks=''.join(f'<button type="button" class="pick" role="tab" aria-selected="{"true" if i==0 else "false"}" data-src="/assets/v/{f}.mp4" data-poster="/assets/v/{f}.webp" data-name="{e(n if ja else ne)}" data-place="{e(p if ja else pe)}" data-credit="{e(c)}"><img src="/assets/v/{f}.webp" alt="" width="52" height="52" loading="lazy"><div><strong>{e(n if ja else ne)}</strong><span>{e(p if ja else pe)}</span></div></button>' for i,(f,n,p,ne,pe,c) in enumerate(STAGE))
-    return f'''<div class="stage reveal" id="stage">
-<div class="screen"><video src="/assets/v/{f0[0]}.mp4" poster="/assets/v/{f0[0]}.webp" autoplay muted loop playsinline preload="metadata" aria-label="{e(t['stage_head'])}"></video>
+    picks=''.join(f'<button type="button" class="pick" role="tab" aria-selected="{"true" if i==0 else "false"}" data-src="/assets/v/{f}.mp4" data-poster="/assets/v/{f}.webp" data-name="{e(n if ja else ne)}" data-place="{e(p if ja else pe)}" data-credit="{e(c)}"><img src="/assets/v/{f}.webp" alt="" width="64" height="64" loading="lazy"><strong>{e(n if ja else ne)}</strong></button>' for i,(f,n,p,ne,pe,c) in enumerate(STAGE))
+    return f'''<div class="screen"><video src="/assets/v/{f0[0]}.mp4" poster="/assets/v/{f0[0]}.webp" autoplay muted loop playsinline preload="metadata" aria-label="{e(t['stage_head'])}"></video>
 <div class="hud"><div class="now"><b>{e(f0[1] if ja else f0[3])}</b><span>{e(f0[2] if ja else f0[4])}</span></div><button type="button" class="sound" aria-pressed="false" data-on="{e(t['sound_on'])}" data-off="{e(t['sound_off'])}">{ICON['speaker']}<span class="t">{e(t['sound_on'])}</span></button></div></div>
-<div class="picker"><div class="ph">{t['stage_k']}</div><p class="pp">{e(t['stage_p'])}</p><div class="list" role="tablist" aria-label="{e(t['stage_head'])}">{picks}</div><div class="cr">{('録音：' if ja else 'Recording: ')}<span>{f0[5]}</span></div></div>
-</div>'''
+<div class="strip"><p class="pp">{e(t['stage_p'])}</p><div class="list" role="tablist" aria-label="{e(t['stage_head'])}">{picks}</div><p class="cr">{('録音：' if ja else 'Recording: ')}<span>{f0[5]}</span></p></div>'''
 def prov_box(t):
     ja=t['lang']=='ja'
     return f'''<div class="fm pad"><p class="prov"><b>{'実録音の証明 / Provenance' if ja else 'Provenance'}</b>
@@ -219,11 +217,12 @@ def page_home(t):
     thumbs=''.join(f'<img src="/assets/v/{f}.webp" alt="" width="56" height="76" loading="lazy">' for f in ('loon','humpback','wolf'))
     soc=''.join(f'<a class="sc" href="{u}"><span class="thumbs">{thumbs}</span><span><strong>{ICON[ic].replace("<svg ","<svg style=\"width:18px;height:18px;vertical-align:-3px;margin-right:6px\" ")}{e(n)}</strong><span>{e(d)}</span></span>{ICON["arrow"]}</a>' for ic,n,d,u in t['soc'])
     h+=f'''<main id="main">
-<section class="hero" aria-labelledby="h1"><div class="wrap">
-<p class="eyebrow">{t['eyebrow']}</p><h1 id="h1">{t['h1']}</h1><p class="lead">{e(t['lead'])}</p>
+<section class="hero" aria-labelledby="h1"><div class="wrap hgrid" id="stage">
+<div class="hcopy"><h1 id="h1">{t['h1']}</h1><p class="lead">{e(t['lead'])}</p>
 <div class="ctas"><a class="btn primary" data-dl="{dl_json(t)}" href="{t['dlhref']}">{ICON['play'].replace('<svg ','<svg style="width:16px;height:16px" ')}<span class="t">{e(t['dl_default'][0])}</span></a><a class="btn ghost" href="{app_url(t)}">{ICON['globe']}{e(t['open_web'])}</a></div>
-<p class="note">{e(t['note'])}</p>
-<div id="shape">{stage(t)}</div>
+<p class="note">{e(t['note'])}</p></div>
+<div class="hstage" id="shape">{stage(t)}</div>
+</div><div class="wrap">
 <div class="stats reveal">{''.join(f'<div class="stat"><b>{n}</b><span>{e(u)}</span></div>' for n,u in t['stats'])}</div>
 </div></section>
 <section id="features" aria-labelledby="fh"><div class="wrap"><p class="kicker">{t['f_k']}</p><h2 id="fh">{e(t['f_h'])}</h2><p class="sec-lead">{e(t['f_lead'])}</p>{feats}</div></section>

@@ -24,7 +24,14 @@ function shpPhase(c,v){const S=SHP;if(!S.trail){S.trail=document.createElement('
   let pk=1e-4;for(let i=0;i<w.length;i++){const a=Math.abs(w[i]);if(a>pk)pk=a}S.env=Math.max(pk,(S.env||pk)*.93+pk*.07);const g=.9/Math.max(S.env,.01),sq=x=>x/(1+.35*Math.abs(x));
   tc.globalCompositeOperation='lighter';tc.lineWidth=2.2;tc.strokeStyle='hsla('+((190+v.t*6)%360)+',85%,62%,'+(.55+.45*Math.min(1,S.amp)).toFixed(3)+')';tc.beginPath();
   for(let i=tau;i<w.length;i++){const x=500+sq(w[i]*g)*400,y=500-sq(w[i-tau]*g)*400;i===tau?tc.moveTo(x,y):tc.lineTo(x,y)}tc.stroke()}
- c.save();c.globalCompositeOperation='lighter';c.filter='blur(10px)';c.globalAlpha=.7;c.drawImage(S.trail,130,270,820,820);c.filter='none';c.globalAlpha=1;c.drawImage(S.trail,130,270,820,820);c.restore()}
+ // v1.11：音が鳴っていない時は見本の線を薄く描く（オーナー「リールを作るのプリセットの画面が線になるようにして」）。録音から描いたものではないので「見本」と書く
+ let idle=!(w&&w.length);if(!idle){let pk=0;for(let i=0;i<w.length;i+=8){const a=Math.abs(w[i]);if(a>pk)pk=a}idle=pk<.004}
+ if(idle){tc.globalCompositeOperation='lighter';tc.lineWidth=2;tc.strokeStyle='hsla('+((190+v.t*6)%360)+',80%,64%,.6)';tc.beginPath();const ph=v.t*.35;
+  for(let i=0;i<=900;i++){const a=i/900*6.2832*3,x=500+380*(.72*Math.sin(a)+.22*Math.sin(3.02*a+ph)+.06*Math.sin(7.1*a)),y=500-380*(.72*Math.sin(a+1.15)+.2*Math.sin(2.97*a+ph+.6)+.06*Math.cos(6.9*a));i?tc.lineTo(x,y):tc.moveTo(x,y)}tc.stroke()}
+ // にじみ：filter の blur は端末によって重いので、小さく縮めてから引き伸ばす（v1.11）
+ if(!S.glow){S.glow=document.createElement('canvas');S.glow.width=S.glow.height=100}const gc=S.glow.getContext('2d');gc.globalCompositeOperation='copy';gc.imageSmoothingEnabled=true;gc.drawImage(S.trail,0,0,100,100);
+ c.save();c.globalCompositeOperation='lighter';c.imageSmoothingEnabled=true;c.globalAlpha=.85;c.drawImage(S.glow,130,270,820,820);c.globalAlpha=1;c.drawImage(S.trail,130,270,820,820);c.restore();
+ if(idle){c.save();c.font='26px '+REEL_SANS;c.fillStyle='rgba(235,230,218,.62)';c.textAlign='center';c.fillText(shpJa()?'見本：音を鳴らすと、その音の線がここに描かれます':'Sample: play a sound and its own line is drawn here',REEL_W/2,1170);c.restore()}}
 // ── 塩の模様（クラドニ図形） ──
 function shpSaltInit(){const N=24000,p=new Float32Array(N*2);for(let i=0;i<N*2;i++)p[i]=Math.random();const m=[];for(let n=1;n<16;n++)for(let k=0;k<n;k++)for(const s of [1,-1])m.push([n*n+k*k,n,k,s]);m.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
  const R=360,cv=document.createElement('canvas');cv.width=cv.height=R;return {N,p,G:256,cache:new Map(),modes:m,cur:null,cand:null,candT:0,R,cv,cx:cv.getContext('2d'),img:cv.getContext('2d').createImageData(R,R),cnt:new Uint16Array(R*R),hz:0}}

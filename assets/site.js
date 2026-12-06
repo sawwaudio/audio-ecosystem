@@ -25,3 +25,6 @@ if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduc
 // 言語切り替え：同じ場所（#見出し）とスクロール位置を保ったまま反対の言語へ
 document.querySelectorAll('a[data-lsw]').forEach(a=>a.addEventListener('click',ev=>{if(a.hasAttribute('aria-current'))return;ev.preventDefault();try{sessionStorage.setItem('saww_lsw',String(window.scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)))}catch(e){}location.href=a.getAttribute('href')+(location.hash||'')}));
 try{const r=sessionStorage.getItem('saww_lsw');if(r!==null){sessionStorage.removeItem('saww_lsw');if(!location.hash)requestAnimationFrame(()=>scrollTo(0,parseFloat(r)*(document.documentElement.scrollHeight-innerHeight)))}}catch(e){}
+
+// 音の形のショートの帯：見えている間だけ再生（音なし）
+(()=>{const vs=[...document.querySelectorAll('.sr video')];if(!vs.length)return;const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;if(rm)return;const io=new IntersectionObserver(es=>es.forEach(en=>{const v=en.target;if(en.isIntersecting){v.preload='auto';v.play().catch(()=>{})}else v.pause()}),{threshold:.35});vs.forEach(v=>io.observe(v))})();

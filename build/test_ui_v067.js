@@ -25,9 +25,9 @@ await pg.click('.seg [data-len="45"]');R.len=await pg.evaluate(()=>({v:document.
 ok('record_wide',await pg.evaluate(()=>{const r=document.getElementById('reelRecord').getBoundingClientRect(),p=document.getElementById('reelPreview').getBoundingClientRect();return r.width>p.width*1.6}));
 // 3. 英語表示・はみ出し
 await pg.selectOption('#langSelect',await pg.evaluate(()=>__i18n.get()==='ja'?'en':'ja'));await pg.waitForTimeout(600);
-R.en=await pg.evaluate(()=>({un:(()=>{document.querySelectorAll('details').forEach(d=>d.open=true);return __i18n.untranslated()})(),chip:document.querySelector('.tplChip[data-tpl="organic"] .tplName').textContent,key:document.querySelector('.keyRow label').textContent}));
+R.en=await pg.evaluate(()=>({un:(()=>{document.querySelectorAll('details').forEach(d=>d.open=true);return __i18n.untranslated()})(),chip:document.querySelector('.tplChip[data-tpl="flow"] .tplName').textContent,key:document.querySelector('.keyRow label').textContent}));
 R.en.un=R.en.un.filter(x=>!['日本語','@aria-label=表示言語を日本語に切り替える','リトルスター / CC BY-SA 4.0'].includes(x));
-ok('english',R.en.un.length===0&&R.en.chip==='Organic'&&R.en.key==='Key');
+ok('english',R.en.un.length===0&&R.en.chip==='Flow'&&R.en.key==='Key');
 ok('no_overflow',(await pg.evaluate(()=>document.documentElement.scrollWidth-innerWidth))<=0);
 R.errs=errs.filter(e=>!/favicon|net::ERR/.test(e));ok('no_console_errors',R.errs.length===0);
 console.log(JSON.stringify(R,null,1));console.log(fail.length?'FAIL: '+fail.join(', '):'ALL PASS');await b.close();process.exit(fail.length?1:0)})();

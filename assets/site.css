@@ -171,3 +171,16 @@ html[lang=ja] .hero h1{font-size:clamp(38px,4.9vw,76px);line-height:1.14;letter-
 @media (max-width:520px){.brand .bname b{font-size:15px}nav.links .btn.small{display:none}.langsw{margin-right:0}.hname{font-size:19px;margin-bottom:16px}.hname img{width:32px;height:32px;border-radius:9px}}
 @media (max-width:360px){.brand .bname b{font-size:13.5px}}
 @media (max-width:340px){.brand>img{display:none}}
+/* 生き物の写真の間奏（2026-12-06） */
+.interlude{padding:72px 0 56px}
+.il-line{margin:0 0 22px;font:600 clamp(20px,2.2vw,28px)/1.35 var(--jp);letter-spacing:-.01em;color:var(--ink);max-width:28em}
+html[lang=en] .il-line{font-stretch:92%}
+.il-grid{display:grid;grid-template-columns:1.62fr 1fr;gap:14px;align-items:end}
+.ph{margin:0}
+.ph img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:6px;filter:saturate(.9) contrast(1.02)}
+.ph.small img{aspect-ratio:4/5}
+.ph figcaption{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-top:10px;font-size:12px;color:var(--dim);line-height:1.5}
+.ph figcaption b{font-weight:600;color:var(--sub);font-size:13px}
+.ph figcaption a{color:var(--dim);text-decoration:underline;text-decoration-color:rgba(236,232,218,.25)}
+.il-note{margin:16px 0 0;font-size:11.5px;color:var(--dim)}
+@media (max-width:700px){.interlude{padding:48px 0 36px}.il-grid{grid-template-columns:1fr 1fr;gap:10px}.ph.big{grid-column:1/-1}.ph.small{grid-column:1/-1}.ph.small img{aspect-ratio:16/9}}

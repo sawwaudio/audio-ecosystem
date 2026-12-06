@@ -184,6 +184,19 @@ def video_ld(t):
 def dl_cards(t):
     hrefs={'mac':DL['mac'],'win':DL['win'],'web':app_url(t),'ios':t['dlhref']+'#mobile','android':t['dlhref']+'#mobile'}
     return '<div class="dl">'+''.join(f'<a class="dlc" data-os="{k}" href="{hrefs[k]}">{ICON[ic]}<strong>{e(n)}</strong><span>{e(s)}</span><span class="tag">{e(tg)}</span></a>' for k,ic,n,s,tg in t['dlc'])+'</div>'
+
+# 生き物の写真（2026-12-06 オーナー「他の生き物の写真とか動画もほどほどに上品に挟んで」）。Wikimedia Commons のパブリックドメイン。
+PHOTOS={'whale':('ザトウクジラ','Humpback whale','NOAA 国立海洋保護区','National Marine Sanctuaries (NOAA)','https://commons.wikimedia.org/wiki/File:HIHWNMS_-_humpback_whale_breaching_(31458927013).jpg'),
+ 'loon':('ハシグロアビ','Common loon','米国魚類野生生物局（Art Weber）','Art Weber / U.S. Fish and Wildlife Service','https://commons.wikimedia.org/wiki/File:Common_Loon_head_sideways.jpg'),
+ 'wolf':('オオカミ','Gray wolf','イエローストーン国立公園','Yellowstone National Park','https://commons.wikimedia.org/wiki/File:Wolf_moving_through_fresh_snow_(38346213996).jpg'),
+ 'elk':('エルク','Elk','米国国立公園局','NPS Natural Resources','https://commons.wikimedia.org/wiki/File:Elk_Bugle_(30056412366).jpg')}
+def interlude(t,a,b,line):
+    ja=t['lang']=='ja'
+    def fig(k,cls):
+        n,ne,c,ce,u=PHOTOS[k]
+        return f'<figure class="ph {cls}"><img src="/assets/photos/{k}.webp" alt="{e(n if ja else ne)}" width="1600" height="1067" loading="lazy" decoding="async"><figcaption><b>{e(n if ja else ne)}</b><span>{"写真：" if ja else "Photo: "}<a href="{u}" rel="noopener">{e(c if ja else ce)}</a> · {"パブリックドメイン" if ja else "Public domain"}</span></figcaption></figure>'
+    return f'<section class="interlude" aria-label="{e(line)}"><div class="wrap"><p class="il-line">{e(line)}</p><div class="il-grid">{fig(a,"big")}{fig(b,"small")}</div><p class="il-note">{"写真は、アプリの録音とは別の場所・別の時に撮られたものです。" if ja else "The photos were taken at different places and times from the app’s recordings."}</p></div></section>'
+
 def stage(t):
     ja=t['lang']=='ja';f0=STAGE[0]
     picks=''.join(f'<button type="button" class="pick" role="tab" aria-selected="{"true" if i==0 else "false"}" data-src="/assets/v/{f}.mp4" data-poster="/assets/v/{f}.webp" data-name="{e(n if ja else ne)}" data-place="{e(p if ja else pe)}" data-credit="{e(c)}"><img src="/assets/v/{f}.webp" alt="" width="64" height="64" loading="lazy"><strong>{e(n if ja else ne)}</strong></button>' for i,(f,n,p,ne,pe,c) in enumerate(STAGE))
@@ -225,13 +238,13 @@ def page_home(t):
 </div><div class="wrap">
 <div class="stats reveal">{''.join(f'<div class="stat"><b>{n}</b><span>{e(u)}</span></div>' for n,u in t['stats'])}</div>
 </div></section>
-<section id="features" aria-labelledby="fh"><div class="wrap"><p class="kicker">{t['f_k']}</p><h2 id="fh">{e(t['f_h'])}</h2><p class="sec-lead">{e(t['f_lead'])}</p>{feats}</div></section>
+{interlude(t,'whale','loon','どの音にも、鳴いた生き物がいます。' if t['lang']=='ja' else 'Every sound has a living animal behind it.')}<section id="features" aria-labelledby="fh"><div class="wrap"><p class="kicker">{t['f_k']}</p><h2 id="fh">{e(t['f_h'])}</h2><p class="sec-lead">{e(t['f_lead'])}</p>{feats}</div></section>
 <section id="watch" class="tight" aria-labelledby="wh" style="background:var(--bg2);border-block:1px solid var(--line)"><div class="wrap"><p class="kicker">{t['w_k']}</p><h2 id="wh">{e(t['w_h'])}</h2><p class="sec-lead">{e(t['w_lead'])}</p>
 <div class="reels reveal">{reels}</div>
 <div class="chips">{''.join(f'<a class="btn ghost small" href="{u}">{ICON["yt"]}{e(l)}</a>' for l,u in t['pl'])}</div>
 <div class="social">{soc}</div></div></section>
 <section aria-labelledby="rh"><div class="wrap"><p class="kicker">{t['r_k']}</p><h2 id="rh">{e(t['r_h'])}</h2><div class="roles reveal" style="margin-top:36px">{''.join(f'<article class="role"><div class="ic">{ICON[ic]}</div><h3>{e(a)}</h3><p>{e(b)}</p></article>' for ic,a,b in t['roles'])}</div></div></section>
-<section id="pricing" aria-labelledby="ph" style="background:var(--bg2);border-block:1px solid var(--line)"><div class="wrap"><div class="center"><p class="kicker">{t['p_k']}</p><h2 id="ph">{e(t['p_h'])}</h2><p class="sec-lead">{e(t['p_lead'])}</p></div>
+{interlude(t,'wolf','elk','遠吠えも、角笛のような声も、本物の録音です。' if t['lang']=='ja' else 'The howls and bugles are real recordings, too.')}<section id="pricing" aria-labelledby="ph" style="background:var(--bg2);border-block:1px solid var(--line)"><div class="wrap"><div class="center"><p class="kicker">{t['p_k']}</p><h2 id="ph">{e(t['p_h'])}</h2><p class="sec-lead">{e(t['p_lead'])}</p></div>
 <div class="plans reveal">{''.join(f'<article class="plan{" hi" if hi else ""}">{f"<span class=\"badge\">{e(bd)}</span>" if bd else ""}<div class="name">{n}</div><div class="price">{pr}<small>{e(per)}</small></div><ul>{"".join(f"<li>{ICON['check']}{e(x)}</li>" for x in items)}</ul><a class="btn {"gold" if hi else "ghost"} small" href="{app_url(t)}{"#plansSection" if n!="FREE" else ""}">{e(btn)}</a></article>' for n,pr,per,items,btn,hi,bd in t['plans'])}</div>
 <p class="note center">{e(t['p_note'])}</p></div></section>
 <section id="download" aria-labelledby="dh"><div class="wrap"><p class="kicker">{t['d_k']}</p><h2 id="dh">{e(t['d_h'])}</h2><p class="sec-lead">{e(t['d_lead'])}</p>{dl_cards(t)}</div></section>

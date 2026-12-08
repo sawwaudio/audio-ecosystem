@@ -33,8 +33,14 @@ s = rep(s, '<button id="tileAddUser" type="button">＋ 自分の音</button></di
         '<button id="tileAddUser" type="button">＋ 自分の音</button><button id="axiomVision" type="button" hidden aria-label="映像アプリ（AXIOM VISION）を開いて接続">◎ 映像</button></div>',
         'button')
 
-# 1b. 英語表示の辞書（src_i18n の EXACT）
-s = rep(s, "'自分の音':'My sounds',", "'自分の音':'My sounds','◎ 映像':'◎ Visuals','映像アプリ（AXIOM VISION）を開いて接続':'Open and connect the visual app (AXIOM VISION)',", 'i18n')
+# 1b. 英語表示の辞書（src_i18n の EXACT）。index.html の ae-i18n と build/src_i18n.js は一致している必要がある（test_integrate_v072）
+I18N_OLD = "'自分の音':'My sounds',"
+I18N_NEW = "'自分の音':'My sounds','◎ 映像':'◎ Visuals','映像アプリ（AXIOM VISION）を開いて接続':'Open and connect the visual app (AXIOM VISION)',"
+s = rep(s, I18N_OLD, I18N_NEW, 'i18n')
+PI = os.path.join(ROOT, 'build', 'src_i18n.js')
+si = open(PI, encoding='utf-8').read()
+if I18N_NEW not in si:
+    open(PI, 'w', encoding='utf-8').write(rep(si, I18N_OLD, I18N_NEW, 'src_i18n'))
 
 GLUE = r'''/*<ae-axiom-link>*/ /* v1.13 AXIOM LINK：映像アプリ（AXIOM VISION）へ音の特徴量を送る。再生の音には触れない（並列の分岐だけ）。 */
 (()=>{

@@ -13,6 +13,9 @@ const LANGS=['ja','en','es','pt','de','fr','ko','zh'],LANG_NAMES={ja:'日本語'
 let XL={};try{XL=JSON.parse(document.getElementById('ae-i18n-x').textContent)}catch(e){XL={}}
 function pickLang(v){v=String(v||'').toLowerCase();if(LANGS.includes(v))return v;const p=v.split(/[-_]/)[0];return LANGS.includes(p)?p:null}
 const EXACT={
+// v1.12
+'SEMI-PRO・PRO は姉妹アプリでもそのまま使えます：':'SEMI-PRO and PRO also work in the sister app:','姉妹アプリ：著作権の切れた名曲を、実録の楽器で鳴らす':'Sister app: public-domain masterpieces on real recorded instruments',
+
 // v1.06
 '景色':'Scene','音の形・景色':'Shape of sound · scene','フラクタル':'Fractal','音の形・フラクタル':'Shape of sound · fractal',
 

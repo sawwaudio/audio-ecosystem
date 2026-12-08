@@ -7,7 +7,7 @@
 - 接続先（映像アプリ）の URL とオリジンは AXIOM_VISION に固定で書く。URL のパラメーターでは変えられない
   （任意のサイトに音の情報を渡さないため）。未設定の間はボタンを出さない（公開版の見た目は変わらない）。
   localhost で開いた時だけ、開発用の受信機（http://127.0.0.1:8799）に接続できる。
-- 生の音声（PCM）は、音声の書き出し権限（exportAllowedNow）がある時だけ許可する。特徴量は全プラン。
+- 生の音声（PCM）と、映像アプリでのリールの音声としての書き出し（audioExport）は、音声の書き出し権限（exportAllowedNow）がある時だけ許可する。特徴量は全プラン。
 
 各置換は1回だけ一致すること（一致しなければ止まる）。
 """
@@ -45,9 +45,8 @@ if I18N_NEW not in si:
 GLUE = r'''/*<ae-axiom-link>*/ /* v1.13 AXIOM LINK：映像アプリ（AXIOM VISION）へ音の特徴量を送る。再生の音には触れない（並列の分岐だけ）。 */
 (()=>{
 const DEV=location.hostname==='localhost'||location.hostname==='127.0.0.1';
-// 公開版の接続先：AXIOM VISION の公開（予定：https://sawwwvision.github.io/axiom-vision/）が確定したらここに書く
-// 例 {url:'https://sawwwvision.github.io/axiom-vision/',origins:['https://sawwwvision.github.io']}（オーナーの確認後）
-const AXIOM_VISION={url:null,origins:[]};
+// 公開版の接続先：AXIOM VISION（SAE と別オリジン。オーナー確認 2026-12-08）
+const AXIOM_VISION={url:'https://sawwwvision.github.io/axiom-vision/',origins:['https://sawwwvision.github.io']};
 // 開発時：AXIOM VISION のリポジトリを 127.0.0.1:8799 で配信（python3 -m http.server 8799 --bind 127.0.0.1）
 const CFG=DEV?{url:'http://127.0.0.1:8799/index.html',origins:['http://127.0.0.1:8799']}:AXIOM_VISION;
 const btn=document.getElementById('axiomVision');
@@ -63,7 +62,7 @@ async function ensure(){
  const src=[{id:0xFFFF,node:master._limTrim,label:'master',position:'post-limiter, pre-volume',includesReverb:true}];
  for(const [ch,id] of [['bio',1],['field',2],['music',3],['sampler',4]]){const l=mixLanes[ch]&&mixLanes[ch].dry;if(l&&l.out)src.push({id,node:l.out,label:ch,position:'channel post-fader (dry lane)',includesReverb:false})}
  sender=await AxiomLink.AxiomLinkSender.create({ctx,sources:src,visionOrigins:CFG.origins,app:'saww-audio-ecosystem',
-  getGrant:ids=>AxiomLink.makeGrant({pcm:!!(window.exportAllowedNow&&window.exportAllowedNow()),channels:ids}),
+  getGrant:ids=>{const ok=!!(window.exportAllowedNow&&window.exportAllowedNow());return AxiomLink.makeGrant({pcm:ok,audioExport:ok,channels:ids})},
   getMetadata:()=>({masterGain:master&&master._output?master._output.gain.value:null,rightsMode:typeof RIGHTS!=='undefined'?RIGHTS.mode:null,playing:!!playing})});
  let lastPlaying=null,lastSet=new Set(),lastGain=null;
  setInterval(()=>{try{

@@ -12,6 +12,10 @@ FACTS=dict(recs=165,inst_kinds=50,inst_samples=275,pedals=100,loops=6,updated='2
 DL=dict(mac=REL+'saww-audio-ecosystem-mac.dmg',win=REL+'saww-audio-ecosystem-windows-setup.exe')
 YT_CH='https://www.youtube.com/@sawwaudioecosystem';IG='https://www.instagram.com/saww_audio_ecosystem/'
 PL_JA='https://www.youtube.com/playlist?list=PLY0ansQd9b3w';PL_EN='https://www.youtube.com/playlist?list=PLfeDIL4Z0C6g'
+# 姉妹アプリ sound archeology（2026-12-08）
+SA='https://sawwaudio.github.io/sound-archeology/'
+SA_UTM='utm_source=sae_site&utm_medium=referral&utm_campaign=sister'
+SA_HOME_JA=SA+'home.html?'+SA_UTM; SA_HOME_EN=SA+'en/home.html?'+SA_UTM
 e=html.escape
 ICON={
  'apple':'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.3.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.8-1-2.8-4.1zM14 5.1c.7-.8 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg>',
@@ -52,7 +56,7 @@ T={
 'ja':dict(lang='ja',other='en',other_label='EN',other_href='/en/',home='/',dlhref='/download/',
  title='公式サイト｜saww audio ecosystem — 自然の音を、楽器のように鳴らすアプリ',
  desc=f'本物の自然の録音（鳥・虫・カエル・クジラ・雨）{FACTS["recs"]} 本と、実際に録音された楽器 {FACTS["inst_kinds"]} 種を重ね、ペダル・ルーパー・DAW で曲にする。ブラウザーで無料ではじめられ、Mac・Windows のアプリもあります。',
- nav=[('#shape','音の形'),('#features','できること'),('#watch','動画'),('#pricing','料金'),('/download/','ダウンロード')],
+ nav=[('#shape','音の形'),('#features','できること'),('#watch','動画'),('#pricing','料金'),('#sister','姉妹アプリ'),('/download/','ダウンロード')],
  eyebrow='NATURE AS AN INSTRUMENT',h1='<span class="nb">自然の音を、</span><span class="nb">楽器のように</span><span class="nb">鳴らす。</span>',
  lead=f'鳥、虫、カエル、クジラ、雨。世界中で録られた本物の自然の音 {FACTS["recs"]} 本を、実際に録音された楽器と重ねて、あなたの曲にする。',
  dl_default=('ダウンロード','/download/'),dl_mac='Mac 版をダウンロード',dl_win='Windows 版をダウンロード',dl_mobile='アプリとして入れる',open_web='ブラウザーで開く',
@@ -70,8 +74,8 @@ T={
  r_k='FOR EVERYONE',r_h='聴く人にも、作る人にも。',roles=[('ear','聴く','仕事や読書のそばで、世界の森や水辺の音を流しっぱなしに。'),('wave','曲を作る','実録音の自然と楽器で、アンビエントやサウンドスケープを。'),('film','動画を作る','縦長のリール動画を、クレジット付きでそのまま書き出し。'),('mic','録る','自分の録音を送って、ライブラリに加わる「録音プログラム」。')],
  p_k='PRICING',p_h='まずは無料で。',p_lead='いつでも始めて、いつでも解約できます。',
  plans=[('FREE','$0','ずっと無料',['アカウントなしで使える','自然の音と楽器を鳴らす','ペダル 2 種（マルチリバーブ・マルチコーラス）','リール動画の書き出し'],'無料で開く',False,None),
-  ('SEMI-PRO','US$5','/ 月（年額 US$50）',['すべての録音','ミキサー・FX・トラック','ペダル 5 種（＋デジタルディレイ・フェイザー・トレモロ）','リール動画の書き出し'],'くわしく見る',False,None),
-  ('PRO','US$9.99','/ 月',['SEMI-PRO のすべて','100 種類すべてのペダル','DAW・サンプラー','音声ファイルの書き出し（WAV・AIFF）'],'くわしく見る',True,'いちばん人気')],
+  ('SEMI-PRO','US$5','/ 月（年額 US$50）',['すべての録音','ミキサー・FX・トラック','ペダル 5 種（＋デジタルディレイ・フェイザー・トレモロ）','リール動画の書き出し','姉妹アプリ sound archeology でも使える'],'くわしく見る',False,None),
+  ('PRO','US$9.99','/ 月',['SEMI-PRO のすべて','100 種類すべてのペダル','DAW・サンプラー','音声ファイルの書き出し（WAV・AIFF）','姉妹アプリ sound archeology でも使える'],'くわしく見る',True,'いちばん人気')],
  p_note='価格は税込み。お支払いは Stripe。2026 年 12 月 31 日までは年末の無料開放中です（音声ファイルの書き出しは PRO）。',
  d_k='DOWNLOAD',d_h='どこでも鳴らせる。',d_lead='ブラウザーならインストールなしで。いつも使うなら、アプリにしておくと Dock やタスクバーからすぐ開けます。',
  dlc=[('mac','apple','Mac','macOS 11 以降 · Apple シリコン / Intel','.dmg'),('win','win','Windows','Windows 10・11 · 64 ビット','.exe'),('web','globe','ブラウザー','Chrome・Edge・Safari・Firefox','インストール不要'),('ios','apple','iPhone・iPad','Safari で開いて「ホーム画面に追加」','ホーム画面'),('android','phone','Android','Chrome で「アプリをインストール」','ホーム画面')],
@@ -83,7 +87,7 @@ T={
   ('「音の形」の映像はどうやって作っていますか？','録音の波を、「いま」と「少し前」の 2 つの軸に描いた図（位相の図）です。声の高さと倍音で形が決まり、絵を足したり音を加工したりはしていません。'),
   ('Mac・Windows のアプリで警告が出るのはなぜですか？','いまはまだ Apple・Microsoft の開発者の署名を付けていないためです。開き方はダウンロードのページに書いています。')],
  final_h='自然を、あなたの楽器に。',final_p='登録なしで、いますぐ鳴らせます。',
- foot_tag='自然の音を、楽器のように鳴らす。',foot_cols=[('アプリ',[('ブラウザーで開く',APP),('ダウンロード','/download/'),('Mac 版','/download/mac/'),('Windows 版','/download/windows/')]),('見る',[('YouTube',YT_CH),('音の形（再生リスト）',PL_JA),('Instagram',IG)]),('情報',[('クレジット',APP+'credits.html'),('プライバシーポリシー',APP+'privacy.html'),('特定商取引法に基づく表記',APP+'legal.html'),('お問い合わせ','mailto:info@saw-saww-official.com')])],
+ foot_tag='自然の音を、楽器のように鳴らす。',foot_cols=[('アプリ',[('ブラウザーで開く',APP),('ダウンロード','/download/'),('Mac 版','/download/mac/'),('Windows 版','/download/windows/')]),('見る',[('YouTube',YT_CH),('音の形（再生リスト）',PL_JA),('Instagram',IG)]),('姉妹アプリ',[('sound archeology',SA_HOME_JA),('名曲を実録の楽器で鳴らす',SA_HOME_JA)]),('情報',[('クレジット',APP+'credits.html'),('プライバシーポリシー',APP+'privacy.html'),('特定商取引法に基づく表記',APP+'legal.html'),('お問い合わせ','mailto:info@saw-saww-official.com')])],
  # ダウンロードのページ
  d_title='ダウンロード｜saww audio ecosystem 公式サイト（Mac・Windows・iPhone・Android）',d_desc='saww audio ecosystem を Mac・Windows のアプリとして入れる。iPhone・Android はホーム画面に追加。ブラウザーならインストール不要。',
  d_h1='ダウンロード',d_lead2='あなたの端末に合わせたボタンを出しています。',
@@ -95,7 +99,7 @@ T={
 'en':dict(lang='en',other='ja',other_label='日本語',other_href='/',home='/en/',dlhref='/en/download/',
  title='Official site｜saww audio ecosystem — play real nature recordings like instruments',
  desc=f'Layer {FACTS["recs"]} real field recordings of birds, insects, frogs, whales and rain with {FACTS["inst_kinds"]} real recorded instruments, then shape them into tracks with pedals, a looper and a DAW. Free in your browser, with apps for Mac and Windows.',
- nav=[('#shape','Shape of sound'),('#features','Features'),('#watch','Watch'),('#pricing','Pricing'),('/en/download/','Download')],
+ nav=[('#shape','Shape of sound'),('#features','Features'),('#watch','Watch'),('#pricing','Pricing'),('#sister','Sister app'),('/en/download/','Download')],
  eyebrow='NATURE AS AN INSTRUMENT',h1='<span class="nb">Play nature</span> <span class="nb">like an instrument.</span>',
  lead=f'Birds, insects, frogs, whales, rain. Layer {FACTS["recs"]} real field recordings from around the world with real recorded instruments, and turn them into your own music.',
  dl_default=('Download','/en/download/'),dl_mac='Download for Mac',dl_win='Download for Windows',dl_mobile='Install the app',open_web='Open in your browser',
@@ -113,8 +117,8 @@ T={
  r_k='FOR EVERYONE',r_h='For listeners and makers.',roles=[('ear','Listen','Let the world’s forests and waters play while you work or read.'),('wave','Compose','Ambient and soundscapes from real nature and instruments.'),('film','Make videos','Export vertical reels with credits, ready to post.'),('mic','Record','Send your own recordings and join the library.')],
  p_k='PRICING',p_h='Start free.',p_lead='Upgrade any time, cancel any time.',
  plans=[('FREE','$0','forever',['No account needed','Play nature and instruments','2 pedals (Multi reverb, Multi chorus)','Reel video export'],'Open free',False,None),
-  ('SEMI-PRO','US$5','/ month (US$50 / year)',['Every recording','Mixer, FX and tracks','5 pedals (+ Digital delay, Phaser, Tremolo)','Reel video export'],'See details',False,None),
-  ('PRO','US$9.99','/ month',['Everything in SEMI-PRO','All 100 pedals','DAW and sampler','Audio file export (WAV, AIFF)'],'See details',True,'MOST POPULAR')],
+  ('SEMI-PRO','US$5','/ month (US$50 / year)',['Every recording','Mixer, FX and tracks','5 pedals (+ Digital delay, Phaser, Tremolo)','Reel video export','Also works in the sister app sound archeology'],'See details',False,None),
+  ('PRO','US$9.99','/ month',['Everything in SEMI-PRO','All 100 pedals','DAW and sampler','Audio file export (WAV, AIFF)','Also works in the sister app sound archeology'],'See details',True,'MOST POPULAR')],
  p_note='Prices include tax. Payments by Stripe. Everything is open for free until Dec 31, 2026 (audio file export needs PRO).',
  d_k='DOWNLOAD',d_h='Play it anywhere.',d_lead='No install needed in the browser. If you use it often, install the app and open it from your Dock or taskbar.',
  dlc=[('mac','apple','Mac','macOS 11+ · Apple silicon / Intel','.dmg'),('win','win','Windows','Windows 10 / 11 · 64-bit','.exe'),('web','globe','Browser','Chrome, Edge, Safari, Firefox','No install'),('ios','apple','iPhone & iPad','Open in Safari → “Add to Home Screen”','Home Screen'),('android','phone','Android','Chrome → “Install app”','Home Screen')],
@@ -126,7 +130,7 @@ T={
   ('How are the “shape of sound” videos made?','Each picture plots the recording’s waveform against itself a moment earlier (a phase portrait). Pitch and overtones decide the shape; nothing is drawn by hand and the audio is not processed.'),
   ('Why does my Mac or PC show a warning?','The apps are not yet signed with Apple or Microsoft developer certificates. The download page explains how to open them.')],
  final_h='Make nature your instrument.',final_p='No sign-up. Start playing right now.',
- foot_tag='Play nature like an instrument.',foot_cols=[('App',[('Open in browser',APP+'?lang=en'),('Download','/en/download/'),('Mac','/download/mac/'),('Windows','/download/windows/')]),('Watch',[('YouTube',YT_CH),('The Shape of Sound',PL_EN),('Instagram',IG)]),('About',[('Credits',APP+'credits.html'),('Privacy',APP+'privacy.html'),('Legal notice (Japan)',APP+'legal.html'),('Contact','mailto:info@saw-saww-official.com')])],
+ foot_tag='Play nature like an instrument.',foot_cols=[('App',[('Open in browser',APP+'?lang=en'),('Download','/en/download/'),('Mac','/download/mac/'),('Windows','/download/windows/')]),('Watch',[('YouTube',YT_CH),('The Shape of Sound',PL_EN),('Instagram',IG)]),('Sister app',[('sound archeology',SA_HOME_EN),('Play public-domain masterpieces',SA_HOME_EN)]),('About',[('Credits',APP+'credits.html'),('Privacy',APP+'privacy.html'),('Legal notice (Japan)',APP+'legal.html'),('Contact','mailto:info@saw-saww-official.com')])],
  d_title='Download｜saww audio ecosystem official site — Mac, Windows, iPhone, Android',d_desc='Install saww audio ecosystem as a Mac or Windows app, or add it to your iPhone or Android home screen. No install needed in the browser.',
  d_h1='Download',d_lead2='We picked the right button for your device.',
  d_auto={'mac':('Download for Mac','macOS 11 or later · Apple silicon / Intel · .dmg'),'win':('Download for Windows','Windows 10 / 11 (64-bit) · .exe'),'ios':('Add to Home Screen','Safari Share button → “Add to Home Screen”'),'android':('Install the app','Chrome menu → “Install app”'),'other':('Open in your browser','Play right away, no install')},
@@ -198,6 +202,26 @@ def rail(t):
     more=f'<a class="sr-more" href="{PL_JA if ja else PL_EN}" rel="noopener">{"再生リストを見る" if ja else "Watch the playlist"}</a>'
     return f'<section class="srail" aria-label="{e(head)}"><div class="wrap"><div class="sr-head"><p class="il-line">{e(head)}</p>{more}</div><div class="sr-row">{items}</div></div></section>'
 
+
+# 姉妹アプリ sound archeology（2026-12-08 オーナー「姉妹アプリ作った…saeのサイトとかアプリに導線作りたい」）
+def sister(t):
+    ja=t['lang']=='ja'
+    app=SA+'?lang='+('ja' if ja else 'en')+'&'+SA_UTM
+    home=SA_HOME_JA if ja else SA_HOME_EN
+    h='名曲で遊ぶなら、sound archeology。' if ja else 'For the classics, there’s sound archeology.'
+    p=('同じ作り手の姉妹アプリです。ハイドン、モーツァルト、サティ、ドビュッシー、日本の歌。著作権の切れた名曲を、実際に録音された楽器の音で鳴らし、変えて、重ねて、動画にできます。' if ja else
+       'Our sister app, by the same maker. Haydn, Mozart, Satie, Debussy and Japanese songs: public-domain masterpieces played on real recorded instruments, which you can change, layer and turn into videos.')
+    facts=(('219','曲'),('29','種の実録の楽器'),('100','種類のエフェクター')) if ja else (('219','pieces'),('29','real recorded instruments'),('100','effects'))
+    plan='SEMI-PRO・PRO は共通。saww audio ecosystem で契約すると、sound archeology でもそのまま使えます。' if ja else 'SEMI-PRO and PRO are shared: subscribe in saww audio ecosystem and they work in sound archeology too.'
+    fx=''.join(f'<li><b>{a}</b><span>{e(b)}</span></li>' for a,b in facts)
+    return f'''<section id="sister" class="sister" aria-labelledby="sih"><div class="wrap"><div class="sis">
+<div class="sis-copy"><p class="sis-from"><img src="{SA}logo-mark.svg" alt="" width="40" height="40">{"姉妹アプリ" if ja else "Sister app"}</p>
+<h2 id="sih">{e(h)}</h2><p class="sis-p">{e(p)}</p><ul class="sis-facts">{fx}</ul>
+<div class="ctas"><a class="btn sis-primary" href="{app}" rel="noopener">{"sound archeology を開く" if ja else "Open sound archeology"}</a><a class="btn ghost" href="{home}" rel="noopener">{"公式サイト" if ja else "Official site"}</a></div>
+<p class="sis-plan">{e(plan)}</p></div>
+<div class="sis-media"><video src="{SA}media/01-haydn-emperor-strings.mp4" poster="{SA}media/01-haydn-emperor-strings.jpg" muted loop playsinline preload="none" aria-label="{"ハイドン「皇帝」第2楽章 · 弦楽" if ja else "Haydn, Emperor Quartet, 2nd mvt · strings"}"></video><p class="sis-cap">{"ハイドン「皇帝」第2楽章 · 弦楽（sound archeology で作ったリール）" if ja else "Haydn, Emperor Quartet, 2nd mvt · strings (a reel made in sound archeology)"}</p></div>
+</div></div></section>'''
+
 def stage(t):
     ja=t['lang']=='ja';f0=STAGE[0]
     picks=''.join(f'<button type="button" class="pick" role="tab" aria-selected="{"true" if i==0 else "false"}" data-src="/assets/v/{f}.mp4" data-poster="/assets/v/{f}.webp" data-name="{e(n if ja else ne)}" data-place="{e(p if ja else pe)}" data-credit="{e(c)}"><img src="/assets/v/{f}.webp" alt="" width="64" height="64" loading="lazy"><strong>{e(n if ja else ne)}</strong></button>' for i,(f,n,p,ne,pe,c) in enumerate(STAGE))
@@ -248,7 +272,7 @@ def page_home(t):
 <section id="pricing" aria-labelledby="ph" style="background:var(--bg2);border-block:1px solid var(--line)"><div class="wrap"><div class="center"><p class="kicker">{t['p_k']}</p><h2 id="ph">{e(t['p_h'])}</h2><p class="sec-lead">{e(t['p_lead'])}</p></div>
 <div class="plans reveal">{''.join(f'<article class="plan{" hi" if hi else ""}">{f"<span class=\"badge\">{e(bd)}</span>" if bd else ""}<div class="name">{n}</div><div class="price">{pr}<small>{e(per)}</small></div><ul>{"".join(f"<li>{ICON['check']}{e(x)}</li>" for x in items)}</ul><a class="btn {"gold" if hi else "ghost"} small" href="{app_url(t)}{"#plansSection" if n!="FREE" else ""}">{e(btn)}</a></article>' for n,pr,per,items,btn,hi,bd in t['plans'])}</div>
 <p class="note center">{e(t['p_note'])}</p></div></section>
-<section id="download" aria-labelledby="dh"><div class="wrap"><p class="kicker">{t['d_k']}</p><h2 id="dh">{e(t['d_h'])}</h2><p class="sec-lead">{e(t['d_lead'])}</p>{dl_cards(t)}</div></section>
+{sister(t)}<section id="download" aria-labelledby="dh"><div class="wrap"><p class="kicker">{t['d_k']}</p><h2 id="dh">{e(t['d_h'])}</h2><p class="sec-lead">{e(t['d_lead'])}</p>{dl_cards(t)}</div></section>
 <section id="faq" class="tight" aria-labelledby="qh"><div class="narrow"><h2 id="qh">{e(t['faq_h'])}</h2>{''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q,a in t['faq'])}</div></section>
 <section class="final" aria-labelledby="xh"><div class="wrap" style="position:relative"><img class="mk" src="/assets/icon.svg" alt="" width="96" height="96"><h2 id="xh">{e(t['final_h'])}</h2><p class="sec-lead" style="margin:0 auto 32px">{e(t['final_p'])}</p>
 <div class="ctas"><a class="btn primary" data-dl="{dl_json(t)}" href="{t['dlhref']}"><span class="t">{e(t['dl_default'][0])}</span></a><a class="btn ghost" href="{app_url(t)}">{ICON['globe']}{e(t['open_web'])}</a></div></div></section>
@@ -319,6 +343,9 @@ llms=f"""# saww audio ecosystem (SAWW)
 - [Open the app in your browser]({APP}?lang=en)
 - [Credits — every recording and its license]({APP}credits.html)
 - [Privacy]({APP}privacy.html) · [Terms]({APP}terms.html) · [AI policy]({APP}ai-policy.html)
+
+## Sister app / 姉妹アプリ
+- [sound archeology]({SA}en/home.html): public-domain masterpieces (Haydn, Mozart, Satie, Debussy, Japanese songs) played on real recorded instruments. SEMI-PRO and PRO are shared with saww audio ecosystem. / 著作権の切れた名曲を実録の楽器で鳴らす姉妹アプリ。プランは共通。[日本語]({SA}home.html)
 
 ## Videos
 - [YouTube channel]({YT_CH})

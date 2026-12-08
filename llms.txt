@@ -18,6 +18,9 @@
 - [Credits — every recording and its license](https://sawwaudio.github.io/audio-ecosystem/credits.html)
 - [Privacy](https://sawwaudio.github.io/audio-ecosystem/privacy.html) · [Terms](https://sawwaudio.github.io/audio-ecosystem/terms.html) · [AI policy](https://sawwaudio.github.io/audio-ecosystem/ai-policy.html)
 
+## Sister app / 姉妹アプリ
+- [sound archeology](https://sawwaudio.github.io/sound-archeology/en/home.html): public-domain masterpieces (Haydn, Mozart, Satie, Debussy, Japanese songs) played on real recorded instruments. SEMI-PRO and PRO are shared with saww audio ecosystem. / 著作権の切れた名曲を実録の楽器で鳴らす姉妹アプリ。プランは共通。[日本語](https://sawwaudio.github.io/sound-archeology/home.html)
+
 ## Videos
 - [YouTube channel](https://www.youtube.com/@sawwaudioecosystem)
 - [The Shape of Sound (English playlist)](https://www.youtube.com/playlist?list=PLfeDIL4Z0C6g) / [音の形（日本語の再生リスト）](https://www.youtube.com/playlist?list=PLY0ansQd9b3w)

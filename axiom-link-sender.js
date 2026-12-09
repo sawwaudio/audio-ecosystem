@@ -1,4 +1,4 @@
-/* AXIOM LINK 1.0.0-draft.2 — protocol 1.0 — built 2026-12-08 */
+/* AXIOM LINK 1.0.0-draft.3 — protocol 1.0 — built 2026-12-09 */
 var AxiomLink = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -560,6 +560,14 @@ var AxiomLink = (() => {
       const w = window.open(url, name);
       if (w) this.windows.add(w);
       return w;
+    }
+    // draft.3：この窓を開いた映像側（window.opener）からの DISCOVER に応じる。ユーザー操作の後に呼ぶ（音が鳴ってから）。
+    // opener の origin は visionOrigins で照合される（一致しなければ応答しない）
+    acceptOpener() {
+      const w = window.opener;
+      if (!w || w.closed) return false;
+      this.windows.add(w);
+      return true;
     }
     // 同一ページに埋め込む（スマホなど）
     embed(iframe) {

@@ -5330,7 +5330,7 @@ async function ensure(){
  let lastPlaying=null,lastSet=new Set(),lastGain=null;
  setInterval(()=>{try{
   if(playing!==lastPlaying){lastPlaying=playing;sender.emit(playing?'transport.play':'transport.stop',{})}
-  const now=new Set([...activeBio.keys(),...[...fieldVoices].map(v=>v.id)]);
+  const now=new Set([...activeBio.keys(),...[...fieldVoices].map(v=>v.id),...(typeof playingIds==='function'?playingIds().filter(id=>!userSounds.has(id)):[])]);/*ae-axiom-link-v4*/
   for(const id of now)if(!lastSet.has(id)){const r=recordings.find(x=>x.id===id)||{};sender.emit('source.add',{id,latin:r.latin||null,jp:r.jp||null,group:r.group||null,license:r.license||null,author:r.author||null})}
   for(const id of lastSet)if(!now.has(id))sender.emit('source.remove',{id});
   lastSet=now;const g=master._output.gain.value;if(lastGain===null||Math.abs(g-lastGain)>1e-3){lastGain=g;sender.emit('master.set',{gain:g})}

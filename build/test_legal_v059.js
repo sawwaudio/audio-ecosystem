@@ -37,7 +37,7 @@ R.live=await pg.evaluate(()=>{const t=document.getElementById('subTerms'),b=docu
 ok('live_terms_above_buy',R.live.live&&R.live.terms&&R.live.before&&R.live.agreeBefore&&R.live.dd.length===8);
 ok('live_price_card',/^¥980/.test(R.live.price)&&/月（税込）/.test(R.live.price)&&R.live.meta==='JPY');
 ok('buy_disabled',R.live.dis==='true'&&R.live.cls&&!R.live.checked);
-await pg.evaluate(()=>document.getElementById('planAccount').scrollIntoView({block:'center'}));
+await pg.evaluate(()=>document.getElementById('planAccount').scrollIntoView({block:'center',behavior:'instant'}));
 if(SHOT)await pg.locator('#plansSection').screenshot({path:SHOT+'/plans_live_unchecked.png'});
 await pg.click('#billBuy',{force:true});await pg.waitForTimeout(400); // aria-disabled のため、押せない状態のまま押してみる
 R.blocked={url:pg.url(),hint:await pg.textContent('#subAgreeHint'),focus:await pg.evaluate(()=>document.activeElement.id)};ok('click_blocked',R.blocked.url.startsWith(APP)&&/確認して/.test(R.blocked.hint)&&R.blocked.focus==='subAgree');

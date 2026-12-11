@@ -5324,7 +5324,7 @@ async function ensure(){
  const src=[{id:0xFFFF,node:master._limTrim,label:'master',position:'post-limiter, pre-volume',includesReverb:true}];
  for(const [ch,id] of [['bio',1],['field',2],['music',3],['sampler',4]]){const l=mixLanes[ch]&&mixLanes[ch].dry;if(l&&l.out)src.push({id,node:l.out,label:ch,position:'channel post-fader (dry lane)',includesReverb:false})}
  sender=await AxiomLink.AxiomLinkSender.create({ctx,sources:src,visionOrigins:CFG.origins,app:'saww-audio-ecosystem',
-  getGrant:ids=>{const ok=!!(window.exportAllowedNow&&window.exportAllowedNow());return AxiomLink.makeGrant({pcm:ok,audioExport:ok,channels:ids})},
+  getGrant:ids=>AxiomLink.makeGrant({pcm:true,audioExport:true,channels:ids}) /* v1.16 リールの音は無料でも（SAE のリールと同じ。オーナー確認 2026-12-11） */,
   getMetadata:()=>({masterGain:master&&master._output?master._output.gain.value:null,rightsMode:typeof RIGHTS!=='undefined'?RIGHTS.mode:null,playing:!!playing})});
  let lastPlaying=null,lastSet=new Set(),lastGain=null;
  setInterval(()=>{try{
@@ -5368,6 +5368,13 @@ if(/(^|[#&])axl=vision(&|$)/.test(location.hash.slice(1))&&window.opener){
  go.onclick=()=>{startPlay();go.disabled=true;L.ensure().then(s=>{if(!s.acceptOpener||!s.acceptOpener())throw Error('opener');box.remove();say('AXIOM VISION につなぎました。映像の窓で音の形を操作できます。','Connected to AXIOM VISION. Shape the visuals in its window.')}).catch(e=>{go.disabled=false;say('AXIOM VISION とつなげませんでした（'+e.message+'）。AXIOM VISION の窓が開いているか確かめてください。','Could not connect to AXIOM VISION ('+e.message+'). Check that its window is still open.')})};
 }
 })(); /*</ae-axiom-link-v2>*/
+/*<ae-axiom-link-v3>*/ /* v1.16 AXIOM VISION のリール：BY-SA を外す・商用モードを送る */
+(()=>{
+const L=window.sawwAxiomLink;if(!L)return;
+const rb=document.getElementById('axiomVisionReel');
+if(rb)rb.addEventListener('click',()=>{if(typeof RIGHTS==='object'&&RIGHTS.mode==='all'){applyRights('nosa');const m=document.getElementById('message');if(m)m.textContent=sawwL('リールに BY-SA を含めないため、商用モードを「'+RIGHTS_MODES.nosa+'」に切り替えました。','Switched the commercial mode to “no BY-SA” so the reel contains no CC BY-SA sounds.')}},true);
+let last=null;setInterval(()=>{try{const s=L.sender;if(!s)return;const m=RIGHTS.mode;if(m!==last){last=m;s.metadataChanged()}}catch(e){}},400);
+})(); /*</ae-axiom-link-v3>*/
 })();
 
 </script>

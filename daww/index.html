@@ -1,0 +1,1615 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>saww DAWW</title>
+<style>
+:root{--bg:#0d0f0e;--bg2:#121513;--ink:#e9ece4;--dim:#7d857a;--line:#232824;--ok:#9fd8a0;--warn:#f0c56a;--alert:#ff7a66;--acc:#e7a86b}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.4 ui-sans-serif,system-ui,-apple-system,"Hiragino Sans",sans-serif;overflow:hidden;user-select:none}
+#app{display:grid;grid-template-rows:48px 1fr 168px;grid-template-columns:220px 1fr;height:100%}
+header{grid-column:1/-1;display:flex;align-items:center;gap:18px;padding:0 16px;border-bottom:1px solid var(--line)}
+header .logo{letter-spacing:.32em;font-size:11px;color:var(--dim)}
+header .t{font:500 15px ui-monospace,monospace;min-width:92px}
+header button,.ins button,.side button{background:none;border:1px solid var(--line);color:var(--ink);font:inherit;padding:6px 12px;cursor:pointer}
+header button:hover,.ins button:hover,.side button:hover{border-color:var(--dim)}
+header button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.num{font:13px ui-monospace,monospace;cursor:ns-resize;border-bottom:1px dotted var(--dim)}
+.sp{flex:1}.plan{font-size:11px;letter-spacing:.2em;color:var(--dim)}.plan b{color:var(--ink);font-weight:500}
+.side{border-right:1px solid var(--line);overflow:auto;padding:12px}
+.side h2{font-size:10px;letter-spacing:.22em;color:var(--dim);font-weight:500;margin:4px 0 10px}
+.asset{padding:8px 8px;border:1px solid var(--line);margin-bottom:6px;cursor:grab;background:var(--bg2)}
+.asset small{display:block;color:var(--dim);font-size:11px}.asset .v{color:var(--ok)}
+.drop{display:block;border:1px dashed var(--line);padding:14px 10px;color:var(--dim);text-align:center;margin-bottom:12px;position:relative;font-size:12px}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#tl{position:relative;overflow:hidden}
+#tl canvas{position:absolute;inset:0;width:100%;height:100%}
+.ins{grid-column:1/-1;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--line)}
+.ins section{background:var(--bg);padding:12px 16px;overflow:auto}
+.ins h3{margin:0 0 10px;font-size:10px;letter-spacing:.22em;color:var(--dim);font-weight:500}
+.row{display:grid;grid-template-columns:88px 1fr 64px;align-items:center;gap:8px;margin:5px 0}
+.row span:last-child{font:12px ui-monospace,monospace;text-align:right}
+input[type=range]{width:100%;accent-color:var(--ink)}
+#status{font-size:12px;color:var(--dim)}
+#status.ok{color:var(--ok)}#status.warn{color:var(--warn)}#status.alert{color:var(--alert)}
+.dev{border:1px solid var(--line);padding:8px;margin-bottom:6px}.dev b{font-weight:500}
+select{background:var(--bg2);color:var(--ink);border:1px solid var(--line);padding:5px;font:inherit}
+kbd{font:10px ui-monospace,monospace;color:var(--dim)}
+</style>
+<div id="app">
+  <header>
+    <span class="logo">SAWW DAWW</span>
+    <button id="play" title="Space">▶</button>
+    <span class="t" id="pos">1.1.00</span>
+    <span class="num" id="bpm" title="ドラッグで変更">120.00</span><span style="color:var(--dim)">BPM</span>
+    <span style="color:var(--dim)" id="rate"></span>
+    <span class="sp"></span>
+    <span id="status"></span>
+    <select id="fmt"><option value="float32">WAV float32（無加工）</option><option value="pcm24">WAV 24-bit（TPDFディザー）</option></select>
+    <button id="export">書き出し</button>
+    <span class="plan" id="plan"></span>
+  </header>
+  <aside class="side">
+    <h2>素材</h2>
+    <label class="drop">WAVをドロップ／クリック<input type="file" accept=".wav,audio/wav" multiple></label>
+    <div id="assets"></div>
+    <h2 style="margin-top:18px">受信箱 · SAE / SSA</h2>
+    <div id="inbox"></div>
+  </aside>
+  <main id="tl"><canvas id="cv"></canvas></main>
+  <div class="ins">
+    <section id="insClip"><h3>クリップ</h3><div style="color:var(--dim)">クリップを選ぶと編集できます。<br><kbd>S</kbd> 再生位置で分割 · <kbd>Delete</kbd> 削除 · <kbd>⌘Z</kbd> 元に戻す · <kbd>Alt</kbd>+ドラッグでスナップ解除</div></section>
+    <section id="insTrack"><h3>トラック</h3></section>
+    <section id="insDev"><h3>デバイス（WAM2）</h3></section>
+  </div>
+</div>
+<script id="core">
+// core sha256 d545eba3aac3a3e5bdb4c2e0c472495bf2cc377ea92cacee0e6a6264fcfb3456
+// ---- wav.mjs
+// wav.mjs — streaming RIFF/RF64 WAVE reader and writer.
+// Single source of truth for WAV I/O. Works on any Blob (browser File, Node fs.openAsBlob).
+// Never resamples, never normalises, never dithers unless asked explicitly.
+
+const KSDATA_TAIL = [0x00, 0x00, 0x10, 0x00, 0x80, 0x00, 0x00, 0xaa, 0x00, 0x38, 0x9b, 0x71];
+
+async function readView(blob, offset, length) {
+  return new DataView(await blob.slice(offset, offset + length).arrayBuffer());
+}
+const fourcc = (v, o) => String.fromCharCode(v.getUint8(o), v.getUint8(o + 1), v.getUint8(o + 2), v.getUint8(o + 3));
+const u64 = (v, o) => {
+  const x = v.getBigUint64(o, true);
+  if (x > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('WAV: 64-bit size exceeds safe range');
+  return Number(x);
+};
+
+function parseFmt(v, size) {
+  if (size < 16) throw new Error('WAV: fmt chunk too short');
+  let tag = v.getUint16(0, true);
+  const channels = v.getUint16(2, true), rate = v.getUint32(4, true), byteRate = v.getUint32(8, true);
+  const align = v.getUint16(12, true), bits = v.getUint16(14, true);
+  let channelMask = 0, validBits = bits;
+  if (tag === 0xfffe) {
+    if (size < 40 || v.getUint16(16, true) < 22) throw new Error('WAV: malformed WAVE_FORMAT_EXTENSIBLE');
+    validBits = v.getUint16(18, true) || bits;
+    channelMask = v.getUint32(20, true);
+    if (KSDATA_TAIL.some((x, i) => v.getUint8(28 + i) !== x)) throw new Error('WAV: unsupported sub-format GUID');
+    tag = v.getUint32(24, true);
+  }
+  let format;
+  if (tag === 1 && [8, 16, 24, 32].includes(bits)) format = 'pcm';
+  else if (tag === 3 && (bits === 32 || bits === 64)) format = 'float';
+  else throw new Error(`WAV: unsupported encoding (tag ${tag}, ${bits}-bit). Supported: PCM 8/16/24/32, float 32/64`);
+  if (channels < 1 || channels > 8) throw new Error('WAV: 1–8 channels supported');
+  if (!rate || align !== channels * bits / 8 || byteRate !== rate * align) throw new Error('WAV: inconsistent fmt fields');
+  return { format, bits, validBits, channels, rate, align, channelMask };
+}
+
+/** Parse the header of a WAV/RF64 Blob. Returns layout metadata; never reads the audio payload. */
+async function inspectWav(blob) {
+  if (blob.size < 12) throw new Error('WAV: header incomplete');
+  const h = await readView(blob, 0, 12);
+  const container = fourcc(h, 0);
+  if (!(container === 'RIFF' || container === 'RF64') || fourcc(h, 8) !== 'WAVE') throw new Error('Not a RIFF/RF64 WAVE file');
+  const warnings = [];
+  if (container === 'RIFF' && h.getUint32(4, true) + 8 !== blob.size) warnings.push(`RIFF size field (${h.getUint32(4, true) + 8}) ≠ file size (${blob.size})`);
+  let p = 12, fmt = null, data = null, ds64 = null;
+  const chunks = [];
+  while (p + 8 <= blob.size) {
+    const c = await readView(blob, p, 8);
+    const id = fourcc(c, 0);
+    let size = c.getUint32(4, true);
+    const body = p + 8;
+    if (id === 'ds64') { const v = await readView(blob, body, Math.min(size, 24)); ds64 = { riff: u64(v, 0), data: u64(v, 8) }; }
+    if (id === 'data' && container === 'RF64' && size === 0xffffffff) { if (!ds64) throw new Error('RF64: missing ds64'); size = ds64.data; }
+    chunks.push({ id, offset: body, size });
+    if (id === 'fmt ') { if (fmt) throw new Error('WAV: duplicate fmt chunk'); fmt = parseFmt(await readView(blob, body, Math.min(size, 40)), size); }
+    else if (id === 'data') {
+      if (data) throw new Error('WAV: multiple data chunks');
+      let bytes = size;
+      if (body + size > blob.size) { bytes = blob.size - body; warnings.push('data chunk truncated by end of file'); }
+      data = { offset: body, bytes };
+    }
+    const next = body + size + (size & 1);
+    if (next <= p) break;
+    p = next;
+  }
+  if (!fmt) throw new Error('WAV: missing fmt chunk');
+  if (!data) throw new Error('WAV: missing data chunk');
+  if (data.bytes % fmt.align) warnings.push('data length is not a whole number of frames; trailing bytes ignored');
+  const frames = Math.floor(data.bytes / fmt.align);
+  return { container, ...fmt, offset: data.offset, bytes: frames * fmt.align, frames, duration: frames / fmt.rate, chunks, warnings };
+}
+
+/** Decode n interleaved frames from a DataView into planar Float64Arrays (one per channel). */
+function decodeInto(view, meta, n, out) {
+  const ch = meta.channels, bytes = meta.bits >> 3;
+  for (let c = 0; c < ch; c++) {
+    const o = out[c];
+    let p = c * bytes;
+    const stride = meta.align;
+    if (meta.format === 'float') {
+      if (meta.bits === 32) for (let i = 0; i < n; i++, p += stride) o[i] = view.getFloat32(p, true);
+      else for (let i = 0; i < n; i++, p += stride) o[i] = view.getFloat64(p, true);
+    } else if (meta.bits === 16) for (let i = 0; i < n; i++, p += stride) o[i] = view.getInt16(p, true) / 32768;
+    else if (meta.bits === 24) for (let i = 0; i < n; i++, p += stride) {
+      const x = view.getUint8(p) | (view.getUint8(p + 1) << 8) | (view.getInt8(p + 2) << 16);
+      o[i] = x / 8388608;
+    }
+    else if (meta.bits === 32) for (let i = 0; i < n; i++, p += stride) o[i] = view.getInt32(p, true) / 2147483648;
+    else for (let i = 0; i < n; i++, p += stride) o[i] = (view.getUint8(p) - 128) / 128;
+  }
+  return out;
+}
+
+/** Async iterator over planar Float64 blocks of a WAV region. Block boundaries never change results downstream. */
+async function* readFrames(blob, meta, { start = 0, end = meta.frames, blockFrames = 65536 } = {}) {
+  start = Math.max(0, Math.min(start, meta.frames)); end = Math.max(start, Math.min(end, meta.frames));
+  for (let f = start; f < end; f += blockFrames) {
+    const n = Math.min(blockFrames, end - f);
+    const view = await readView(blob, meta.offset + f * meta.align, n * meta.align);
+    const out = Array.from({ length: meta.channels }, () => new Float64Array(n));
+    yield { start: f, n, channels: decodeInto(view, meta, n, out), view };
+  }
+}
+
+/** Build a WAV header. Uses RF64 automatically when the payload exceeds RIFF's 4 GiB limit. */
+function wavHeader({ format = 'float', bits = 32, channels, rate, frames }) {
+  if (!(format === 'float' ? [32, 64] : [16, 24, 32]).includes(bits)) throw new Error('wavHeader: unsupported bit depth');
+  const align = channels * bits / 8, bytes = frames * align, pad = bytes & 1;
+  const rf64 = bytes + pad + 80 > 0xffffffff;
+  const fmtSize = format === 'float' ? 18 : 16;
+  const size = 12 + (rf64 ? 36 : 0) + 8 + fmtSize + (format === 'float' ? 12 : 0) + 8;
+  const v = new DataView(new ArrayBuffer(size));
+  let p = 0;
+  const str = s => { for (const ch of s) v.setUint8(p++, ch.charCodeAt(0)); };
+  const u32 = x => { v.setUint32(p, x, true); p += 4; };
+  const u16 = x => { v.setUint16(p, x, true); p += 2; };
+  const u64w = x => { v.setBigUint64(p, BigInt(x), true); p += 8; };
+  str(rf64 ? 'RF64' : 'RIFF'); u32(rf64 ? 0xffffffff : size - 8 + bytes + pad); str('WAVE');
+  if (rf64) { str('ds64'); u32(28); u64w(size - 8 + bytes + pad); u64w(bytes); u64w(frames); u32(0); }
+  str('fmt '); u32(fmtSize); u16(format === 'float' ? 3 : 1); u16(channels); u32(rate); u32(rate * align); u16(align); u16(bits);
+  if (format === 'float') { u16(0); str('fact'); u32(4); u32(Math.min(frames, 0xffffffff)); }
+  str('data'); u32(rf64 ? 0xffffffff : bytes);
+  return v.buffer;
+}
+
+/** Deterministic xorshift32 RNG for reproducible dither. */
+function rng32(seed = 1) {
+  let x = seed >>> 0 || 1;
+  return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
+}
+
+/**
+ * Encode planar float samples to interleaved bytes. Integer output rejects overflow instead of clipping silently.
+ * dither: 'none' | 'tpdf' (±1 LSB triangular, seeded and reproducible).
+ */
+function encodeFrames(planar, { format = 'float', bits = 32, dither = 'none', random = rng32(1) } = {}) {
+  const ch = planar.length, n = planar[0].length, bytes = bits >> 3, v = new DataView(new ArrayBuffer(n * ch * bytes));
+  const scale = 2 ** (bits - 1), max = scale - 1, min = -scale;
+  let p = 0;
+  for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++, p += bytes) {
+    const x = planar[c][i];
+    if (!Number.isFinite(x)) throw new Error('encode: non-finite sample');
+    if (format === 'float') { if (bits === 32) v.setFloat32(p, x, true); else v.setFloat64(p, x, true); continue; }
+    let q = Math.round(x * scale + (dither === 'tpdf' ? random() - random() : 0));
+    if (q > max || q < min) throw new Error(`encode: ${bits}-bit overflow at frame ${i} (no silent clipping)`);
+    if (bits === 16) v.setInt16(p, q, true);
+    else if (bits === 24) { v.setUint8(p, q & 255); v.setUint8(p + 1, (q >> 8) & 255); v.setInt8(p + 2, q >> 16); }
+    else v.setInt32(p, q, true);
+  }
+  return v.buffer;
+}
+
+/** Convenience: planar arrays → complete WAV Blob (in memory). */
+function makeWav(planar, rate, opts = {}) {
+  const { format = 'float', bits = 32 } = opts;
+  const body = encodeFrames(planar, opts);
+  const parts = [wavHeader({ format, bits, channels: planar.length, rate, frames: planar[0].length }), body];
+  if (body.byteLength & 1) parts.push(new Uint8Array(1));
+  return new Blob(parts, { type: 'audio/wav' });
+}
+
+// ---- sha256.mjs
+// sha256.mjs — incremental SHA-256 (FIPS 180-4). WebCrypto has no streaming digest,
+// and multi-GB DJ mixes cannot be loaded whole, so this hashes chunk by chunk.
+
+const K = new Uint32Array([
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]);
+
+function createSha256() {
+  const H = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+  const W = new Uint32Array(64), buf = new Uint8Array(64);
+  let used = 0, total = 0;
+  function block(b, o) {
+    for (let i = 0; i < 16; i++, o += 4) W[i] = (b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3];
+    for (let i = 16; i < 64; i++) {
+      const x = W[i - 15], y = W[i - 2];
+      const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+      const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+      W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0;
+    }
+    let a = H[0], b2 = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (let i = 0; i < 64; i++) {
+      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      const t1 = (h + S1 + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0;
+      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      const t2 = (S0 + ((a & b2) ^ (a & c) ^ (b2 & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b2; b2 = a; a = (t1 + t2) | 0;
+    }
+    H[0] += a; H[1] += b2; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += h;
+  }
+  return {
+    update(data) {
+      const b = data instanceof Uint8Array ? data : new Uint8Array(data.buffer ?? data, data.byteOffset ?? 0, data.byteLength);
+      let i = 0; total += b.length;
+      if (used) { while (used < 64 && i < b.length) buf[used++] = b[i++]; if (used === 64) { block(buf, 0); used = 0; } }
+      for (; i + 64 <= b.length; i += 64) block(b, i);
+      while (i < b.length) buf[used++] = b[i++];
+      return this;
+    },
+    hex() {
+      const bits = total * 8;
+      buf[used++] = 0x80;
+      if (used > 56) { buf.fill(0, used); block(buf, 0); used = 0; }
+      buf.fill(0, used, 56);
+      const v = new DataView(buf.buffer);
+      v.setUint32(56, Math.floor(bits / 4294967296)); v.setUint32(60, bits >>> 0);
+      block(buf, 0);
+      return Array.from(H, x => x.toString(16).padStart(8, '0')).join('');
+    },
+  };
+}
+
+async function sha256Blob(blob, { chunk = 4 << 20, onProgress } = {}) {
+  const h = createSha256();
+  for (let p = 0; p < blob.size; p += chunk) {
+    h.update(new Uint8Array(await blob.slice(p, p + chunk).arrayBuffer()));
+    onProgress?.(Math.min(1, (p + chunk) / blob.size));
+  }
+  return h.hex();
+}
+
+// ---- loudness.mjs
+// loudness.mjs — streaming ITU-R BS.1770-4 / EBU R128 meter + signal statistics.
+// One pass, any block size, bit-identical results regardless of how the input is chunked
+// (every computation is per-sample in time order; block boundaries carry state).
+// Validated by test/loudness.test.mjs against EBU Tech 3341/3342 cases and FFmpeg ebur128.
+
+const LOG = x => 10 * Math.log10(x);
+const energyToLufs = e => (e > 0 ? -0.691 + LOG(e) : -Infinity);
+
+/** K-weighting biquads for any sample rate (bilinear-derived; equals the BS.1770 48 kHz tables). */
+function kWeighting(rate) {
+  let K = Math.tan(Math.PI * 1681.974450955533 / rate), Q = 0.7071752369554196;
+  const Vh = 10 ** (3.999843853973347 / 20), Vb = Vh ** 0.4996667741545416;
+  let a0 = 1 + K / Q + K * K;
+  const shelf = [(Vh + Vb * K / Q + K * K) / a0, 2 * (K * K - Vh) / a0, (Vh - Vb * K / Q + K * K) / a0, 2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0];
+  K = Math.tan(Math.PI * 38.13547087602444 / rate); Q = 0.5003270373238773; a0 = 1 + K / Q + K * K;
+  const hp = [1, -2, 1, 2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0];
+  return [shelf, hp];
+}
+
+/** BS.1770 channel weights. 5.1 assumed in WAV order L R C LFE Ls Rs (LFE excluded). */
+function channelWeights(n) {
+  if (n === 5) return [1, 1, 1, 1.41, 1.41];
+  if (n === 6) return [1, 1, 1, 0, 1.41, 1.41];
+  return Array(n).fill(1);
+}
+
+/** Polyphase windowed-sinc interpolator for true-peak estimation (BS.1770-4 Annex 2 method, longer kernel). */
+function truePeakKernel(rate) {
+  const L = rate < 96000 ? 4 : rate < 192000 ? 2 : 1, H = 16, beta = 8;
+  const i0 = x => { let s = 1, t = 1; for (let k = 1; k < 50; k++) { t *= (x / (2 * k)) ** 2; s += t; } return s; };
+  const phases = [];
+  for (let p = 1; p < L; p++) {
+    const f = p / L, h = new Float64Array(2 * H);
+    let sum = 0;
+    for (let k = 0; k < 2 * H; k++) {
+      const t = k - (H - 1) - f; // tap k multiplies x[n - (H-1) + k]
+      const sinc = t === 0 ? 1 : Math.sin(Math.PI * t) / (Math.PI * t);
+      const r = t / (H + 0.5);
+      const w = Math.abs(r) >= 1 ? 0 : i0(beta * Math.sqrt(1 - r * r)) / i0(beta);
+      h[k] = sinc * w; sum += h[k];
+    }
+    for (let k = 0; k < 2 * H; k++) h[k] /= sum;
+    phases.push(h);
+  }
+  const l1 = Math.max(1, ...phases.map(h => h.reduce((a, b) => a + Math.abs(b), 0)));
+  return { L, H, phases, l1 };
+}
+
+function createMeter(rate, channels, { truePeak = true } = {}) {
+  if (!(rate >= 8000 && rate <= 768000)) throw new Error('Meter: unsupported sample rate');
+  const weights = channelWeights(channels);
+  const kw = kWeighting(rate);
+  const [s, hp] = kw;
+  // filter state per channel: shelf z1,z2 ; hp z1,z2
+  const st = Array.from({ length: channels }, () => new Float64Array(4));
+  // 100 ms sub-blocks with fractional-rate-safe boundaries
+  let sub = 0, subEnd = Math.round(rate / 10), subE = 0, subN = 0, pos = 0;
+  const subs = []; // energy sums and counts of last 30 sub-blocks
+  const momentary = [], shortTerm = [];
+  // stats
+  const peak = new Float64Array(channels), sum = new Float64Array(channels), sumSq = new Float64Array(channels);
+  const clipRun = new Int32Array(channels); let clipEvents = 0, overs = 0, nonFinite = 0;
+  let orBits24 = 0, beyond24 = false;
+  // true peak
+  const tp = truePeak ? truePeakKernel(rate) : null;
+  const H = tp?.H ?? 0, hist = Array.from({ length: channels }, () => new Float64Array(2 * H));
+  let tpMax = 0, tpSeen = 0; const tpCh = new Float64Array(channels);
+
+  function closeSub() {
+    subs.push([subE, subN]); if (subs.length > 30) subs.shift();
+    const blockE = (k) => { let e = 0, n = 0; for (let i = subs.length - k; i < subs.length; i++) { e += subs[i][0]; n += subs[i][1]; } return e / n; };
+    if (subs.length >= 4) momentary.push(blockE(4));
+    if (subs.length >= 30) shortTerm.push(blockE(30));
+    sub++; subE = 0; subN = 0; subEnd = Math.round((sub + 1) * rate / 10);
+  }
+
+  function truePeakBlock(c, x, n) {
+    // Evaluate interpolated points between ext[j] and ext[j+1] where ext = hist ++ x.
+    const hc = hist[c], ext = new Float64Array(2 * H + n);
+    ext.set(hc); ext.set(x.subarray(0, n), 2 * H);
+    const ph = tp.phases, G = 32;
+    // points between ext[m] and ext[m+1] need ext[m-H+1 .. m+H]; valid m in [H-1, H-1+n)
+    for (let g0 = H - 1; g0 < H - 1 + n; g0 += G) {
+      const g1 = Math.min(g0 + G, H - 1 + n);
+      let local = 0;
+      for (let k = g0 - H + 1; k < g1 + H; k++) { const a = Math.abs(ext[k]); if (a > local) local = a; }
+      if (local * tp.l1 <= tpCh[c]) continue; // rigorous bound: nothing here can raise the maximum
+      for (let m = g0; m < g1; m++) {
+        const base = m - H + 1;
+        for (let p = 0; p < ph.length; p++) {
+          const h = ph[p]; let y = 0;
+          for (let k = 0; k < 2 * H; k++) y += h[k] * ext[base + k];
+          const a = Math.abs(y); if (a > tpCh[c]) tpCh[c] = a;
+        }
+      }
+    }
+    hc.set(ext.subarray(n, n + 2 * H));
+  }
+
+  return {
+    rate, channels,
+    /** planar: Float64Array|Float32Array per channel; n frames */
+    push(planar, n = planar[0].length) {
+      for (let c = 0; c < channels; c++) {
+        const x = planar[c];
+        let pk = peak[c], sm = sum[c], sq = sumSq[c], run = clipRun[c];
+        for (let i = 0; i < n; i++) {
+          const v = x[i];
+          if (!Number.isFinite(v)) { nonFinite++; continue; }
+          const a = v < 0 ? -v : v;
+          if (a > pk) pk = a;
+          sm += v; sq += v * v;
+          if (a > 1) overs++;
+          if (a >= 0.99999) { if (++run === 3) clipEvents++; } else run = 0;
+          if (!beyond24) { const q = v * 8388608; if (q === Math.round(q)) orBits24 |= q; else beyond24 = true; }
+        }
+        peak[c] = pk; sum[c] = sm; sumSq[c] = sq; clipRun[c] = run;
+        if (tp && tp.L > 1) truePeakBlock(c, x, n);
+      }
+      // K-weighted energy, sample-sequential so chunking cannot change the result
+      for (let i = 0; i < n; i++) {
+        let e = 0;
+        for (let c = 0; c < channels; c++) {
+          const w = weights[c]; if (!w) continue;
+          const z = st[c], x = planar[c][i];
+          const v = Number.isFinite(x) ? x : 0;
+          const y1 = s[0] * v + z[0]; z[0] = s[1] * v - s[3] * y1 + z[1]; z[1] = s[2] * v - s[4] * y1;
+          const y2 = y1 + z[2]; z[2] = hp[1] * y1 - hp[3] * y2 + z[3]; z[3] = y1 - hp[4] * y2;
+          e += w * y2 * y2;
+        }
+        subE += e; subN++; pos++;
+        if (pos === subEnd) closeSub();
+      }
+    },
+    finish() {
+      // flush true-peak interpolator with H zeros so the final samples are fully evaluated
+      if (tp && tp.L > 1) for (let c = 0; c < channels; c++) truePeakBlock(c, new Float64Array(H), H);
+      tpMax = Math.max(...peak, ...(tp && tp.L > 1 ? tpCh : []));
+      tpSeen = pos;
+      const gated = (blocks, rel) => {
+        const abs = blocks.filter(e => energyToLufs(e) >= -70);
+        if (!abs.length) return { gate: -Infinity, kept: [] };
+        const gate = energyToLufs(abs.reduce((a, b) => a + b, 0) / abs.length) + rel;
+        return { gate, kept: abs.filter(e => energyToLufs(e) >= gate) };
+      };
+      const I = gated(momentary, -10);
+      const integrated = I.kept.length ? energyToLufs(I.kept.reduce((a, b) => a + b, 0) / I.kept.length) : -Infinity;
+      const S = gated(shortTerm, -20);
+      const st2 = S.kept.map(energyToLufs).sort((a, b) => a - b);
+      const pct = p => st2[Math.min(st2.length - 1, Math.max(0, Math.round((st2.length - 1) * p)))];
+      const lraLow = st2.length ? pct(0.10) : -Infinity, lraHigh = st2.length ? pct(0.95) : -Infinity;
+      const frames = tpSeen;
+      const rms = Array.from(sumSq, q => Math.sqrt(q / Math.max(1, frames)));
+      const dc = Array.from(sum, q => q / Math.max(1, frames));
+      const tz = orBits24 ? 31 - Math.clz32(orBits24 & -orBits24) : 24;
+      const rmsAll = Math.sqrt(sumSq.reduce((a, b) => a + b, 0) / Math.max(1, frames * channels));
+      return {
+        frames, rate, channels,
+        integrated, gateRelative: I.gate,
+        momentaryMax: momentary.length ? energyToLufs(Math.max(...momentary)) : -Infinity,
+        shortTermMax: shortTerm.length ? energyToLufs(Math.max(...shortTerm)) : -Infinity,
+        lra: st2.length ? lraHigh - lraLow : 0, lraLow, lraHigh,
+        samplePeak: Math.max(...peak), samplePeakDb: 20 * Math.log10(Math.max(...peak)),
+        truePeak: tpMax, truePeakDb: 20 * Math.log10(tpMax), truePeakOversample: tp?.L ?? 1,
+        rms, rmsDb: 20 * Math.log10(rmsAll), dc,
+        crestDb: 20 * Math.log10(Math.max(...peak) / rmsAll),
+        overs, clipEvents, nonFinite,
+        // smallest grid the content sits on: 24 = uses ≥24-bit resolution or is float beyond it
+        effectiveBits: beyond24 ? null : (orBits24 ? 24 - tz : 0),
+        beyond24Bit: beyond24,
+        shortTermCurve: Float32Array.from(shortTerm, energyToLufs),
+      };
+    },
+  };
+}
+
+/** Analyse a whole WAV Blob in one streaming pass. */
+async function analyzeWav(blob, meta, { onProgress, blockFrames = 65536, readFrames } = {}) {
+  const m = createMeter(meta.rate, meta.channels);
+  for await (const b of readFrames(blob, meta, { blockFrames })) { m.push(b.channels, b.n); onProgress?.((b.start + b.n) / meta.frames); }
+  return m.finish();
+}
+
+// ---- compare.mjs
+// compare.mjs — "did my export degrade the audio?" diagnosis.
+// Hashes, measures and null-tests two WAV files, then explains the difference in plain terms.
+
+
+
+function fft(re, im, inverse = false) {
+  const N = re.length;
+  for (let i = 1, j = 0; i < N; i++) {
+    let bit = N >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit;
+    if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+  }
+  for (let len = 2; len <= N; len <<= 1) {
+    const ang = (inverse ? 2 : -2) * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i = 0; i < N; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < len / 2; k++) {
+        const a = i + k, b = a + len / 2, xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+        const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+      }
+    }
+  }
+}
+
+async function monoSegment(blob, meta, start, n) {
+  const out = new Float64Array(n);
+  for await (const b of readFrames(blob, meta, { start, end: start + n })) {
+    for (let c = 0; c < meta.channels; c++) { const x = b.channels[c]; for (let i = 0; i < b.n; i++) out[b.start - start + i] += x[i]; }
+  }
+  return out;
+}
+
+/** Find integer sample offset d such that B[t + d] ≈ A[t], searching ±maxLag via FFT cross-correlation. */
+async function estimateOffset(a, ma, b, mb, { maxLag = 1 << 15 } = {}) {
+  const seg = 1 << 15, frames = Math.min(ma.frames, mb.frames);
+  if (frames < seg + 2 * maxLag) { maxLag = Math.max(0, Math.floor((frames - seg) / 2)); if (frames < 4096) return { offset: 0, confidence: 0 }; }
+  const len = Math.min(seg, frames);
+  // choose the loudest of a few candidate windows so silence at the start does not fool us
+  let best = null;
+  for (const frac of [0.5, 0.25, 0.75]) {
+    const s = Math.max(maxLag, Math.min(ma.frames - len - maxLag, Math.floor(ma.frames * frac) - (len >> 1)));
+    if (s < 0) continue;
+    const x = await monoSegment(a, ma, s, len);
+    const e = x.reduce((p, v) => p + v * v, 0);
+    if (!best || e > best.e) best = { s, x, e };
+  }
+  if (!best || best.e === 0) return { offset: 0, confidence: 0 };
+  const bStart = Math.max(0, best.s - maxLag), bLen = Math.min(mb.frames - bStart, len + 2 * maxLag);
+  const y = await monoSegment(b, mb, bStart, bLen);
+  let N = 1; while (N < bLen + len) N <<= 1;
+  const ar = new Float64Array(N), ai = new Float64Array(N), br = new Float64Array(N), bi = new Float64Array(N);
+  ar.set(best.x); br.set(y);
+  fft(ar, ai); fft(br, bi);
+  for (let k = 0; k < N; k++) { const r = br[k] * ar[k] + bi[k] * ai[k], i = bi[k] * ar[k] - br[k] * ai[k]; br[k] = r; bi[k] = i; }
+  fft(br, bi, true);
+  let peak = -Infinity, lag = 0;
+  for (let k = 0; k <= bLen - len; k++) if (br[k] > peak) { peak = br[k]; lag = k; }
+  let eyy = 0; for (let i = lag; i < lag + len; i++) eyy += y[i] * y[i];
+  const confidence = peak / N / Math.sqrt(best.e * eyy || 1);
+  return { offset: bStart + lag - best.s, confidence };
+}
+
+async function payloadIdentical(a, ma, b, mb) {
+  if (ma.format !== mb.format || ma.bits !== mb.bits || ma.channels !== mb.channels || ma.bytes !== mb.bytes) return false;
+  for (let p = 0; p < ma.bytes; p += 4 << 20) {
+    const n = Math.min(4 << 20, ma.bytes - p);
+    const x = new Uint8Array((await readView(a, ma.offset + p, n)).buffer), y = new Uint8Array((await readView(b, mb.offset + p, n)).buffer);
+    for (let i = 0; i < n; i++) if (x[i] !== y[i]) return false;
+  }
+  return true;
+}
+
+/** Sample-aligned null test over the overlapping region. */
+async function nullTest(a, ma, b, mb, offset) {
+  const startA = Math.max(0, -offset), startB = startA + offset;
+  const n = Math.min(ma.frames - startA, mb.frames - startB);
+  let saa = 0, sbb = 0, sab = 0, sdd = 0, maxd = 0, equal = 0;
+  const block = 65536, ch = ma.channels;
+  const itA = readFrames(a, ma, { start: startA, end: startA + n, blockFrames: block });
+  const itB = readFrames(b, mb, { start: startB, end: startB + n, blockFrames: block });
+  for (;;) {
+    const [x, y] = await Promise.all([itA.next(), itB.next()]);
+    if (x.done || y.done) break;
+    for (let c = 0; c < ch; c++) {
+      const p = x.value.channels[c], q = y.value.channels[c];
+      for (let i = 0; i < x.value.n; i++) {
+        const u = p[i], v = q[i], d = v - u;
+        saa += u * u; sbb += v * v; sab += u * v; sdd += d * d;
+        const ad = d < 0 ? -d : d; if (ad > maxd) maxd = ad; if (d === 0) equal++;
+      }
+    }
+  }
+  const total = n * ch, gain = saa > 0 ? sab / saa : 1;
+  const resid = Math.max(0, sbb - 2 * gain * sab + gain * gain * saa);
+  const db = x => (x > 0 ? 10 * Math.log10(x) : -Infinity);
+  return {
+    frames: n, total, equal,
+    gainDb: 20 * Math.log10(gain),
+    unityResidualRmsDb: db(sdd / total), unityResidualPeakDb: 20 * Math.log10(maxd),
+    matchedResidualRmsDb: db(resid / total),
+    // how far below the signal the difference sits after optimal gain (bigger = more transparent)
+    transparencyDb: saa > 0 ? db(saa / Math.max(resid, 1e-300)) : Infinity,
+    correlation: saa > 0 && sbb > 0 ? sab / Math.sqrt(saa * sbb) : 0,
+  };
+}
+
+async function measure(blob, meta, onProgress) {
+  const m = createMeter(meta.rate, meta.channels);
+  for await (const b of readFrames(blob, meta)) { m.push(b.channels, b.n); onProgress?.((b.start + b.n) / meta.frames); }
+  return m.finish();
+}
+
+const f2 = x => (Number.isFinite(x) ? x.toFixed(2) : String(x));
+
+/** Full diagnosis. progress(stage, fraction). */
+async function compareFiles(a, b, { progress = () => {}, hash = true } = {}) {
+  const [ma, mb] = await Promise.all([inspectWav(a), inspectWav(b)]);
+  const res = { a: { meta: ma }, b: { meta: mb }, findings: [] };
+  const add = (level, code, title, detail = '') => res.findings.push({ level, code, title, detail });
+  if (hash) {
+    res.a.sha256 = await sha256Blob(a, { onProgress: f => progress('hash A', f) });
+    res.b.sha256 = await sha256Blob(b, { onProgress: f => progress('hash B', f) });
+  }
+  res.fileIdentical = hash ? res.a.sha256 === res.b.sha256 : null;
+  res.a.stats = await measure(a, ma, f => progress('measure A', f));
+  res.b.stats = await measure(b, mb, f => progress('measure B', f));
+  const A = res.a.stats, B = res.b.stats;
+
+  if (res.fileIdentical) {
+    res.verdict = { level: 'ok', code: 'identical', title: '完全一致', detail: 'ファイル全体のSHA-256が一致。劣化は物理的にありえません。' };
+    return res;
+  }
+  res.audioIdentical = await payloadIdentical(a, ma, b, mb);
+
+  // format changes
+  if (ma.rate !== mb.rate) add('alert', 'src', `サンプルレート変換 ${ma.rate / 1000} → ${mb.rate / 1000} kHz`, 'SRCはフィルタで高域と位相に影響します。波形の直接比較はできないため、ラウドネス・ピークのみ比較しています。');
+  if (ma.channels !== mb.channels) add('alert', 'channels', `チャンネル数 ${ma.channels} → ${mb.channels}`);
+  const bitsA = A.effectiveBits ?? (ma.format === 'float' ? 32 : ma.bits), bitsB = B.effectiveBits ?? (mb.format === 'float' ? 32 : mb.bits);
+  if (bitsB < bitsA) add('warn', 'requantize', `実効ビット深度 ${A.beyond24Bit ? '24超' : bitsA} → ${bitsB} bit`, `書き出しで解像度が落ちています（形式: ${mb.format} ${mb.bits}-bit）。`);
+  if (mb.format === 'float' && B.effectiveBits !== null && B.effectiveBits <= 16 && mb.bits > 16) add('info', 'padded', `${mb.bits}-bit float ですが中身は ${B.effectiveBits}-bit 相当`, '容器が大きくても情報量は増えていません。');
+  if (Math.abs(ma.duration - mb.duration) > 1 / ma.rate) add('info', 'length', `長さ ${f2(ma.duration)} s → ${f2(mb.duration)} s`);
+
+  // level & dynamics
+  const dI = B.integrated - A.integrated;
+  if (Number.isFinite(dI) && Math.abs(dI) >= 0.1) add(Math.abs(dI) > 1 ? 'warn' : 'info', 'loudness', `ラウドネス ${dI > 0 ? '+' : ''}${f2(dI)} LU（${f2(A.integrated)} → ${f2(B.integrated)} LUFS）`, '音量差は聴感の「良し悪し」を大きく歪めます。比較はレベルを揃えて行います。');
+  const dCrest = B.crestDb - A.crestDb;
+  if (dCrest < -0.5) add('warn', 'crest', `クレストファクター ${f2(dCrest)} dB`, 'ピークが潰されています（コンプ/リミッター/クリップの兆候）。');
+  if (A.lra > 0 && B.lra < A.lra - 1) add('warn', 'lra', `ラウドネスレンジ ${f2(A.lra)} → ${f2(B.lra)} LU`, 'ダイナミクスが圧縮されています。');
+  if (B.clipEvents > A.clipEvents) add('alert', 'clip', `クリップ箇所 ${A.clipEvents} → ${B.clipEvents}`, '3サンプル以上フルスケールに張り付いた箇所。歪みとして聴こえる可能性が高い。');
+  if (B.overs > 0) add('alert', 'overs', `0 dBFS超のサンプル ${B.overs}`, 'float形式なので保持されていますが、整数化・再生時にクリップします。');
+  if (B.truePeakDb > -1 && B.truePeakDb > A.truePeakDb + 0.05) add('warn', 'truepeak', `トゥルーピーク ${f2(B.truePeakDb)} dBTP`, 'サンプル間ピークが−1 dBTPを超えています。MP3/AAC化やDACでの歪みの原因になります。');
+
+  // waveform null test (only meaningful at equal rate and channel count)
+  if (ma.rate === mb.rate && ma.channels === mb.channels) {
+    progress('align', 0);
+    const al = await estimateOffset(a, ma, b, mb);
+    res.alignment = al;
+    if (al.offset !== 0 && al.confidence > 0.5) add('warn', 'offset', `位置ずれ ${al.offset} サンプル（${f2(al.offset / ma.rate * 1000)} ms）`, 'エンコーダーの遅延・無音の付加など。比較はずれを補正して行いました。');
+    const off = al.confidence > 0.5 ? al.offset : 0;
+    progress('null test', 0);
+    const nt = await nullTest(a, ma, b, mb, off);
+    res.null = nt;
+    if (res.audioIdentical) {
+      res.verdict = { level: 'ok', code: 'audio-identical', title: '音声はビット一致', detail: '違うのはメタデータ（タグ・チャンク）だけです。音は1ビットも変わっていません。' };
+    } else if (nt.equal === nt.total && nt.frames > 0 && off === 0 && ma.frames === mb.frames) {
+      res.verdict = { level: 'ok', code: 'lossless', title: '数値的に同一', detail: `容器の形式（${ma.format} ${ma.bits}-bit → ${mb.format} ${mb.bits}-bit）が違うだけで、全サンプルの値は完全に同じです。` };
+    } else if (nt.equal === nt.total && nt.frames > 0) {
+      res.verdict = { level: 'warn', code: 'shifted', title: '同じ音・位置ずれ', detail: `音の中身は同一ですが ${off} サンプルずれています。` };
+    } else if (nt.transparencyDb > 120) {
+      res.verdict = { level: 'ok', code: 'gain', title: `ゲイン変更のみ（${f2(nt.gainDb)} dB）`, detail: `音量以外の差は信号より ${f2(nt.transparencyDb)} dB 下で、浮動小数点の丸め誤差の範囲です。` };
+    } else if (Math.abs(nt.gainDb) < 0.01 && nt.matchedResidualRmsDb <= -6.0206 * Math.min(bitsB, 24) + 1) {
+      // residual no larger than TPDF-dithered requantisation noise at B's resolution (rms = LSB/2)
+      res.verdict = { level: 'info', code: 'quantize', title: `${Math.min(bitsB, 24)}-bit 再量子化ノイズのみ`, detail: `差は ${f2(nt.matchedResidualRmsDb)} dBFS（理論値 ${f2(-6.0206 * Math.min(bitsB, 24))} dBFS 以下）。ビット深度変換/ディザーの量だけで、ほかの処理は入っていません。` };
+    } else {
+      res.verdict = { level: nt.transparencyDb > 40 ? 'warn' : 'alert', code: 'processed', title: '音そのものが変化', detail: `レベルを揃えても差が信号の ${f2(nt.transparencyDb)} dB 下に残ります（相関 ${nt.correlation.toFixed(5)}）。EQ・ダイナミクス・SRC・リミッターなどの処理が入っています。` };
+    }
+  } else {
+    res.verdict = { level: 'alert', code: 'incomparable', title: '形式が変わり、波形比較不可', detail: '計測値の差だけを示しています。' };
+  }
+  return res;
+}
+
+// ---- material.mjs
+// material.mjs — "saww material" v1: how SAE / SSA hand cut-and-processed real recordings to DAWW.
+// One ordinary WAV file. The manifest (JSON) travels inside a private RIFF chunk 'sawm', which every
+// other audio program ignores. The manifest pins the audio payload by SHA-256, so DAWW can prove on
+// arrival that not a single sample changed in transit, and it carries provenance, rights and the
+// exact processing chain (nothing hidden).
+
+
+const MATERIAL_CHUNK = 'sawm';
+const MATERIAL_SCHEMA = 'saww.material/1';
+const APPS = ['SAE', 'SSA', 'DAWW', 'USER'];
+
+/** SHA-256 of the audio payload only (data chunk bytes). Tags and manifest edits do not change it. */
+async function audioSha256(blob, meta) {
+  meta ??= await inspectWav(blob);
+  const h = createSha256();
+  for (let p = 0; p < meta.bytes; p += 4 << 20) h.update(new Uint8Array((await readView(blob, meta.offset + p, Math.min(4 << 20, meta.bytes - p))).buffer));
+  return h.hex();
+}
+
+/** Validate and normalise a manifest. Throws with a readable reason. */
+function validateManifest(m) {
+  const fail = why => { throw new Error('saww material: ' + why); };
+  if (!m || typeof m !== 'object') fail('manifest missing');
+  if (m.schema !== MATERIAL_SCHEMA) fail(`unknown schema ${m.schema}`);
+  if (!m.id || typeof m.id !== 'string') fail('id required');
+  if (!m.from || !APPS.includes(m.from.app)) fail('from.app must be one of ' + APPS.join('/'));
+  if (!m.audio || !/^[0-9a-f]{64}$/.test(m.audio.sha256 ?? '')) fail('audio.sha256 required');
+  for (const k of ['rate', 'channels', 'frames']) if (!Number.isInteger(m.audio[k]) || m.audio[k] <= 0) fail(`audio.${k} required`);
+  if (!Array.isArray(m.sources)) fail('sources[] required (may be empty for own recordings)');
+  for (const s of m.sources) if (!s.id || !s.license) fail('each source needs id and license');
+  if (!Array.isArray(m.processing)) fail('processing[] required (empty = untouched)');
+  for (const p of m.processing) if (!p.op) fail('each processing step needs op');
+  const music = m.music ?? {};
+  if (music.loop && !(Number.isInteger(music.loop.start) && Number.isInteger(music.loop.end) && music.loop.end > music.loop.start)) fail('music.loop must be integer sample frames, end > start');
+  if (music.slices && !music.slices.every(Number.isInteger)) fail('music.slices must be integer sample frames');
+  return m;
+}
+
+/** Rights summary derived from each source's licence — the sender's own claim is not trusted blindly. */
+function licenceInfo(license) {
+  const L = String(license).toUpperCase().replace(/\s+/g, ' ');
+  if (/^(CC0|PD|PUBLIC DOMAIN)/.test(L)) return { commercial: true, attribution: false, shareAlike: false };
+  if (L === 'OWNED') return { commercial: true, attribution: false, shareAlike: false };
+  if (/^CC BY/.test(L)) return { commercial: !/\bNC\b|-NC/.test(L), attribution: true, shareAlike: /\bSA\b|-SA/.test(L) };
+  return { commercial: false, attribution: true, shareAlike: false, unknown: true };
+}
+function rightsOf(m) {
+  const info = m.sources.map(s => ({ s, ...licenceInfo(s.license) }));
+  return {
+    commercial: info.every(x => x.commercial),
+    shareAlike: info.some(x => x.shareAlike),
+    unknown: info.filter(x => x.unknown).map(x => x.s.id),
+    attribution: info.filter(x => x.attribution).map(({ s }) => [s.title ?? s.id, s.author && `by ${s.author}`, s.license, s.url].filter(Boolean).join(' · ')),
+  };
+}
+
+function chunkBytes(manifest) {
+  const json = new TextEncoder().encode(JSON.stringify(manifest));
+  const head = new DataView(new ArrayBuffer(8));
+  for (let i = 0; i < 4; i++) head.setUint8(i, MATERIAL_CHUNK.charCodeAt(i));
+  head.setUint32(4, json.length, true);
+  return json.length & 1 ? [head.buffer, json, new Uint8Array(1)] : [head.buffer, json];
+}
+
+/**
+ * Wrap an existing WAV (any format the reader supports) as a saww material without touching its samples.
+ * Fills audio.* from the file itself and inserts the 'sawm' chunk before 'data'. Any older 'sawm' is replaced.
+ */
+async function packMaterial(wavBlob, manifest) {
+  const meta = await inspectWav(wavBlob);
+  const full = { ...manifest, schema: MATERIAL_SCHEMA, audio: { ...(manifest.audio ?? {}), sha256: await audioSha256(wavBlob, meta), rate: meta.rate, channels: meta.channels, frames: meta.frames, format: meta.format, bits: meta.bits } };
+  validateManifest(full);
+  const dataHeader = meta.offset - 8;
+  const parts = [], keep = meta.chunks.filter(c => c.id !== 'data' && c.id !== MATERIAL_CHUNK);
+  // rebuild: original header region up to the first chunk, then kept chunks, then sawm, then data
+  parts.push(wavBlob.slice(0, 12));
+  for (const c of keep) { const end = c.offset + c.size + (c.size & 1); parts.push(wavBlob.slice(c.offset - 8, Math.min(end, wavBlob.size))); }
+  parts.push(...chunkBytes(full));
+  parts.push(wavBlob.slice(dataHeader, meta.offset + meta.bytes + (meta.bytes & 1)));
+  let out = new Blob(parts, { type: 'audio/wav' });
+  // patch RIFF / ds64 sizes
+  const head = new DataView(await out.slice(0, 12).arrayBuffer());
+  if (meta.container === 'RIFF') head.setUint32(4, out.size - 8, true);
+  out = new Blob([head.buffer, out.slice(12)], { type: 'audio/wav' });
+  if (meta.container === 'RF64') {
+    const ds = meta.chunks.find(c => c.id === 'ds64');
+    const v = new DataView(await out.slice(ds.offset, ds.offset + 8).arrayBuffer()); v.setBigUint64(0, BigInt(out.size - 8), true);
+    out = new Blob([out.slice(0, ds.offset), v.buffer, out.slice(ds.offset + 8)], { type: 'audio/wav' });
+  }
+  return out;
+}
+
+/** Read and verify a material on arrival. Never throws for a plain WAV: it is reported as untagged. */
+async function openMaterial(blob) {
+  const meta = await inspectWav(blob);
+  const c = meta.chunks.find(x => x.id === MATERIAL_CHUNK);
+  const sha = await audioSha256(blob, meta);
+  if (!c) return { meta, manifest: null, tagged: false, audioSha256: sha, checks: [{ ok: null, what: 'saww 素材タグなし（通常のWAVとして読み込み）' }] };
+  let manifest;
+  try { manifest = validateManifest(JSON.parse(new TextDecoder().decode(await blob.slice(c.offset, c.offset + c.size).arrayBuffer()))); }
+  catch (e) { return { meta, manifest: null, tagged: true, audioSha256: sha, checks: [{ ok: false, what: e.message }] }; }
+  const a = manifest.audio, checks = [
+    { ok: a.sha256 === sha, what: a.sha256 === sha ? '音声データのSHA-256一致：送り元から1ビットも変わっていません' : '音声データのSHA-256不一致：受け渡しの途中で音が変わっています' },
+    { ok: a.rate === meta.rate && a.channels === meta.channels && a.frames === meta.frames, what: `形式 ${meta.rate} Hz · ${meta.channels}ch · ${meta.frames} frames` },
+  ];
+  const music = manifest.music ?? {};
+  if (music.loop) checks.push({ ok: music.loop.end <= meta.frames, what: `ループ ${music.loop.start}–${music.loop.end}` });
+  if (music.slices) checks.push({ ok: music.slices.every(s => s >= 0 && s < meta.frames), what: `スライス ${music.slices.length} 点` });
+  return { meta, manifest, tagged: true, audioSha256: sha, rights: rightsOf(manifest), checks, verified: checks.every(x => x.ok) };
+}
+
+// ---- entitlement.mjs
+// entitlement.mjs — one PRO plan across SAE, SSA and DAWW.
+// SAE's billing server signs an ES256 (P-256) compact token; SAE stores it in localStorage 'saww.pro'
+// on the shared origin sawwaudio.github.io, so DAWW (served from the same origin) can read and verify it
+// offline with the public key. Same rules as SAE's verifyPro(): no 'typ', plan pro|semi, exp = min(pe, exp) in seconds.
+const PRO_KEY = 'saww.pro';
+// Public key published in audio-ecosystem data/product_tiers.json (checkout.publicKey, kid saww-2026-11-08). Public by design.
+const SAWW_PUBLIC_KEY = { kty: 'EC', crv: 'P-256', x: 'nxJCQg21F3z8NC753XmMW475iST7O79DXblufFPvakI', y: '7_1kds9TKcgR6VrmGAwqhbKVcKNotGBW_Jo1QUytqj4' };
+const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+
+async function verifyEntitlement(token, { publicKey = SAWW_PUBLIC_KEY, now = Date.now() } = {}) {
+  try {
+    const [h, pl, sg] = String(token || '').split('.');
+    if (!h || !pl || !sg) return null;
+    const key = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: publicKey.x, y: publicKey.y }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    if (!(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, b64u(sg), new TextEncoder().encode(h + '.' + pl)))) return null;
+    const d = JSON.parse(new TextDecoder().decode(b64u(pl)));
+    if (!d || d.typ || !(d.plan === 'pro' || d.plan === 'semi')) return null;
+    const exp = Math.min(d.pe ?? d.exp, d.exp);
+    return exp > now / 1000 ? { plan: d.plan, exp } : null;
+  } catch { return null; }
+}
+
+/** Current plan as DAWW sees it: 'pro' | 'semi' | 'free'. DAWW features are PRO; SEMI-PRO excludes audio export (same as SAE). */
+async function currentPlan(storage = globalThis.localStorage, opts) {
+  let tok = null; try { tok = storage?.getItem(PRO_KEY); } catch { }
+  return (await verifyEntitlement(tok, opts))?.plan ?? 'free';
+}
+
+// ---- inbox.mjs
+// inbox.mjs — same-origin hand-off between SAE / SSA and DAWW (all served from sawwaudio.github.io).
+// Sender: putMaterial(blob, name) stores the WAV in a shared IndexedDB and announces it on a BroadcastChannel.
+// DAWW: listMaterials() / onMaterial(cb). Nothing leaves the device. Any app can include this file as-is.
+const INBOX_DB = 'saww-materials', INBOX_STORE = 'inbox', INBOX_CHANNEL = 'saww-materials';
+function db() {
+  return new Promise((res, rej) => { const o = indexedDB.open(INBOX_DB, 1); o.onupgradeneeded = () => o.result.createObjectStore(INBOX_STORE, { keyPath: 'id' }); o.onsuccess = () => res(o.result); o.onerror = () => rej(o.error); });
+}
+async function tx(mode, fn) {
+  const d = await db();
+  return new Promise((res, rej) => { const t = d.transaction(INBOX_STORE, mode), r = fn(t.objectStore(INBOX_STORE)); t.oncomplete = () => { d.close(); res(r?.result); }; t.onerror = t.onabort = () => { d.close(); rej(t.error); }; });
+}
+async function putMaterial(blob, { name = 'material.wav', from = 'USER' } = {}) {
+  const id = (crypto.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2));
+  const item = { id, name, from, created: Date.now(), blob };
+  await tx('readwrite', s => s.put(item));
+  try { const ch = new BroadcastChannel(INBOX_CHANNEL); ch.postMessage({ type: 'material', id, name, from }); ch.close(); } catch { }
+  return id;
+}
+const listMaterials = () => tx('readonly', s => s.getAll()).then(a => a.sort((x, y) => y.created - x.created));
+const getMaterial = id => tx('readonly', s => s.get(id));
+const deleteMaterial = id => tx('readwrite', s => s.delete(id));
+function onMaterial(cb) { const ch = new BroadcastChannel(INBOX_CHANNEL); ch.onmessage = e => e.data?.type === 'material' && cb(e.data); return () => ch.close(); }
+
+// ---- project.mjs
+// project.mjs — DAWW ProjectDocument v1 and its commands.
+// Musical time is in beats (quarter notes) everywhere in the document; sample positions are derived
+// through the tempo map only when rendering, so tempo changes never corrupt clip placement.
+// Audio inside a clip is addressed in source sample frames (integers): what you hear is what the asset holds.
+// Every edit is a pure command (doc → doc); undo/redo is a stack of documents (structural sharing keeps it cheap).
+
+const PROJECT_SCHEMA = 'saww.daww.project/1';
+const COLORS = ['#cfd7c9', '#e7a86b', '#9cc6e8', '#9fd8a0', '#d9a0c8', '#f0c56a', '#a8b4f0', '#e88a7a'];
+const uid = () => (globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2)).slice(0, 12);
+
+function createProject({ name = 'Untitled', rate = 48000, bpm = 120, sig = [4, 4], tracks = 4 } = {}) {
+  const doc = { schema: PROJECT_SCHEMA, id: uid(), name, rate, tempo: [{ beat: 0, bpm }], sig, tracks: [], clips: [], assets: {}, master: { gainDb: 0, chain: { version: 1, devices: [] } } };
+  for (let i = 0; i < tracks; i++) doc.tracks.push(newTrack(i));
+  return validateProject(doc);
+}
+const newTrack = (i, name) => ({ id: uid(), name: name ?? `Track ${i + 1}`, color: COLORS[i % COLORS.length], gainDb: 0, pan: 0, mute: false, solo: false, chain: { version: 1, devices: [] } });
+
+function validateProject(d) {
+  const fail = m => { throw new Error('project: ' + m); };
+  if (d?.schema !== PROJECT_SCHEMA) fail('unknown schema');
+  if (!Number.isInteger(d.rate) || d.rate < 8000 || d.rate > 384000) fail('rate');
+  if (!Array.isArray(d.tempo) || !d.tempo.length || d.tempo[0].beat !== 0) fail('tempo map must start at beat 0');
+  for (let i = 0; i < d.tempo.length; i++) { const t = d.tempo[i]; if (!(t.bpm >= 20 && t.bpm <= 999) || (i && !(t.beat > d.tempo[i - 1].beat))) fail('tempo map'); }
+  const tracks = new Set(d.tracks.map(t => t.id));
+  if (tracks.size !== d.tracks.length) fail('duplicate track id');
+  for (const c of d.clips) {
+    if (!tracks.has(c.track)) fail(`clip ${c.id}: unknown track`);
+    const a = d.assets[c.asset]; if (!a) fail(`clip ${c.id}: unknown asset`);
+    if (!(c.start >= 0) || !(c.length > 0)) fail(`clip ${c.id}: start/length`);
+    if (!Number.isInteger(c.offset) || c.offset < 0 || c.offset >= a.frames) fail(`clip ${c.id}: offset`);
+  }
+  return d;
+}
+
+// ---- time --------------------------------------------------------------------------------------------
+/** Seconds at a beat, integrating the piecewise-constant tempo map exactly. */
+function beatToSeconds(doc, beat) {
+  let s = 0; const T = doc.tempo;
+  for (let i = 0; i < T.length; i++) {
+    const end = i + 1 < T.length ? Math.min(beat, T[i + 1].beat) : beat;
+    if (end <= T[i].beat) break;
+    s += (end - T[i].beat) * 60 / T[i].bpm;
+  }
+  return s;
+}
+function secondsToBeat(doc, sec) {
+  const T = doc.tempo; let s = 0;
+  for (let i = 0; i < T.length; i++) {
+    const span = i + 1 < T.length ? (T[i + 1].beat - T[i].beat) * 60 / T[i].bpm : Infinity;
+    if (sec <= s + span) return T[i].beat + (sec - s) * T[i].bpm / 60;
+    s += span;
+  }
+}
+/** Project sample frame of a beat. Rounded once, here, so every consumer agrees on the sample. */
+const beatToFrame = (doc, beat) => Math.round(beatToSeconds(doc, beat) * doc.rate);
+const barToBeat = (doc, bar) => bar * doc.sig[0] * 4 / doc.sig[1];
+
+/** Where a clip actually plays, in project frames and source frames. Clips do not time-stretch: source frames run 1:1. */
+function clipSpan(doc, c) {
+  const a = doc.assets[c.asset], start = beatToFrame(doc, c.start), end = beatToFrame(doc, c.start + c.length);
+  const frames = Math.max(0, Math.min(end - start, a.frames - c.offset));
+  return { start, frames, offset: c.offset, end: start + frames, gain: 10 ** ((c.gainDb ?? 0) / 20), fadeIn: c.fadeIn ?? 0, fadeOut: c.fadeOut ?? 0 };
+}
+function songEndFrame(doc) { return doc.clips.reduce((m, c) => Math.max(m, clipSpan(doc, c).end), 0); }
+function audible(doc, track) { const solo = doc.tracks.some(t => t.solo); return !track.mute && (!solo || track.solo); }
+
+// ---- commands (pure) --------------------------------------------------------------------------------
+const edit = (doc, f) => { const d = structuredClone(doc); f(d); return validateProject(d); };
+const commands = {
+  addAsset: (doc, asset) => edit(doc, d => { d.assets[asset.id] = asset; }),
+  addTrack: (doc, name) => edit(doc, d => { d.tracks.push(newTrack(d.tracks.length, name)); }),
+  removeTrack: (doc, id) => edit(doc, d => { d.tracks = d.tracks.filter(t => t.id !== id); d.clips = d.clips.filter(c => c.track !== id); }),
+  setTrack: (doc, id, patch) => edit(doc, d => { Object.assign(d.tracks.find(t => t.id === id), patch); }),
+  /** A new clip spans its whole asset (in beats at the tempo where it lands) unless length is given. */
+  addClip: (doc, { track, asset, start, length, offset = 0, gainDb = 0, id = uid() }) => edit(doc, d => {
+    const a = d.assets[asset];
+    length ??= secondsToBeat(d, beatToSeconds(d, start) + (a.frames - offset) / a.rate) - start;
+    d.clips.push({ id, track, asset, start, length, offset, gainDb, fadeIn: 0, fadeOut: 0 });
+  }),
+  moveClip: (doc, id, { start, track }) => edit(doc, d => { const c = d.clips.find(x => x.id === id); if (start !== undefined) c.start = Math.max(0, start); if (track) c.track = track; }),
+  setClip: (doc, id, patch) => edit(doc, d => { Object.assign(d.clips.find(x => x.id === id), patch); }),
+  removeClip: (doc, id) => edit(doc, d => { d.clips = d.clips.filter(c => c.id !== id); }),
+  /** Split at a beat: the right half starts exactly at the sample where the left half ends (no gap, no overlap). */
+  splitClip: (doc, id, beat) => edit(doc, d => {
+    const c = d.clips.find(x => x.id === id);
+    if (!(beat > c.start && beat < c.start + c.length)) throw new Error('split point outside clip');
+    const cut = beatToFrame(d, beat) - beatToFrame(d, c.start);
+    const right = { ...c, id: uid(), start: beat, length: c.start + c.length - beat, offset: c.offset + cut, fadeIn: 0 };
+    c.length = beat - c.start; c.fadeOut = 0;
+    if (right.offset < d.assets[c.asset].frames) d.clips.push(right);
+  }),
+  setTempo: (doc, bpm) => edit(doc, d => { d.tempo = [{ beat: 0, bpm }]; }),
+};
+
+/** Undo/redo history around a document. */
+function createHistory(doc, limit = 200) {
+  let past = [], future = [], cur = doc;
+  return {
+    get doc() { return cur; }, get canUndo() { return past.length > 0; }, get canRedo() { return future.length > 0; },
+    apply(cmd, ...args) { const next = commands[cmd](cur, ...args); past.push(cur); if (past.length > limit) past.shift(); future = []; cur = next; return cur; },
+    undo() { if (past.length) { future.push(cur); cur = past.pop(); } return cur; },
+    redo() { if (future.length) { past.push(cur); cur = future.pop(); } return cur; },
+  };
+}
+
+// ---- plugin-host.mjs
+// plugin-host.mjs — DAWW's device contract, spoken in Web Audio Modules 2 (WAM2), the open plugin standard
+// for the web. Any WAM2 plugin loads into DAWW; any DAWW device (including SAE/SSA effects ported with
+// defineDevice) is itself a WAM2 plugin that other WAM hosts can load. Native VST3/AU/CLAP need the
+// desktop build and are out of scope for this file.
+//
+// Parameter mapping reproduces the WAM SDK's WamParameterInfo (MIT) exactly — verified in
+// test/plugin.test.mjs against the SDK source — so automation written in DAWW means the same in any WAM host.
+
+const normExp = (x, e) => (e === 0 ? x : x ** (1.5 ** -e));
+const denormExp = (x, e) => (e === 0 ? x : x ** (1.5 ** e));
+
+/** Complete a WAM parameter configuration with the SDK's defaults and validation. */
+function paramInfo(id, config = {}) {
+  let { type = 'float', label = '', defaultValue = 0, minValue, maxValue, discreteStep, exponent, choices = [], units } = config;
+  if (type === 'boolean' || type === 'choice') { discreteStep = 1; minValue = 0; maxValue = choices.length ? choices.length - 1 : 1; exponent ??= 0; units ??= ''; }
+  else { minValue ??= 0; maxValue ??= 1; discreteStep ??= 0; exponent ??= 0; units ??= ''; }
+  const err = m => { throw new Error(`Param config error | ${id}: ${m}`); };
+  if (minValue >= maxValue) err('minValue must be less than maxValue');
+  if (defaultValue < minValue || defaultValue > maxValue) err('defaultValue out of range');
+  if (discreteStep % 1 || discreteStep < 0) err('discreteStep must be a non-negative integer');
+  if (discreteStep > 0 && (minValue % 1 || maxValue % 1 || defaultValue % 1)) err('non-zero discreteStep requires integer minValue, maxValue, and defaultValue');
+  if (type === 'choice' && !choices.length) err('choice type parameter requires list of strings in choices');
+  return { id, label, type, defaultValue, minValue, maxValue, discreteStep, exponent, choices, units };
+}
+function normalize(info, x) {
+  const { minValue: min, maxValue: max, exponent: e } = info;
+  return min === 0 && max === 1 ? normExp(x, e) : normExp((x - min) / (max - min) || 0, e);
+}
+function denormalize(info, n) {
+  const { minValue: min, maxValue: max, exponent: e } = info;
+  return min === 0 && max === 1 ? denormExp(n, e) : denormExp(n, e) * (max - min) + min;
+}
+/** Clamp and snap a plain value to what the parameter can actually hold. */
+function constrain(info, x) {
+  let v = Math.min(info.maxValue, Math.max(info.minValue, Number.isFinite(x) ? x : info.defaultValue));
+  if (info.discreteStep > 0) v = info.minValue + Math.round((v - info.minValue) / info.discreteStep) * info.discreteStep;
+  return v;
+}
+function valueString(info, x) {
+  if (info.type === 'choice') return info.choices[Math.round(x)] ?? String(x);
+  if (info.type === 'boolean') return x >= 0.5 ? 'on' : 'off';
+  if (info.type === 'int') return `${Math.round(x)}${info.units ? ' ' + info.units : ''}`;
+  return `${+x.toPrecision(4)}${info.units ? ' ' + info.units : ''}`;
+}
+
+/**
+ * Author a device once, get a WAM2 plugin. createNode(ctx, params) returns
+ * { input, output, set(id, value, time), latency?: seconds, destroy?() }.
+ */
+function defineDevice({ descriptor, params = {}, createNode }) {
+  const infos = Object.fromEntries(Object.entries(params).map(([id, c]) => [id, paramInfo(id, c)]));
+  const desc = { apiVersion: '2.0.0', version: '1.0.0', vendor: 'saww', keywords: [], isInstrument: false, description: '', website: '', thumbnail: '',
+    hasAudioInput: true, hasAudioOutput: true, hasAutomationInput: true, hasAutomationOutput: false, hasMidiInput: false, hasMidiOutput: false,
+    hasMpeInput: false, hasMpeOutput: false, hasOscInput: false, hasOscOutput: false, hasSysexInput: false, hasSysexOutput: false, ...descriptor };
+  if (!desc.identifier || !desc.name) throw new Error('defineDevice: descriptor.identifier and name are required');
+
+  class DeviceNode {
+    constructor(module, impl) {
+      this.module = module; this.context = module.audioContext; this.impl = impl;
+      this.values = Object.fromEntries(Object.values(infos).map(i => [i.id, i.defaultValue]));
+      for (const [id, v] of Object.entries(this.values)) impl.set(id, v, 0);
+      // WamNode is an AudioNode; we expose the device's I/O nodes and forward connect/disconnect.
+      this.numberOfInputs = desc.hasAudioInput ? 1 : 0; this.numberOfOutputs = 1;
+    }
+    connect(...a) { return this.impl.output.connect(...a); }
+    disconnect(...a) { return this.impl.output.disconnect(...a); }
+    get input() { return this.impl.input; }
+    get output() { return this.impl.output; }
+    async getParameterInfo(...ids) { return Object.fromEntries((ids.length ? ids : Object.keys(infos)).map(id => [id, infos[id]])); }
+    async getParameterValues(normalized = false, ...ids) {
+      return Object.fromEntries((ids.length ? ids : Object.keys(infos)).map(id => [id, { id, normalized, value: normalized ? normalize(infos[id], this.values[id]) : this.values[id] }]));
+    }
+    async setParameterValues(map) { for (const d of Object.values(map)) this.#apply(d, 0); }
+    #apply({ id, value, normalized }, time) {
+      const info = infos[id]; if (!info) return;
+      const v = constrain(info, normalized ? denormalize(info, value) : value);
+      this.values[id] = v; this.impl.set(id, v, time);
+    }
+    async getState() { return { values: { ...this.values } }; }
+    async setState(s) { for (const [id, value] of Object.entries(s?.values ?? {})) this.#apply({ id, value, normalized: false }, 0); }
+    async getCompensationDelay() { return Math.round((this.impl.latency ?? 0) * this.context.sampleRate); }
+    scheduleEvents(...events) {
+      for (const e of events) if (e.type === 'wam-automation') this.#apply(e.data, e.time ?? 0);
+        else if (e.type === 'wam-midi') this.impl.midi?.(e.data.bytes, e.time ?? 0);
+        else if (e.type === 'wam-transport') this.impl.transport?.(e.data, e.time ?? 0);
+    }
+    clearEvents() { }
+    connectEvents() { } disconnectEvents() { }
+    destroy() { this.impl.destroy?.(); try { this.impl.output.disconnect(); } catch { } }
+  }
+
+  return class DawwDevice {
+    static isWebAudioModule = true;
+    static descriptor = desc;
+    static async createInstance(groupId, audioContext, initialState) { return new this(groupId, audioContext).initialize(initialState); }
+    constructor(groupId, audioContext) { this.groupId = groupId; this.audioContext = audioContext; this.isWebAudioModule = true; this.initialized = false; this.instanceId = desc.identifier + '-' + Math.random().toString(36).slice(2, 9); }
+    get descriptor() { return desc; } get moduleId() { return desc.identifier; } get name() { return desc.name; } get vendor() { return desc.vendor; }
+    async initialize(state) { this.audioNode = await this.createAudioNode(state); this.initialized = true; return this; }
+    async createAudioNode(state) { const n = new DeviceNode(this, await createNode(this.audioContext)); if (state) await n.setState(state); return n; }
+    async createGui() { return null; } destroyGui() { }
+  };
+}
+
+/** A loaded plugin as DAWW sees it, whatever its origin. */
+class Device {
+  constructor(module, ctx, source) {
+    this.module = module; this.ctx = ctx; this.source = source;
+    this.node = module.audioNode ?? module.getAudioNode?.();
+    if (!this.node) throw new Error('Plugin did not create an audio node');
+    this.descriptor = module.descriptor ?? module.constructor.descriptor ?? {};
+    this.input = ctx.createGain(); this.output = ctx.createGain(); this.dryDelay = ctx.createDelay(10);
+    this.bypassed = false; this.#wire();
+  }
+  get id() { return this.descriptor.identifier ?? this.descriptor.name; }
+  #wire() {
+    try { this.input.disconnect(); } catch { }
+    if (this.bypassed) { this.input.connect(this.dryDelay); this.dryDelay.connect(this.output); return; }
+    const inNode = this.node.input ?? this.node;
+    if (this.descriptor.hasAudioInput !== false) this.input.connect(inNode);
+    this.node.connect(this.output);
+  }
+  /** Bypass keeps the device's latency on the dry path so the timeline never shifts when toggling. */
+  async setBypass(on) { this.dryDelay.delayTime.value = (await this.latencySamples()) / this.ctx.sampleRate; this.bypassed = on; try { this.node.disconnect(); } catch { } try { this.dryDelay.disconnect(); } catch { } this.#wire(); }
+  params() { return this.node.getParameterInfo(); }
+  async set(id, value, { normalized = false, time } = {}) {
+    if (time === undefined) return this.node.setParameterValues({ [id]: { id, value, normalized } });
+    this.node.scheduleEvents({ type: 'wam-automation', time, data: { id, value, normalized } });
+  }
+  midi(bytes, time) { this.node.scheduleEvents({ type: 'wam-midi', time, data: { bytes } }); }
+  async latencySamples() { return (await this.node.getCompensationDelay?.()) ?? 0; }
+  async save() { return { source: this.source, identifier: this.id, bypassed: this.bypassed, state: await this.node.getState?.() }; }
+  destroy() { try { this.input.disconnect(); this.output.disconnect(); } catch { } this.node.destroy?.(); }
+}
+
+/**
+ * Load a plugin. `what` is a WAM module URL, an imported module, or a plugin class.
+ * env.initializeWamHost (from the WAM SDK) is called once per context for third-party WAM2 plugins
+ * that need the WAM environment inside the AudioWorklet.
+ */
+const hostGroups = new WeakMap();
+async function loadPlugin(what, ctx, { initialState, env = {}, source } = {}) {
+  let Plugin = what;
+  if (typeof what === 'string') { source ??= what; Plugin = (await import(/* @vite-ignore */ what)).default; }
+  else if (what && what.default && !what.createInstance) Plugin = what.default;
+  if (!Plugin?.createInstance) throw new Error('Not a Web Audio Module (no createInstance)');
+  let group = hostGroups.get(ctx);
+  if (!group) { group = env.initializeWamHost ? (await env.initializeWamHost(ctx))[0] : 'daww-host'; hostGroups.set(ctx, group); }
+  // WAM2: createInstance(groupId, ctx, state). Pre-2.0 SDK plugins: createInstance(ctx, options).
+  const legacy = Plugin.createInstance.length < 2 && !Plugin.descriptor?.apiVersion?.startsWith('2') && !Plugin.isWebAudioModule;
+  const module = legacy ? await Plugin.createInstance(ctx, {}) : await Plugin.createInstance(group, ctx, initialState);
+  if (legacy && initialState) await (module.audioNode ?? module.getAudioNode()).setState?.(initialState);
+  return new Device(module, ctx, source ?? Plugin.descriptor?.identifier);
+}
+
+/** Serial chain with automatic latency reporting; serialises to plain JSON for the project file. */
+class Chain {
+  constructor(ctx) { this.ctx = ctx; this.input = ctx.createGain(); this.output = ctx.createGain(); this.devices = []; this.#wire(); }
+  #wire() {
+    try { this.input.disconnect(); } catch { }
+    for (const d of this.devices) try { d.output.disconnect(); } catch { }
+    let prev = this.input;
+    for (const d of this.devices) { prev.connect(d.input); prev = d.output; }
+    prev.connect(this.output);
+  }
+  add(device, index = this.devices.length) { this.devices.splice(index, 0, device); this.#wire(); return device; }
+  remove(device) { this.devices = this.devices.filter(d => d !== device); device.destroy(); this.#wire(); }
+  move(from, to) { const [d] = this.devices.splice(from, 1); this.devices.splice(to, 0, d); this.#wire(); }
+  async latencySamples() { let s = 0; for (const d of this.devices) s += await d.latencySamples(); return s; }
+  async save() { return { version: 1, devices: await Promise.all(this.devices.map(d => d.save())) }; }
+  /** resolve(identifier, source) must return something loadPlugin accepts. Missing plugins become a clear error per slot, never silence. */
+  static async restore(ctx, json, resolve, opts) {
+    const c = new Chain(ctx), missing = [];
+    for (const s of json.devices ?? []) {
+      try { const d = await loadPlugin(await resolve(s.identifier, s.source), ctx, { ...opts, initialState: s.state, source: s.source }); c.add(d); if (s.bypassed) await d.setBypass(true); }
+      catch (e) { missing.push({ identifier: s.identifier, error: e.message }); }
+    }
+    return { chain: c, missing };
+  }
+}
+
+// ---- devices.mjs
+// devices.mjs — DAWW's built-in devices, written with defineDevice so each one is also a WAM2 plugin.
+// Rule: a device does exactly what its controls say. No hidden saturation, limiting or auto-gain.
+
+/** Trim: sample-exact gain and polarity. At 0 dB it is a bit-exact pass-through. */
+const Trim = defineDevice({
+  descriptor: { identifier: 'com.saww.daww.trim', name: 'Trim', description: 'Exact gain and polarity' },
+  params: { gain: { label: 'Gain', minValue: -60, maxValue: 24, defaultValue: 0, units: 'dB' }, invert: { type: 'boolean', label: 'Polarity', defaultValue: 0 } },
+  createNode(ctx) {
+    const g = ctx.createGain(); let db = 0, inv = 0;
+    const apply = t => g.gain.setValueAtTime((inv ? -1 : 1) * 10 ** (db / 20), t);
+    return { input: g, output: g, set(id, v, t) { if (id === 'gain') db = v; else inv = v; apply(Math.max(t, ctx.currentTime)); } };
+  },
+});
+
+/** Three-band EQ (RBJ shelves + peak), parameters mapped musically (frequency exponent). */
+const EQ3 = defineDevice({
+  descriptor: { identifier: 'com.saww.daww.eq3', name: 'EQ Three', description: 'Low shelf, peak, high shelf' },
+  params: {
+    low: { label: 'Low', minValue: -18, maxValue: 18, defaultValue: 0, units: 'dB' },
+    mid: { label: 'Mid', minValue: -18, maxValue: 18, defaultValue: 0, units: 'dB' },
+    midHz: { label: 'Mid freq', minValue: 80, maxValue: 12000, defaultValue: 1000, exponent: 3, units: 'Hz' },
+    high: { label: 'High', minValue: -18, maxValue: 18, defaultValue: 0, units: 'dB' },
+  },
+  createNode(ctx) {
+    const lo = new BiquadFilterNode(ctx, { type: 'lowshelf', frequency: 120 }), mid = new BiquadFilterNode(ctx, { type: 'peaking', frequency: 1000, Q: 0.707 }), hi = new BiquadFilterNode(ctx, { type: 'highshelf', frequency: 8000 });
+    lo.connect(mid).connect(hi);
+    const map = { low: [lo, 'gain'], mid: [mid, 'gain'], midHz: [mid, 'frequency'], high: [hi, 'gain'] };
+    return { input: lo, output: hi, set(id, v, t) { const [n, p] = map[id]; n[p].setValueAtTime(v, Math.max(t, ctx.currentTime)); } };
+  },
+});
+
+const BUILTIN = { [Trim.descriptor.identifier]: Trim, [EQ3.descriptor.identifier]: EQ3 };
+
+// ---- resample.mjs
+// resample.mjs — explicit, measured sample-rate conversion. Never called behind the user's back:
+// DAWW only converts when an asset's rate differs from the project's, says so, and records it in
+// the asset's processing history.
+//
+// Method: exact rational ratio L/M (e.g. 44100→48000 = 160/147), polyphase windowed sinc.
+//   window: Kaiser, β from the stop-band target (Kaiser's formula)
+//   passband edge (20000/44100)·min(fin,fout) (= 20 kHz at 44.1 kHz), stop band from 0.5·min(fin,fout)
+//   each phase normalised so DC passes exactly; linear phase, no delay (output n sits at input n·M/L)
+// Computation in float64. Verified in test/resample.test.mjs (ripple, aliasing, THD+N, DC, timing)
+// and cross-checked against FFmpeg's soxr where available.
+
+function gcd(a, b) { while (b) [a, b] = [b, a % b]; return a; }
+
+function besselI0(x) { let s = 1, t = 1; for (let k = 1; k < 64; k++) { t *= (x / (2 * k)) ** 2; s += t; if (t < s * 1e-17) break; } return s; }
+
+/** Filter design for fin→fout. Returns the numbers that are also written into provenance. */
+function resampleSpec(fin, fout, { stopbandDb = 150, passband = 20000 / 44100 } = {}) {
+  if (!(fin > 0 && fout > 0) || fin % 1 || fout % 1) throw new Error('sample rates must be positive integers');
+  const g = gcd(fin, fout), L = fout / g, M = fin / g, lo = Math.min(fin, fout);
+  const fp = passband * lo, fs = 0.5 * lo, fc = (fp + fs) / 2;          // Hz
+  const dw = 2 * Math.PI * (fs - fp) / fin;                              // transition, rad/input sample
+  const A = stopbandDb, beta = A > 50 ? 0.1102 * (A - 8.7) : A >= 21 ? 0.5842 * (A - 21) ** 0.4 + 0.07886 * (A - 21) : 0;
+  const half = Math.ceil((A - 7.95) / (2.285 * dw) / 2) + 1;            // taps each side, in input samples
+  return { fin, fout, L, M, fc, fp, fs, beta, half, stopbandDb: A, method: 'kaiser-windowed-sinc/polyphase' };
+}
+
+function phaseTable(sp) {
+  const { L, fin, fc, beta, half } = sp, w = 2 * half, tab = new Float64Array(L * w), k = 2 * fc / fin, i0b = besselI0(beta);
+  for (let p = 0; p < L; p++) {
+    const frac = p / L; let sum = 0;
+    for (let j = 0; j < w; j++) {
+      const x = (j - half + 1) - frac;                                    // tap offset from the output position
+      const r = x / half, win = Math.abs(r) >= 1 ? 0 : besselI0(beta * Math.sqrt(1 - r * r)) / i0b;
+      const v = (x === 0 ? k : Math.sin(Math.PI * k * x) / (Math.PI * x)) * win;
+      tab[p * w + j] = v; sum += v;
+    }
+    for (let j = 0; j < w; j++) tab[p * w + j] /= sum;                   // DC gain exactly 1 for every phase
+  }
+  return tab;
+}
+
+/**
+ * Convert planar channels (Float32Array/Float64Array[]) from fin to fout.
+ * Output frames = ceil(frames·L/M). Edges are treated as silence. Yields to the event loop
+ * every `chunk` output frames when `yieldFn` is given (keeps the UI alive for long files).
+ */
+async function resamplePlanar(channels, fin, fout, { yieldFn = null, chunk = 1 << 16, ...opt } = {}) {
+  const sp = resampleSpec(fin, fout, opt);
+  if (fin === fout) return { channels: channels.map(c => Float64Array.from(c)), frames: channels[0]?.length ?? 0, spec: sp };
+  const { L, M, half } = sp, w = 2 * half, tab = L * w <= 1 << 23 ? phaseTable(sp) : null;
+  if (!tab) throw new Error(`ratio ${fin}:${fout} needs ${L} phases: not supported`);
+  const n = channels[0].length, outN = Math.ceil(n * L / M), out = channels.map(() => new Float64Array(outN));
+  for (let o = 0; o < outN; o++) {
+    const num = o * M, i = Math.floor(num / L), p = num - i * L, base = p * w, j0 = i - half + 1;
+    const lo = Math.max(0, -j0), hi = Math.min(w, n - j0);
+    for (let c = 0; c < channels.length; c++) {
+      const x = channels[c], y = out[c]; let s = 0;
+      for (let j = lo; j < hi; j++) s += x[j0 + j] * tab[base + j];
+      y[o] = s;
+    }
+    if (yieldFn && o % chunk === chunk - 1) await yieldFn(o / outN);
+  }
+  return { channels: out, frames: outN, spec: sp };
+}
+
+/** The provenance record DAWW stores in the asset's processing history. */
+function resampleRecord(sp, sourceSha256) {
+  return { op: 'resample', from: sp.fin, to: sp.fout, ratio: `${sp.L}/${sp.M}`, method: sp.method,
+    passbandHz: Math.round(sp.fp), stopbandHz: Math.round(sp.fs), stopbandDb: sp.stopbandDb, taps: 2 * sp.half, sourceSha256 };
+}
+
+// ---- graph.mjs
+// graph.mjs — the ONE audio graph for both live playback and export.
+// Playback builds it in an AudioContext, export in an OfflineAudioContext: same code, same sound.
+// Integrity rules: a clip at 0 dB, centre pan, no fades, no devices, at the project rate reaches the
+// output bit-exactly (tested in test/browser/daww_e2e.py). No hidden limiter, no auto-gain, no SRC.
+
+/** Balance pan: centre = both channels untouched (no node at all). ±1 = the other side silent. */
+function panNode(ctx, pan) {
+  if (!pan) return null;
+  const split = ctx.createChannelSplitter(2), merge = ctx.createChannelMerger(2);
+  const l = new GainNode(ctx, { gain: Math.min(1, 1 - pan) }), r = new GainNode(ctx, { gain: Math.min(1, 1 + pan) });
+  split.connect(l, 0).connect(merge, 0, 0); split.connect(r, 1).connect(merge, 0, 1);
+  return { input: split, output: merge };
+}
+
+/**
+ * Build the project graph into ctx and schedule playback from project frame `from`.
+ * buffers: Map assetId → AudioBuffer (must be at doc.rate). chains: Map trackId → Chain (optional).
+ * Returns { output, stop() }.
+ */
+function buildGraph(ctx, doc, buffers, { from = 0, when = 0, chains = new Map(), masterChain = null, destination = ctx.destination } = {}) {
+  if (ctx.sampleRate !== doc.rate) throw new Error(`context runs at ${ctx.sampleRate} Hz but the project is ${doc.rate} Hz: refusing to resample silently`);
+  const master = new GainNode(ctx, { gain: 10 ** ((doc.master?.gainDb ?? 0) / 20), channelCount: 2, channelCountMode: 'explicit' });
+  if (masterChain) { master.connect(masterChain.input); masterChain.output.connect(destination); } else master.connect(destination);
+  const sources = [], rate = doc.rate, t0 = when;
+  for (const tr of doc.tracks) {
+    if (!audible(doc, tr)) continue;
+    const bus = new GainNode(ctx, { gain: 10 ** (tr.gainDb / 20), channelCount: 2, channelCountMode: 'explicit' });
+    let tail = bus;
+    const chain = chains.get(tr.id);
+    if (chain) { tail.connect(chain.input); tail = chain.output; }
+    const p = panNode(ctx, tr.pan);
+    if (p) { tail.connect(p.input); tail = p.output; }
+    tail.connect(master);
+    for (const c of doc.clips.filter(x => x.track === tr.id)) {
+      const s = clipSpan(doc, c), buf = buffers.get(c.asset);
+      if (!buf || s.end <= from || !s.frames) continue;
+      if (buf.sampleRate !== rate) throw new Error(`asset ${c.asset} is ${buf.sampleRate} Hz, project ${rate} Hz`);
+      const skip = Math.max(0, from - s.start), at = t0 + Math.max(0, s.start - from) / rate;
+      const src = new AudioBufferSourceNode(ctx, { buffer: buf });
+      const g = new GainNode(ctx, { gain: s.gain });
+      if (s.fadeIn > 0 || s.fadeOut > 0) {
+        const fi = s.fadeIn, fo = s.fadeOut, len = s.frames, pt = f => t0 + (s.start + f - from) / rate;
+        g.gain.setValueAtTime(skip < fi ? s.gain * skip / fi : s.gain, at);
+        if (skip < fi) g.gain.linearRampToValueAtTime(s.gain, pt(fi));
+        if (fo > 0) { g.gain.setValueAtTime(s.gain, Math.max(at, pt(len - fo))); g.gain.linearRampToValueAtTime(0, pt(len)); }
+      }
+      src.connect(g).connect(bus);
+      src.start(at, (s.offset + skip) / rate, (s.frames - skip) / rate);
+      sources.push(src);
+    }
+  }
+  return { output: master, stop() { for (const s of sources) try { s.stop(); } catch { } try { master.disconnect(); } catch { } } };
+}
+
+/** Decode any WAV Blob into an AudioBuffer exactly (our own reader: no browser decodeAudioData resampling). */
+async function wavToAudioBuffer(ctx, blob, { inspectWav, readFrames }) {
+  const m = await inspectWav(blob);
+  const buf = new AudioBuffer({ length: m.frames, numberOfChannels: m.channels, sampleRate: m.rate });
+  for await (const b of readFrames(blob, m)) for (let c = 0; c < m.channels; c++) buf.copyToChannel(Float32Array.from(b.channels[c]), c, b.start);
+  return { buffer: buf, meta: m };
+}
+
+/** Offline export through the same graph. Returns planar Float32 channels and honest stats. */
+async function renderProject(doc, buffers, { from = 0, to, chains, buildChains } = {}) {
+  const frames = to - from;
+  if (!(frames > 0)) throw new Error('nothing to render');
+  const ctx = new OfflineAudioContext({ numberOfChannels: 2, length: frames, sampleRate: doc.rate });
+  const ch = buildChains ? await buildChains(ctx) : chains;
+  buildGraph(ctx, doc, buffers, { from, chains: ch?.tracks ?? new Map(), masterChain: ch?.master ?? null });
+  const out = await ctx.startRendering();
+  const planar = [out.getChannelData(0), out.getChannelData(1)];
+  let peak = 0, overs = 0;
+  for (const x of planar) for (let i = 0; i < x.length; i++) { const a = Math.abs(x[i]); if (a > peak) peak = a; if (a > 1) overs++; }
+  return { planar, frames, rate: doc.rate, peak, overs };
+}
+</script>
+<script>
+// DAWW — arrangement view. One document (project.mjs), one audio graph for play and export (graph.mjs),
+// WAM2 devices per track (plugin-host.mjs). Everything stays on this device.
+(() => {
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const RULER = 28, TRACK_H = 76, HEAD = 156, GRID = 0.25;
+  let hist = createHistory(createProject({ tracks: 4 }));
+  let ppb = 48, scroll = 0, playhead = 0, sel = { clip: null, track: null }, drag = null, playing = null, ctx = null, live = new Map();
+  const buffers = new Map(), blobs = new Map(), peaks = new Map();
+  const doc = () => hist.doc;
+
+  // ---------- status ----------
+  function status(msg, level = '') { const s = $('#status'); s.textContent = msg; s.className = level; }
+
+  // ---------- persistence (IndexedDB 'saww-daww') ----------
+  const idb = (() => {
+    let p; const open = () => p ??= new Promise((res, rej) => { const o = indexedDB.open('saww-daww', 1); o.onupgradeneeded = () => { o.result.createObjectStore('kv'); o.result.createObjectStore('assets'); }; o.onsuccess = () => res(o.result); o.onerror = () => rej(o.error); });
+    const run = async (store, mode, f) => { const d = await open(); return new Promise((res, rej) => { const t = d.transaction(store, mode), r = f(t.objectStore(store)); t.oncomplete = () => res(r?.result); t.onerror = () => rej(t.error); }); };
+    return { get: (s, k) => run(s, 'readonly', o => o.get(k)), put: (s, k, v) => run(s, 'readwrite', o => o.put(v, k)) };
+  })();
+  let saveT = 0;
+  function changed() { clearTimeout(saveT); saveT = setTimeout(() => idb.put('kv', 'project', doc()).catch(() => { }), 300); draw(); inspect(); }
+  function apply(cmd, ...args) { try { hist.apply(cmd, ...args); changed(); return true; } catch (e) { status(e.message, 'alert'); return false; } }
+
+  // ---------- assets ----------
+  // A different rate is converted, never refused and never hidden: high-quality SRC (resample.mjs),
+  // stored as 32-bit float at the project rate, and the conversion is written into the asset's history.
+  async function convertRate(blob, meta, name) {
+    const planar = meta.channels ? [...Array(meta.channels)].map(() => new Float64Array(meta.frames)) : [];
+    for await (const b of readFrames(blob, meta)) for (let c = 0; c < meta.channels; c++) planar[c].set(b.channels[c], b.start);
+    const to = doc().rate, t0 = performance.now();
+    const r = await resamplePlanar(planar, meta.rate, to, { yieldFn: f => { status(`${name}: ${meta.rate / 1000} → ${to / 1000} kHz に変換中 ${Math.round(f * 100)}%`); return new Promise(res => setTimeout(res)); } });
+    const out = makeWav(r.channels, to, { format: 'float', bits: 32 });
+    return { blob: out, meta: await inspectWav(out), record: { ...resampleRecord(r.spec, null), ms: Math.round(performance.now() - t0) } };
+  }
+  async function addAsset(blob, name) {
+    let meta = await inspectWav(blob);
+    const mat = await openMaterial(blob);
+    const d = doc();
+    if (!d.clips.length && !Object.keys(d.assets).length && d.rate !== meta.rate) { hist = createHistory({ ...d, rate: meta.rate }); }
+    let conv = null, sha = mat.audioSha256;
+    if (meta.rate !== doc().rate) {
+      conv = await convertRate(blob, meta, name); conv.record.sourceSha256 = sha;
+      blob = conv.blob; meta = conv.meta; sha = await audioSha256(blob, meta);
+    }
+    const id = sha.slice(0, 16);
+    if (!doc().assets[id]) {
+      apply('addAsset', { id, name, rate: meta.rate, channels: meta.channels, frames: meta.frames, sha256: sha, bits: meta.bits, format: meta.format,
+        ...(conv ? { converted: conv.record } : {}),
+        material: mat.manifest ? { from: mat.manifest.from, sources: mat.manifest.sources, processing: [...(mat.manifest.processing ?? []), ...(conv ? [conv.record] : [])], music: mat.manifest.music, verified: mat.verified } : null });
+      await idb.put('assets', id, blob);
+    }
+    await loadAsset(id, blob);
+    const how = conv ? ` · ${conv.record.from / 1000} → ${conv.record.to / 1000} kHz に変換（20 kHz まで平坦、折り返し −${conv.record.stopbandDb} dB、履歴に記録）` : '';
+    status(`${name} を追加${mat.tagged ? (mat.verified ? '（検証済み・無劣化）' : '（検証失敗）') : ''}${how}`, mat.tagged && !mat.verified ? 'alert' : 'ok');
+    renderAssets();
+    return id;
+  }
+  async function loadAsset(id, blob) {
+    if (buffers.has(id)) return;
+    blobs.set(id, blob);
+    const { buffer } = await wavToAudioBuffer(audio(), blob, { inspectWav, readFrames });
+    buffers.set(id, buffer);
+    const step = 512, n = Math.ceil(buffer.length / step), mx = new Float32Array(n);
+    for (let c = 0; c < buffer.numberOfChannels; c++) { const x = buffer.getChannelData(c); for (let i = 0; i < x.length; i++) { const a = x[i] < 0 ? -x[i] : x[i], k = (i / step) | 0; if (a > mx[k]) mx[k] = a; } }
+    peaks.set(id, { step, mx }); draw();
+  }
+  function renderAssets() {
+    const box = $('#assets'); box.innerHTML = '';
+    for (const a of Object.values(doc().assets)) {
+      const el = document.createElement('div'); el.className = 'asset'; el.draggable = true;
+      el.innerHTML = `${esc(a.name)}<small>${a.channels}ch · ${a.format} ${a.bits}-bit · ${(a.frames / a.rate).toFixed(2)} s${a.converted ? ` · ${a.converted.from / 1000}→${a.converted.to / 1000} kHz` : ''}${a.material ? ` · <span class="${a.material.verified ? 'v' : ''}">${esc(a.material.from?.app)}${a.material.verified ? ' ✓' : ' ✕'}</span>` : ''}</small>`;
+      el.ondragstart = e => e.dataTransfer.setData('text/daww-asset', a.id);
+      box.append(el);
+    }
+  }
+  async function renderInbox() {
+    const box = $('#inbox'); let items = [];
+    try { items = await listMaterials(); } catch { }
+    box.innerHTML = items.length ? '' : '<div style="color:var(--dim);font-size:12px">SAE・SSAの「DAWWへ送る」がここに届きます。</div>';
+    for (const it of items) {
+      const el = document.createElement('div'); el.className = 'asset';
+      el.innerHTML = `${esc(it.name)}<small>${esc(it.from)} · クリックで素材に追加</small>`;
+      el.onclick = () => addAsset(it.blob, it.name);
+      box.append(el);
+    }
+  }
+
+  // ---------- audio ----------
+  function audio() { if (!ctx || ctx.sampleRate !== doc().rate) { ctx?.close(); ctx = new AudioContext({ sampleRate: doc().rate, latencyHint: 'interactive' }); live = new Map(); } return ctx; }
+  const resolve = id => BUILTIN[id] ?? (() => { throw new Error('missing plugin ' + id); })();
+  async function chainsFor(c) {
+    const tracks = new Map();
+    for (const t of doc().tracks) if (t.chain.devices.length) { const r = await Chain.restore(c, t.chain, resolve); tracks.set(t.id, r.chain); if (r.missing.length) status('見つからないプラグイン: ' + r.missing.map(m => m.identifier).join(', '), 'alert'); }
+    return { tracks };
+  }
+  async function play() {
+    if (playing) return stop();
+    const c = audio(); await c.resume();
+    const from = Math.round(beatToSeconds(doc(), playhead) * doc().rate), when = c.currentTime + 0.06;
+    const ch = await chainsFor(c); live = ch.tracks;
+    const g = buildGraph(c, doc(), buffers, { from, when, chains: ch.tracks });
+    playing = { g, when, from };
+    $('#play').setAttribute('aria-pressed', 'true'); $('#play').textContent = '■';
+    tick();
+  }
+  function stop() {
+    if (!playing) return;
+    playing.g.stop(); for (const ch of live.values()) ch.devices.forEach(d => d.destroy());
+    playhead = secondsToBeat(doc(), (playing.from + (ctx.currentTime - playing.when) * doc().rate) / doc().rate);
+    playing = null; live = new Map();
+    $('#play').setAttribute('aria-pressed', 'false'); $('#play').textContent = '▶'; draw();
+  }
+  function tick() { if (!playing) return; const f = playing.from + Math.max(0, ctx.currentTime - playing.when) * doc().rate; draw(secondsToBeat(doc(), f / doc().rate)); requestAnimationFrame(tick); }
+
+  // ---------- export ----------
+  async function exportMix() {
+    const d = doc(), end = songEndFrame(d);
+    if (!end) return status('クリップがありません', 'warn');
+    if (await currentPlan() !== 'pro' && location.protocol !== 'file:' && !/localhost|127\.0\.0\.1/.test(location.hostname)) return status('書き出しは PRO プランの機能です（SAE と共通）', 'warn');
+    status('書き出し中…');
+    try {
+      const r = await renderProject(d, buffers, { to: end, buildChains: chainsFor });
+      const fmt = $('#fmt').value;
+      if (fmt === 'pcm24' && r.overs) throw new Error(`0 dBFS を超えるサンプルが ${r.overs} 個あります。24-bit にするとクリップするので書き出しません（float32 なら保持されます）。トラックの音量を下げてください。`);
+      const blob = makeWav(r.planar, r.rate, fmt === 'pcm24' ? { format: 'pcm', bits: 24, dither: 'tpdf' } : { format: 'float', bits: 32 });
+      const m = createMeter(r.rate, 2); m.push(r.planar, r.frames); const s = m.finish();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${d.name || 'daww'}.wav`; a.click();
+      status(`書き出し完了 · ${s.integrated.toFixed(1)} LUFS · TP ${s.truePeakDb.toFixed(2)} dBTP${r.overs ? ` · 0 dBFS超 ${r.overs}（float32 で保持）` : ''} · 隠れた処理なし`, r.overs ? 'warn' : 'ok');
+      window.__lastExport = { blob, stats: s, overs: r.overs };
+    } catch (e) { status(e.message, 'alert'); }
+  }
+
+  // ---------- drawing ----------
+  const cv = $('#cv'), g2 = cv.getContext('2d');
+  const xOf = b => HEAD + (b - scroll) * ppb, bOf = x => (x - HEAD) / ppb + scroll;
+  const trackAt = y => doc().tracks[Math.floor((y - RULER) / TRACK_H)];
+  const clipRect = c => { const ti = doc().tracks.findIndex(t => t.id === c.track); return { x: xOf(c.start), y: RULER + ti * TRACK_H + 4, w: c.length * ppb, h: TRACK_H - 8 }; };
+  function draw(ph = playhead) {
+    const W = cv.clientWidth, H = cv.clientHeight, dpr = devicePixelRatio || 1;
+    if (cv.width !== W * dpr || cv.height !== H * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+    const g = g2; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const d = doc(), beatsPerBar = d.sig[0] * 4 / d.sig[1];
+    // grid
+    g.font = '10px ui-monospace,monospace'; g.textBaseline = 'middle';
+    for (let b = Math.floor(scroll); b < bOf(W); b++) {
+      const x = xOf(b), bar = b % beatsPerBar === 0;
+      if (x < HEAD) continue;
+      g.fillStyle = bar ? '#232824' : '#171a18'; g.fillRect(x, RULER, 1, H);
+      if (bar) { g.fillStyle = '#7d857a'; g.fillText(String(b / beatsPerBar + 1), x + 4, RULER / 2); }
+    }
+    g.fillStyle = '#232824'; g.fillRect(HEAD, RULER - 1, W, 1);
+    // tracks
+    d.tracks.forEach((t, i) => {
+      const y = RULER + i * TRACK_H;
+      g.fillStyle = sel.track === t.id ? '#161a17' : '#0f1210'; g.fillRect(0, y, HEAD, TRACK_H - 1);
+      g.fillStyle = t.color; g.fillRect(0, y, 3, TRACK_H - 1);
+      g.fillStyle = audible(d, t) ? '#e9ece4' : '#4a504a'; g.font = '12px system-ui'; g.fillText(t.name, 14, y + 18);
+      g.font = '10px ui-monospace,monospace';
+      for (const [k, label, on] of [['mute', 'M', t.mute], ['solo', 'S', t.solo]]) {
+        const bx = k === 'mute' ? 14 : 38, by = y + 34; g.strokeStyle = '#3a403b'; g.strokeRect(bx + .5, by + .5, 20, 18);
+        if (on) { g.fillStyle = k === 'mute' ? '#f0c56a' : '#9cc6e8'; g.fillRect(bx + 1, by + 1, 19, 17); }
+        g.fillStyle = on ? '#0d0f0e' : '#7d857a'; g.fillText(label, bx + 7, by + 10);
+      }
+      g.fillStyle = '#7d857a'; g.fillText(`${t.gainDb >= 0 ? '+' : ''}${t.gainDb.toFixed(1)} dB${t.pan ? ` · ${t.pan > 0 ? 'R' : 'L'}${Math.abs(Math.round(t.pan * 100))}` : ''}${t.chain.devices.length ? ` · ${t.chain.devices.length} dev` : ''}`, 68, y + 44);
+      g.fillStyle = '#1a1e1b'; g.fillRect(0, y + TRACK_H - 1, W, 1);
+    });
+    // clips
+    g.save(); g.beginPath(); g.rect(HEAD, RULER, W - HEAD, H); g.clip();
+    for (const c of d.clips) {
+      const r = clipRect(c), t = d.tracks.find(x => x.id === c.track), a = d.assets[c.asset], pk = peaks.get(c.asset), on = sel.clip === c.id;
+      if (r.x > W || r.x + r.w < HEAD) continue;
+      g.fillStyle = on ? '#1f2620' : '#161a17'; g.fillRect(r.x, r.y, r.w, r.h);
+      g.fillStyle = t.color; g.globalAlpha = audible(d, t) ? .85 : .25;
+      if (pk) { const span = clipSpan(d, c), fpp = span.frames / Math.max(1, r.w), mid = r.y + r.h / 2 + 6, amp = (r.h - 18) / 2 * 10 ** ((c.gainDb ?? 0) / 20);
+        for (let px = Math.max(0, HEAD - r.x); px < Math.min(r.w, W - r.x); px++) { const f0 = c.offset + px * fpp, k0 = Math.floor(f0 / pk.step), k1 = Math.max(k0 + 1, Math.floor((f0 + fpp) / pk.step)); let m = 0; for (let k = k0; k < k1 && k < pk.mx.length; k++) if (pk.mx[k] > m) m = pk.mx[k]; const h = Math.min(1, m) * amp; g.fillRect(r.x + px, mid - h, 1, Math.max(1, 2 * h)); } }
+      g.globalAlpha = 1;
+      if (c.fadeIn || c.fadeOut) { g.strokeStyle = '#e9ece4'; g.beginPath(); const fpp = clipSpan(d, c).frames / r.w; g.moveTo(r.x, r.y + r.h); g.lineTo(r.x + c.fadeIn / fpp, r.y); g.lineTo(r.x + r.w - c.fadeOut / fpp, r.y); g.lineTo(r.x + r.w, r.y + r.h); g.stroke(); }
+      g.strokeStyle = on ? '#e9ece4' : '#2c322d'; g.strokeRect(r.x + .5, r.y + .5, r.w - 1, r.h - 1);
+      g.fillStyle = '#e9ece4'; g.font = '11px system-ui'; g.fillText(a?.name ?? '?', r.x + 6, r.y + 10);
+      if (a?.material?.music?.slices) { g.fillStyle = '#e7a86b'; const fpp = clipSpan(d, c).frames / r.w; for (const s of a.material.music.slices) { const sx = r.x + (s - c.offset) / fpp; if (sx > r.x && sx < r.x + r.w) g.fillRect(sx, r.y + r.h - 6, 1, 6); } }
+    }
+    g.restore();
+    // playhead
+    const px = xOf(ph); if (px >= HEAD) { g.fillStyle = '#e7a86b'; g.fillRect(px, 0, 1, H); }
+    const beat = Math.max(0, ph), bar = Math.floor(beat / beatsPerBar), bi = Math.floor(beat % beatsPerBar), tk = Math.floor((beat % 1) * 100);
+    $('#pos').textContent = `${bar + 1}.${bi + 1}.${String(tk).padStart(2, '0')}`;
+    $('#bpm').textContent = d.tempo[0].bpm.toFixed(2); $('#rate').textContent = `${d.rate / 1000} kHz`;
+  }
+
+  // ---------- interaction ----------
+  const snap = (b, e) => (e.altKey ? b : Math.round(b / GRID) * GRID);
+  cv.addEventListener('pointerdown', e => {
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (y < RULER && x > HEAD) { if (playing) stop(); playhead = Math.max(0, snap(bOf(x), e)); draw(); return; }
+    const t = trackAt(y); if (!t) return;
+    if (x < HEAD) {
+      sel = { clip: null, track: t.id };
+      const i = doc().tracks.indexOf(t), by = RULER + i * TRACK_H + 34;
+      if (y >= by && y <= by + 18) { if (x >= 14 && x <= 34) apply('setTrack', t.id, { mute: !t.mute }); else if (x >= 38 && x <= 58) apply('setTrack', t.id, { solo: !t.solo }); }
+      changed(); return;
+    }
+    const hit = [...doc().clips].reverse().find(c => { const q = clipRect(c); return x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h; });
+    sel = { clip: hit?.id ?? null, track: t.id };
+    if (hit) { drag = { id: hit.id, dx: bOf(x) - hit.start, start: hit.start, track: hit.track, moved: false }; cv.setPointerCapture(e.pointerId); }
+    else { if (playing) stop(); playhead = Math.max(0, snap(bOf(x), e)); }
+    draw(); inspect();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = trackAt(y);
+    drag.nb = Math.max(0, snap(bOf(x) - drag.dx, e)); drag.nt = t?.id ?? drag.track; drag.moved = true;
+    const c = doc().clips.find(q => q.id === drag.id); const ghost = { ...c, start: drag.nb, track: drag.nt };
+    draw(); const q = clipRect(ghost); g2.strokeStyle = '#e7a86b'; g2.setLineDash([4, 3]); g2.strokeRect(q.x + .5, q.y + .5, q.w - 1, q.h - 1); g2.setLineDash([]);
+  });
+  cv.addEventListener('pointerup', () => { if (drag?.moved && (drag.nb !== drag.start || drag.nt !== drag.track)) apply('moveClip', drag.id, { start: drag.nb, track: drag.nt }); drag = null; draw(); });
+  cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (e.ctrlKey || e.metaKey) { const r = cv.getBoundingClientRect(), at = bOf(e.clientX - r.left); ppb = Math.min(800, Math.max(4, ppb * Math.exp(-e.deltaY * 0.01))); scroll = Math.max(0, at - (e.clientX - r.left - HEAD) / ppb); }
+    else scroll = Math.max(0, scroll + (e.deltaX || e.deltaY) / ppb);
+    draw();
+  }, { passive: false });
+  cv.parentElement.addEventListener('dragover', e => e.preventDefault());
+  cv.parentElement.addEventListener('drop', async e => {
+    e.preventDefault();
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = trackAt(y) ?? doc().tracks[0], at = Math.max(0, snap(bOf(x), e));
+    let id = e.dataTransfer.getData('text/daww-asset');
+    if (!id && e.dataTransfer.files.length) id = await addAsset(e.dataTransfer.files[0], e.dataTransfer.files[0].name);
+    if (id) apply('addClip', { track: t.id, asset: id, start: at });
+  });
+  addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    const k = e.key.toLowerCase(), mod = e.metaKey || e.ctrlKey;
+    if (k === ' ') { e.preventDefault(); play(); }
+    else if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? hist.redo() : hist.undo(); changed(); }
+    else if (k === 's' && !mod && sel.clip) apply('splitClip', sel.clip, playhead);
+    else if ((k === 'delete' || k === 'backspace') && sel.clip) { apply('removeClip', sel.clip); sel.clip = null; changed(); }
+    else if (k === 'home') { playhead = 0; draw(); }
+  });
+  $('#play').onclick = play;
+  $('#export').onclick = exportMix;
+  // BPM: drag vertically
+  $('#bpm').onpointerdown = e => { const y0 = e.clientY, b0 = doc().tempo[0].bpm; const mv = ev => { const b = Math.min(300, Math.max(20, Math.round((b0 + (y0 - ev.clientY) * 0.25) * 4) / 4)); $('#bpm').textContent = b.toFixed(2); $('#bpm').dataset.v = b; }; const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); if ($('#bpm').dataset.v) apply('setTempo', +$('#bpm').dataset.v); delete $('#bpm').dataset.v; }; addEventListener('pointermove', mv); addEventListener('pointerup', up); };
+  const fileIn = document.querySelector('.drop input');
+  fileIn.onchange = async () => { for (const f of fileIn.files) await addAsset(f, f.name); };
+
+  // ---------- inspector ----------
+  function slider(label, min, max, step, value, fmt, on) {
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = `<span>${esc(label)}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${value}"><span>${fmt(value)}</span>`;
+    const inp = row.querySelector('input'), out = row.lastChild;
+    inp.oninput = () => { out.textContent = fmt(+inp.value); on(+inp.value, false); };
+    inp.onchange = () => on(+inp.value, true);
+    return row;
+  }
+  const dB = v => `${v >= 0 ? '+' : ''}${v.toFixed(1)}`;
+  async function inspect() {
+    const d = doc(), c = d.clips.find(x => x.id === sel.clip), t = d.tracks.find(x => x.id === sel.track);
+    const ic = $('#insClip'); ic.querySelector('h3').nextSibling && [...ic.children].slice(1).forEach(n => n.remove());
+    if (c) {
+      const a = d.assets[c.asset];
+      ic.append(slider('Gain', -48, 12, 0.1, c.gainDb, dB, (v, commit) => commit && apply('setClip', c.id, { gainDb: v })));
+      ic.append(slider('Fade in', 0, 2000, 1, Math.round(c.fadeIn / d.rate * 1000), v => v + ' ms', (v, commit) => commit && apply('setClip', c.id, { fadeIn: Math.round(v / 1000 * d.rate) })));
+      ic.append(slider('Fade out', 0, 2000, 1, Math.round(c.fadeOut / d.rate * 1000), v => v + ' ms', (v, commit) => commit && apply('setClip', c.id, { fadeOut: Math.round(v / 1000 * d.rate) })));
+      const info = document.createElement('div'); info.style.cssText = 'color:var(--dim);font-size:11px;margin-top:8px';
+      const m = a.material;
+      info.innerHTML = `${esc(a.name)} · SHA-256 ${a.sha256.slice(0, 12)}…${m ? `<br>${esc(m.from?.app)} · ${m.processing.length ? '処理: ' + m.processing.map(p => esc(p.op)).join(' → ') : '原音のまま'}<br>${m.sources.map(s => `${esc(s.title ?? s.id)} · ${esc(s.license)}`).join('<br>')}` : ''}`;
+      ic.append(info);
+    } else ic.insertAdjacentHTML('beforeend', '<div style="color:var(--dim)">クリップを選ぶと編集できます。<br><kbd>S</kbd> 再生位置で分割 · <kbd>Delete</kbd> 削除 · <kbd>⌘Z</kbd> 元に戻す · <kbd>Alt</kbd>+ドラッグでスナップ解除</div>');
+    const it = $('#insTrack'); [...it.children].slice(1).forEach(n => n.remove());
+    if (t) {
+      it.append(slider('Volume', -60, 12, 0.1, t.gainDb, dB, (v, commit) => commit && apply('setTrack', t.id, { gainDb: v })));
+      it.append(slider('Pan', -1, 1, 0.01, t.pan, v => (v ? (v < 0 ? 'L' : 'R') + Math.round(Math.abs(v) * 100) : 'C'), (v, commit) => commit && apply('setTrack', t.id, { pan: Math.abs(v) < 0.005 ? 0 : v })));
+    }
+    const add = document.createElement('button'); add.textContent = '+ トラック'; add.onclick = () => apply('addTrack'); it.append(add);
+    const idv = $('#insDev'); [...idv.children].slice(1).forEach(n => n.remove());
+    if (!t) { idv.insertAdjacentHTML('beforeend', '<div style="color:var(--dim)">トラックを選ぶと、WAM2 デバイスを差せます。</div>'); return; }
+    const tmp = new OfflineAudioContext(2, 128, d.rate);
+    const r = await Chain.restore(tmp, t.chain, resolve);
+    for (const [i, dev] of r.chain.devices.entries()) {
+      const box = document.createElement('div'); box.className = 'dev';
+      box.innerHTML = `<b>${esc(dev.descriptor.name)}</b> <button data-a="rm" style="float:right;padding:2px 8px">×</button>`;
+      box.querySelector('[data-a=rm]').onclick = () => { const devices = t.chain.devices.filter((_, j) => j !== i); apply('setTrack', t.id, { chain: { version: 1, devices } }); };
+      const infos = await dev.params(), vals = (await dev.node.getParameterValues(false));
+      for (const p of Object.values(infos)) {
+        const n = normalize(p, vals[p.id].value);
+        box.append(slider(p.label || p.id, 0, 1, 0.001, n, v => valueString(p, constrain(p, denormalize(p, v))), async (v, commit) => {
+          const value = constrain(p, denormalize(p, v));
+          const lc = live.get(t.id)?.devices[i]; if (lc) await lc.set(p.id, value);
+          if (commit) { const devices = structuredClone(t.chain.devices); devices[i].state = { values: { ...(devices[i].state?.values ?? {}), [p.id]: value } }; apply('setTrack', t.id, { chain: { version: 1, devices } }); }
+        }));
+      }
+      idv.append(box);
+    }
+    const pick = document.createElement('select'); pick.innerHTML = '<option value="">+ デバイスを追加</option>' + Object.values(BUILTIN).map(P => `<option value="${P.descriptor.identifier}">${esc(P.descriptor.name)}</option>`).join('');
+    pick.onchange = () => { if (!pick.value) return; apply('setTrack', t.id, { chain: { version: 1, devices: [...t.chain.devices, { identifier: pick.value, source: pick.value, bypassed: false, state: null }] } }); };
+    idv.append(pick);
+  }
+
+  // ---------- boot ----------
+  (async () => {
+    try {
+      const saved = await idb.get('kv', 'project');
+      if (saved) { hist = createHistory(validateProject(saved)); for (const id of Object.keys(saved.assets)) { const b = await idb.get('assets', id); if (b) await loadAsset(id, b); } }
+    } catch (e) { status('保存データを読めませんでした: ' + e.message, 'alert'); }
+    sel.track = doc().tracks[0]?.id; renderAssets(); renderInbox(); draw(); inspect();
+    try { onMaterial(() => renderInbox()); } catch { }
+    currentPlan().then(p => { $('#plan').innerHTML = `PLAN <b>${({ pro: 'PRO', semi: 'SEMI-PRO', free: 'FREE' })[p]}</b>`; });
+    window.__daww = { doc, hist: () => hist, apply, addAsset, play, stop, exportMix, buffers };
+  })();
+  addEventListener('resize', () => draw());
+})();
+
+</script>
+</html>

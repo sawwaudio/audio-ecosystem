@@ -20,8 +20,8 @@ if bo in h and 'window.__bufOf=bufferOf' not in h:h=h.replace(bo,bo+"\nwindow.__
 o="const keepLoops=!!(window.__looper&&__looper.active());"
 if o in h:h=h.replace(o,"const keepLoops=!!((window.__looper&&__looper.active())||(window.__daw&&__daw.active()));")
 tag='<script id="ae-i18n">';A=h.index(tag);seg=h[A:]
-E={'DAW — 並べて、重ねて、曲にする':'DAW — arrange, layer and turn it into a track','自然の録音・楽器・ルーパー・いま鳴っている音を録ったものを、トラックに並べて編集し、WAV で書き出します。':'Arrange nature recordings, instruments, looper takes and live recordings of SAE on tracks, edit them and export a WAV.',
- 'DAW を開く':'Open DAW','プロジェクト':'Project','プロジェクトの操作':'Project actions','トランスポート':'Transport','先頭へ':'Go to start','再生':'Play','停止':'Stop','録音':'Record','ループ':'Loop','メトロノーム':'Metronome','グリッド':'Grid','オフ':'Off','1小節':'1 bar',
+E={'DAWW — 並べて、重ねて、曲にする':'DAWW — arrange, layer and turn it into a track','自然の録音・楽器・ルーパー・いま鳴っている音を録ったものを、トラックに並べて編集し、WAV で書き出します。':'Arrange nature recordings, instruments, looper takes and live recordings of SAE on tracks, edit them and export a WAV.',
+ 'DAWW を開く':'Open DAWW','プロジェクト':'Project','プロジェクトの操作':'Project actions','トランスポート':'Transport','先頭へ':'Go to start','再生':'Play','停止':'Stop','録音':'Record','ループ':'Loop','メトロノーム':'Metronome','グリッド':'Grid','オフ':'Off','1小節':'1 bar',
  '拡大・縮小':'Zoom','縮小':'Zoom out','拡大':'Zoom in','元に戻す':'Undo','やり直す':'Redo','書き出す':'Export','閉じる':'Close','音を選ぶ':'Choose sounds','自然の音':'Nature','楽器':'Instruments','ルーパー':'Looper','録音・読み込み':'Takes & imports','探す':'Search','音':'Sounds',
  '＋ 音声ファイルを読み込む':'+ Import audio files','音をタイムラインへドラッグ。スマホは音を押してから、置きたい場所を押す。':'Drag a sound onto the timeline. On a phone, tap a sound, then tap where to place it.','タイムライン':'Timeline','＋ トラック':'+ Track',
  'トラックの名前':'Track name','ミュート':'Mute','ソロ':'Solo','録音待機':'Arm for recording','トラックを消す':'Delete track','音量':'Volume','定位':'Pan','ピッチ':'Pitch','フェードイン':'Fade in','フェードアウト':'Fade out','⟲ ループ':'⟲ Loop','⇄ 逆再生':'⇄ Reverse','✂ 分割':'✂ Split','⧉ 複製':'⧉ Duplicate','削除':'Delete',
@@ -30,7 +30,7 @@ E={'DAW — 並べて、重ねて、曲にする':'DAW — arrange, layer and tu
 add=[k for k in E if "'"+k.replace("'","\\'")+"':" not in seg]
 q=lambda x:x.replace('\\','\\\\').replace("'","\\'")
 if add:
-    i=h.index('const EXACT={',A)+len('const EXACT={');h=h[:i]+'\n// v0.99 DAW\n'+','.join("'"+q(k)+"':'"+q(E[k])+"'" for k in add)+',\n'+h[i:]
+    i=h.index('const EXACT={',A)+len('const EXACT={');h=h[:i]+'\n// v0.99 DAWW\n'+','.join("'"+q(k)+"':'"+q(E[k])+"'" for k in add)+',\n'+h[i:]
 open(P,'w',encoding='utf-8').write(h)
 A=h.index(tag)+len(tag);B=h.index('</script>',A);open(os.path.join(ROOT,'build/src_i18n.js'),'w',encoding='utf-8').write(h[A:B])
 print('daw ok',len(add))

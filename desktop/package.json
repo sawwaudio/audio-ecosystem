@@ -59,7 +59,7 @@
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "録音（ルーパー・DAW・自分の音の取り込み）でマイクを使います。録った音はこの Mac の中だけで扱います。"
+        "NSMicrophoneUsageDescription": "録音（ルーパー・DAWW・自分の音の取り込み）でマイクを使います。録った音はこの Mac の中だけで扱います。"
       },
       "artifactName": "saww-audio-ecosystem-mac.${ext}",
       "identity": "-"

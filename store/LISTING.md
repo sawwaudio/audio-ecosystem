@@ -9,9 +9,9 @@ v1.00（2026-12-03）。効能（睡眠・集中など）はうたわない。�
 - Subtitle (EN, ≤30)：Play real nature recordings
 
 ## 短い説明（Google Play・80字以内）
-本物の自然の録音を楽器のように重ね、ペダル・ルーパー・DAW で曲にする音のアプリ。
+本物の自然の録音を楽器のように重ね、ペダル・ルーパー・DAWW で曲にする音のアプリ。
 
-Short (EN, ≤80)：Layer real nature recordings like instruments, then shape them into tracks with pedals, a looper and a DAW.
+Short (EN, ≤80)：Layer real nature recordings like instruments, then shape them into tracks with pedals, a looper and DAWW.
 
 ## 説明（日本語）
 saww audio ecosystem は、世界の自然の録音を「楽器」として鳴らすアプリです。
@@ -19,7 +19,7 @@ saww audio ecosystem は、世界の自然の録音を「楽器」として鳴�
 ・鳥・虫・カエル・水・森・雨など、録音者と録音地がわかる本物の録音（CC0・パブリックドメイン・CC BY）
 ・実際に録音された楽器の音（ハープ・カリンバ・ヴァイオリン・フルートなど）を、自然の音に重ねて自動で演奏
 ・100 種類のペダル（リバーブ・ディレイ・シマー・フリーズなど）と、6 チャンネルのルーパー
-・DAW：自然の音・楽器・ルーパー・いま鳴っている音を録ったものをトラックに並べ、編集して WAV で書き出す
+・DAWW：自然の音・楽器・ルーパー・いま鳴っている音を録ったものをトラックに並べ、編集して WAV で書き出す
 ・一度鳴らした音は端末に保存され、電波がなくても鳴ります
 ・録音のクレジットは、アプリの中と書き出したファイルに必ず付きます
 
@@ -31,12 +31,12 @@ saww audio ecosystem turns real nature recordings into instruments.
 • Real field recordings of birds, insects, frogs, water, forests and rain, each with its recordist, location and license (CC0, public domain, CC BY)
 • Real recorded instruments (harp, kalimba, violin, flute and more) play along with nature automatically
 • 100 effect pedals (reverbs, delays, shimmer, freeze…) and a six-channel looper
-• A DAW: arrange nature sounds, instruments, looper takes and live recordings on tracks, edit them and export WAV
+• A DAWW: arrange nature sounds, instruments, looper takes and live recordings on tracks, edit them and export WAV
 • Sounds you have played are kept on your device and work offline
 • Credits for every recording are shown in the app and included with exports
 
 ## キーワード（App Store・100字以内・カンマ区切り）
-自然音,環境音,フィールドレコーディング,アンビエント,鳥の声,虫の声,雨音,DAW,ルーパー,エフェクター,シンセ,作曲
+自然音,環境音,フィールドレコーディング,アンビエント,鳥の声,虫の声,雨音,DAWW,ルーパー,エフェクター,シンセ,作曲
 
 ## カテゴリー
 - App Store：ミュージック（副：エンターテインメント）
@@ -52,7 +52,7 @@ saww audio ecosystem turns real nature recordings into instruments.
 - マーケティング：https://sawwaudio.github.io/audio-ecosystem/
 
 ## スクリーンショット
-- build/make_app_screens.js で DAW の画面（1440×900・780×1688）を作れる（store/screens/）。
+- build/make_app_screens.js で DAWW の画面（1440×900・780×1688）を作れる（store/screens/）。
 - 生き物の写真が写る最初の画面は、試験環境では写真が読めないため、公開サイトを実機で撮る（iPhone 6.9 型 1320×2868、iPad 13 型 2064×2752、Android 1080×1920 以上、Windows 1366×768 以上）。
 
 ## データの扱い（App Store の「App のプライバシー」・Google Play の「データ セーフティ」に答える時の材料）

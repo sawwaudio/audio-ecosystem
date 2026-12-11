@@ -2,7 +2,7 @@
  "id": "./",
  "name": "saww audio ecosystem",
  "short_name": "SAWW",
- "description": "本物の自然の録音を、楽器のように鳴らす。鳥・虫・水・森の音と実録音の楽器を重ね、ペダル・ルーパー・DAW で曲にする。",
+ "description": "本物の自然の録音を、楽器のように鳴らす。鳥・虫・水・森の音と実録音の楽器を重ね、ペダル・ルーパー・DAWW で曲にする。",
  "lang": "ja",
  "dir": "ltr",
  "start_url": "./?source=pwa",
@@ -58,20 +58,20 @@
    "sizes": "1440x900",
    "type": "image/webp",
    "form_factor": "wide",
-   "label": "DAW で並べて、重ねて、曲にする"
+   "label": "DAWW で並べて、重ねて、曲にする"
   },
   {
    "src": "assets/app/screen-narrow.webp",
    "sizes": "780x1688",
    "type": "image/webp",
    "form_factor": "narrow",
-   "label": "スマホでも DAW"
+   "label": "スマホでも DAWW"
   }
  ],
  "shortcuts": [
   {
-   "name": "DAW を開く",
-   "short_name": "DAW",
+   "name": "DAWW を開く",
+   "short_name": "DAWW",
    "url": "./?open=daw&source=pwa",
    "icons": [
     {

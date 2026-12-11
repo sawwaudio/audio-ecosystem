@@ -1,18 +1,18 @@
-/* v0.99 DAW（オーナー 2026-12-03「DAW機能を追加する。エイブルトンを超えるUIクオリティのDAW機能」）
+/* v0.99 DAWW（オーナー 2026-12-03「DAWW機能を追加する。エイブルトンを超えるUIクオリティのDAWW機能」）
    ・アレンジ：トラック（最大16）× 時間（小節・拍）。クリップは自然の録音・実録音の楽器・ルーパー・録った音・読み込んだ音。
    ・クリップ：ドラッグで移動（トラックをまたぐ）・端で長さ・上の角でフェード・ループ（右へ伸ばすと繰り返す）・分割・複製・削除・音量・ピッチ（半音）・逆再生。
-   ・トランスポート：再生・停止・録音（いま鳴っている SAE の音＝自然と楽器とペダル、を録る。DAW 自身の音は入らない）・ループ範囲・メトロノーム（実録音のシロフォン）・BPM・拍子 4/4。
+   ・トランスポート：再生・停止・録音（いま鳴っている SAE の音＝自然と楽器とペダル、を録る。DAWW 自身の音は入らない）・ループ範囲・メトロノーム（実録音のシロフォン）・BPM・拍子 4/4。
    ・トラック：名前・色・音量・定位・ミュート・ソロ・録音待機・メーター。
    ・保存：この端末の IndexedDB（'saww-daw'）に自動保存。プロジェクトは複数（新規・名前・複製・削除は2回押し）。元に戻す／やり直し（100手）。
    ・書き出し：WAV（24bit）＋使った録音のクレジット（.txt）。書き出しの権限（exportGate 'audio'）と、いまの商用モードで使えない録音の除外に従う。
    ・操作：スペース 再生／停止、R 録音、L ループ、M ミュート、S 分割、⌘D 複製、Delete、⌘Z／⇧⌘Z、+／− 拡大縮小、矢印で移動、ピンチ・⌘＋ホイールで拡大。
-   ・音の通り道：DAW → 安全のためのコンプ → master._output（リミッターの後。ルーパーと同じ）。録音は master._limTrim から（DAW の音は入らない）。
-   v1.17 saww DAWW と統合（オーナー 2026-12-11「SAE の DAW と DAWW は一緒。良いところだけ強化して融合・統合」）：この DAW が saww DAWW 本体。
+   ・音の通り道：DAWW → 安全のためのコンプ → master._output（リミッターの後。ルーパーと同じ）。録音は master._limTrim から（DAWW の音は入らない）。
+   v1.17 DAWW と統合（オーナー 2026-12-11「SAE の DAWW と DAWW は一緒。良いところだけ強化して融合・統合」）：この DAWW が DAWW 本体。
    ・DAWW のエンジン（daww/sdk/saww-core.js、正本は sawwaudio/daww の next/src）を必要な時だけ読む：
      WAV を自前で正確に読む（ブラウザの黙った変換をしない）→ レートが違えば測った高品質変換（20 kHz まで平坦・折り返し −150 dB）し、変換したことを記録。
      「受け取り」タブ：SSA・他のアプリから届いた素材（saww material v1）を SHA-256 で確かめ、権利と出どころ付きで使う。
      書き出し：BS.1770 の音量・true peak を表示し、WAV に出どころ（sawm チャンク：使った録音の権利・処理）を付ける。
-   ・/daww/ はこの DAW を全画面で開く入口（?daw=1）。 */
+   ・/daww/ はこの DAWW を全画面で開く入口（?daw=1）。 */
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const E=(t,a,...k)=>{const n=document.createElement(t);if(a)for(const [x,v] of Object.entries(a)){if(v==null||v===false)continue;if(x==='class')n.className=v;else if(x==='text')n.textContent=v;else if(x.startsWith('on'))n.addEventListener(x.slice(2),v);else n.setAttribute(x,v===true?'':v)}for(const c of k)if(c!=null)n.append(c);return n};
@@ -169,7 +169,7 @@ const pps=()=>P.pps||60; // 1秒あたりの画素
 const xOfB=b=>b2s(b)*pps()-scrollX,bOfX=x=>s2b((x+scrollX)/pps());
 const snapB=b=>{const s=P.snap;return s?Math.round(b/s)*s:b};
 function build(){if(root)return;
- root=E('div',{id:'daw',class:'daw',role:'dialog','aria-modal':'true','aria-label':'DAW',hidden:true});
+ root=E('div',{id:'daw',class:'daw',role:'dialog','aria-modal':'true','aria-label':'DAWW',hidden:true});
  const top=E('div',{class:'dawTop'});
  const proj=E('div',{class:'dawProj'},E('select',{id:'dawProjSel','aria-label':'プロジェクト',onchange:e=>openProject(e.target.value)}),E('button',{type:'button',class:'dawBtn',id:'dawProjMenu','aria-haspopup':'true',text:'⋯','aria-label':'プロジェクトの操作',onclick:projMenu}));
  const tp=E('div',{class:'dawTransport',role:'group','aria-label':'トランスポート'},
@@ -188,7 +188,7 @@ function build(){if(root)return;
  // ブラウザー
  const br=E('aside',{class:'dawBrowser',id:'dawBrowser','aria-label':'音を選ぶ'});
  const tabs=E('div',{class:'dawTabs',role:'tablist'});const list=E('div',{class:'dawList',id:'dawList',role:'listbox','aria-label':'音'});
- for(const [k,t] of [['rec','自然の音'],['inst','楽器'],['loop','ルーパー'],['mine','録音・読み込み'],['in','受け取り']])tabs.append(E('button',{type:'button',role:'tab','data-tab':k,text:t,onclick:()=>{browserTab=k;if(k==='in')refreshInbox();renderBrowser()}}));
+ for(const [k,t] of [['rec','自然の音'],['inst','楽器'],['pad','サンプラー'],['loop','ルーパー'],['ssa','SSA'],['mine','録音・読み込み'],['in','受け取り']])tabs.append(E('button',{type:'button',role:'tab','data-tab':k,text:t,onclick:()=>{browserTab=k;if(k==='in')refreshInbox();if(k==='ssa'||k==='loop')refreshShelves();renderBrowser()}}));
  const q=E('input',{type:'search',id:'dawSearch',class:'dawSearch',placeholder:'探す',oninput:()=>renderBrowser(),'aria-label':'探す'});
  const imp=E('label',{class:'dawImport'},E('input',{type:'file',accept:'audio/*',multiple:true,hidden:true,onchange:e=>importFiles(e.target.files)}),E('span',{text:'＋ 音声ファイルを読み込む'}));
  br.append(tabs,q,list,imp,E('p',{class:'micro dawHint',id:'dawHint',text:'音をタイムラインへドラッグ。スマホは音を押してから、置きたい場所を押す。'}));
@@ -208,22 +208,56 @@ function build(){if(root)return;
   e.preventDefault();dropAt(JSON.parse(d),x,y)});
  root.addEventListener('keydown',keys);}
 let browserTab='rec';
+// v1.18 指（iPhone・iPad）ではカードをドラッグ可能にしない：iOS では draggable が横スクロールの指の動きを取ってしまうため。指は「押して置く」
+const FINE=(()=>{try{return matchMedia('(pointer:fine)').matches}catch(e){return true}})();
 function renderBrowser(){const list=$('dawList');if(!list)return;list.textContent='';for(const b of root.querySelectorAll('.dawTabs button'))b.setAttribute('aria-selected',String(b.dataset.tab===browserTab));
  const q=($('dawSearch').value||'').trim().toLowerCase();const items=[];
  try{if(browserTab==='rec')for(const r of recordings)items.push({s:{t:'rec',id:r.id},n:srcName({t:'rec',id:r.id}),sub:(r.location||'')+' · '+r.license,ok:srcRights({t:'rec',id:r.id})});
   else if(browserTab==='inst'){const by={};for(const m of instrumentSamples)(by[m.kind]=by[m.kind]||[]).push(m);for(const [k,ms] of Object.entries(by))for(const m of ms.sort((a,b)=>a.midi-b.midi))items.push({s:{t:'inst',id:m.id},n:srcName({t:'inst',id:m.id}),sub:m.license,ok:true})}
-  else if(browserTab==='loop'){const nL=window.__looper&&__looper.state?__looper.state().length:0;for(let i=0;i<nL;i++){const b=__looper.buffer(i);if(b)items.push({s:{t:'loop',i},n:LL('ルーパー ','Looper ')+(i+1),sub:b.duration.toFixed(1)+' s',ok:true})}if(!items.length)list.append(E('p',{class:'micro',text:'ルーパーに録った音がここに出ます。'}))}
+  else if(browserTab==='loop'){const nL=window.__looper&&__looper.state?__looper.state().length:0;for(let i=0;i<nL;i++){const b=__looper.buffer(i);if(b)items.push({s:{t:'loop',i},n:LL('ルーパー ','Looper ')+(i+1),sub:b.duration.toFixed(1)+' s',ok:true})}
+   for(const l of savedLoops)items.push({s:{t:'sloop',id:l.id},n:l.name,sub:LL('保存したループ','Saved loop')+' · '+(l.len/l.sr).toFixed(1)+' s',ok:true});if(!items.length)list.append(E('p',{class:'micro',text:'ルーパーに録った音がここに出ます。'}))}
+  else if(browserTab==='pad'){const pads=typeof smp!=='undefined'&&smp.pads||[];pads.forEach((p,i)=>{if(p)items.push({s:{t:'pad',i},n:(i+1)+' · '+p.name,sub:[(p.end-p.start).toFixed(2)+' s',p.reverse?'REV':'',p.pitch?(p.pitch>0?'+':'')+p.pitch+' st':'',p.mode==='loop'?LL('ループ','loop'):''].filter(Boolean).join(' · '),ok:!(typeof smpPadBlocked==='function'&&smpPadBlocked(p))})});
+   if(!items.length)list.append(E('p',{class:'micro',text:'サンプラーのパッドに切り取った音がここに出ます。DAWW のクリップは「→ サンプラー」でパッドに送れます。'}))}
+  else if(browserTab==='ssa'){for(const t of ssaTakes)items.push({s:{t:'ssa',id:t.id},n:t.name,sub:'SSA · '+t.len.toFixed(1)+' s',ok:true});if(!items.length)list.append(E('p',{class:'micro',text:'SSA（saww sound archeology）で録った音・読み込んだ音がここに出ます（同じ端末・同じブラウザ）。'}))}
   else if(browserTab==='in'){for(const m of inboxCache)items.push({s:{t:'in',id:m.id},n:(m.name||'material').replace(/\.[^.]+$/,''),sub:inboxSub2(m),ok:(inboxCheck.get(m.id)||{}).verified!==false});if(!items.length)list.append(E('p',{class:'micro',text:'SSA・他のアプリの「DAWW へ送る」で届いた素材がここに出ます（届いた音が変わっていないかを確かめてから使えます）。'}))}
   else for(const t of mineCache)items.push({s:{t:'take',id:t.id,name:t.name},n:t.name,sub:[t.len?t.len.toFixed(1)+' s':'',provText(t.prov)].filter(Boolean).join(' · '),ok:true})}catch(e){}
- for(const it of items){if(q&&!(it.n+' '+it.sub).toLowerCase().includes(q))continue;const b=E('button',{type:'button',class:'dawItem'+(placing&&JSON.stringify(placing)===JSON.stringify(it.s)?' on':''),role:'option',draggable:'true',disabled:!it.ok||undefined},E('strong',{text:it.n,'data-i18n-skip':true}),E('span',{class:'micro',text:it.sub,'data-i18n-skip':true}));
+ for(const it of items){if(q&&!(it.n+' '+it.sub).toLowerCase().includes(q))continue;const b=E('button',{type:'button',class:'dawItem'+(placing&&JSON.stringify(placing)===JSON.stringify(it.s)?' on':''),role:'option',draggable:FINE?'true':null,disabled:!it.ok||undefined},E('strong',{text:it.n,'data-i18n-skip':true}),E('span',{class:'micro',text:it.sub,'data-i18n-skip':true}));
   b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/saww-src',JSON.stringify(it.s));e.dataTransfer.effectAllowed='copy'});
-  b.addEventListener('click',()=>{placing=placing&&JSON.stringify(placing)===JSON.stringify(it.s)?null:it.s;if(placing){prelisten(it.s);setStatus(LL('置きたい場所（トラックと時間）を押してください','Tap where to place it (track and time)'))}renderBrowser()});list.append(b)}
+  b.addEventListener('click',()=>{/* v1.18 1回目：試聴して置く場所を待つ。同じ音をもう一度：録音待機のトラックの再生位置にすぐ置く（iPhone で最短の2タップ） */
+   if(placing&&JSON.stringify(placing)===JSON.stringify(it.s)){placing=null;placeAtPlayhead(it.s);renderBrowser();return}
+   placing=it.s;prelisten(it.s);setStatus(LL('置きたい場所を押す ・ もう一度押すと再生位置に置きます','Tap where to place it · tap the sound again to drop it at the playhead'));renderBrowser()});list.append(b)}
  if(browserTab==='mine'&&!items.length)list.append(E('p',{class:'micro',text:'録音した音・読み込んだ音がここに出ます。'}))}
 let mineCache=[];async function refreshMine(){try{const d=await db();mineCache=await new Promise(res=>{const out=[];const c=d.transaction('audio').objectStore('audio').openCursor();c.onsuccess=()=>{const cur=c.result;if(cur){const v=cur.value;out.push({id:cur.key,name:v.name||cur.key,len:v.ch[0].length/v.sr,prov:v.prov||null});cur.continue()}else res(out)};c.onerror=()=>res(out)})}catch(e){}}
 let pre=null;async function prelisten(s){try{ensureAudio();wake();const src=await resolveSrc(s);const b=await loadSrc(src);if(pre)try{pre.stop()}catch(e){}pre=ctx.createBufferSource();const g=ctx.createGain();g.gain.value=.7;pre.buffer=b;pre.connect(g);g.connect(bus);pre.start(ctx.currentTime+.02,0,Math.min(4,b.duration))}catch(e){}}
-async function resolveSrc(s){if(s.t==='in'){const id=await takeFromInbox(s.id);const n=names.get('take:'+id)||'material';return {t:'take',id,name:n}}if(s.t!=='loop')return s;const b=__looper.buffer(s.i);const id=await storeAudio(b,LL('ルーパー ','Looper ')+(s.i+1));const t={t:'take',id,name:LL('ルーパー ','Looper ')+(s.i+1)};names.set('take:'+id,t.name);refreshMine();return t}
+// v1.18 素材の棚：SSA の録音（IndexedDB 'sa-daw'）と、SAE・SSA 共通の保存ループ（'saww-looper'）。同じサイトなので端末の中で読める。
+// 相手のアプリと同じ形で開く（無ければ同じ形で作る＝相手のアプリを壊さない）。読むだけで、相手の側は書き換えない
+function openShelf(name,stores){return new Promise((res,rej)=>{const q=indexedDB.open(name,1);q.onupgradeneeded=()=>{for(const [n,o] of stores)if(!q.result.objectStoreNames.contains(n))q.result.createObjectStore(n,o)};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(Error('blocked'))})}
+function shelfAll(d,store,map){return new Promise(res=>{const out=[];try{const c=d.transaction(store).objectStore(store).openCursor();c.onsuccess=()=>{const k=c.result;if(k){const v=map(k.key,k.value);if(v)out.push(v);k.continue()}else res(out)};c.onerror=()=>res(out)}catch(e){res(out)}})}
+function shelfGet(d,store,key){return new Promise((res,rej)=>{const r=d.transaction(store).objectStore(store).get(key);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+let ssaTakes=[],savedLoops=[];const shelfTake=new Map(),padTake=new WeakMap();
+async function refreshShelves(){
+ try{const d=await openShelf('sa-daw',[['projects'],['audio']]);ssaTakes=await shelfAll(d,'audio',(k,v)=>v&&v.ch&&v.ch[0]?{id:k,name:v.name||k,len:v.ch[0].length/v.sr}:null);d.close()}catch(e){ssaTakes=[]}
+ try{const d=await openShelf('saww-looper',[['loops',{keyPath:'id'}]]);savedLoops=await shelfAll(d,'loops',(k,v)=>v&&v.l?{id:k,name:v.name||k,len:v.len||v.l.length,sr:v.sr}:null);d.close()}catch(e){savedLoops=[]}
+ if(browserTab==='ssa'||browserTab==='loop')renderBrowser()}
+async function takeFromShelf(kind,id){const key=kind+':'+id;if(shelfTake.has(key))return shelfTake.get(key);ensureAudio();let b=null,name='',prov=null;
+ if(kind==='ssa'){const d=await openShelf('sa-daw',[['projects'],['audio']]);const v=await shelfGet(d,'audio',id);d.close();if(!v)throw Error('gone');b=ctx.createBuffer(v.ch.length,v.ch[0].length,v.sr);v.ch.forEach((x,i)=>b.copyToChannel(x,i));name='SSA · '+(v.name||id);prov={material:{from:{app:'SSA'},verified:true,sources:[],processing:[]}}}
+ else{const d=await openShelf('saww-looper',[['loops',{keyPath:'id'}]]);const v=await shelfGet(d,'loops',id);d.close();if(!v)throw Error('gone');b=ctx.createBuffer(2,v.l.length,v.sr);b.copyToChannel(v.l,0);b.copyToChannel(v.r||v.l,1);name=v.name||id}
+ const t=await storeAudio(b,name,prov);names.set('take:'+t,name);const src={t:'take',id:t,name};shelfTake.set(key,src);refreshMine();return src}
+// サンプラーのパッド → クリップ：切り取った音をそのまま使い、逆再生・ピッチ・ループはクリップの設定に移す（壊さずに後から変えられる）
+async function takeFromPad(i){const p=smp.pads[i];if(!p)throw Error('empty');let src=padTake.get(p.buf);
+ if(!src){const name=LL('パッド','Pad ')+(i+1)+' · '+p.name;const t=await storeAudio(p.buf,name,{sampler:{name:p.name,start:p.start,end:p.end}});names.set('take:'+t,name);src={t:'take',id:t,name};padTake.set(p.buf,src);refreshMine()}
+ return Object.assign({},src,{clip:{rev:!!p.reverse,st:p.pitch||0,loop:p.mode==='loop',gain:clamp((p.vol||100)/100,0,2)}})}
+// クリップ → サンプラー：選んだクリップの区間（逆再生・ピッチ・音量込み）を、サンプラーで選んでいるパッド（空きがあれば空き）へ
+async function clipToSampler(c){if(typeof smp==='undefined'||typeof smpSlice!=='function'){setStatus(LL('サンプラーが見つかりません','Sampler not available'));return}
+ try{ensureAudio();const b=await loadSrc(c.src);const a=c.off||0,e=Math.min(b.duration,a+Math.min(c.len,typeof SMP_MAX!=='undefined'?SMP_MAX:12));let buf=smpSlice(ctx,b,a,e);if(c.rev)buf=smpReversed(ctx,buf);
+  const selEl=$('smpPadSel');let i=smp.pads.findIndex(x=>!x);if(i<0)i=selEl?+selEl.value:0;
+  smp.pads[i]={src:{kind:'daww',id:c.id,name:srcName(c.src)},name:srcName(c.src),start:a,end:e,buf,rev:smpReversed(ctx,buf),mode:c.loop?'loop':'oneshot',reverse:false,pitch:c.st||0,fade:Math.round(Math.max(2,Math.min(50,(c.fi||.005)*1000))),quant:false,vol:Math.round((c.gain??1)*100),gain:(c.gain??1)*.5};
+  if(typeof smpRenderPads==='function')smpRenderPads();setStatus(LL('サンプラーのパッド','Sent to sampler pad ')+(i+1)+LL(' に送りました（'+(e-a).toFixed(2)+' 秒）',' ('+(e-a).toFixed(2)+' s)'))}catch(err){setStatus(LL('サンプラーへ送れませんでした','Could not send to the sampler'))}}
+async function resolveSrc(s){if(s.t==='pad')return takeFromPad(s.i);if(s.t==='ssa'||s.t==='sloop')return takeFromShelf(s.t,s.id);if(s.t==='in'){const id=await takeFromInbox(s.id);const n=names.get('take:'+id)||'material';return {t:'take',id,name:n}}if(s.t!=='loop')return s;const b=__looper.buffer(s.i);const id=await storeAudio(b,LL('ルーパー ','Looper ')+(s.i+1));const t={t:'take',id,name:LL('ルーパー ','Looper ')+(s.i+1)};names.set('take:'+id,t.name);refreshMine();return t}
+async function placeAtPlayhead(s){const tr=P.tracks.find(t=>t.arm)||P.tracks[0];if(!tr)return;
+ try{const src=await resolveSrc(s);const buf=await loadSrc(src);touch();const x=src.clip;delete src.clip;const c={id:newId(),tr:tr.id,start:Math.max(0,snapB(posB())),src,off:0,len:Math.min(buf.duration,600),gain:1,fi:.01,fo:.03,loop:false,rev:false,st:0,...(x||{})};P.clips.push(c);sel=new Set([c.id]);after();setStatus(LL('置きました：','Placed: ')+srcName(src)+' → '+tr.name)}catch(e){setStatus(LL('この音を読み込めませんでした','Could not load this sound'))}}
 async function dropAt(s,x,y){const ti=Math.floor((y+scrollY-RULER_H)/TRACK_H);const tr=P.tracks[clamp(ti,0,P.tracks.length-1)];if(!tr)return;const b=Math.max(0,snapB(bOfX(x)));
- try{const src=await resolveSrc(s);const buf=await loadSrc(src);touch();const c={id:newId(),tr:tr.id,start:b,src,off:0,len:Math.min(buf.duration,600),gain:1,fi:.01,fo:.03,loop:false,rev:false,st:0};P.clips.push(c);sel=new Set([c.id]);after()}catch(e){setStatus(LL('この音を読み込めませんでした','Could not load this sound'))}}
+ try{const src=await resolveSrc(s);const buf=await loadSrc(src);touch();const x=src.clip;delete src.clip;const c={id:newId(),tr:tr.id,start:b,src,off:0,len:Math.min(buf.duration,600),gain:1,fi:.01,fo:.03,loop:false,rev:false,st:0,...(x||{})};P.clips.push(c);sel=new Set([c.id]);after()}catch(e){setStatus(LL('この音を読み込めませんでした','Could not load this sound'))}}
 async function importFiles(fl){let last='';for(const f of fl){try{const r=await importBlob(f,f.name.replace(/\.[^.]+$/,''));last=f.name+(provText(r.prov)?' · '+provText(r.prov):'')}catch(e){setStatus(e&&e.message==='long'?LL('10分を超える音は読み込めません','Files longer than 10 minutes are not supported'):LL('読み込めませんでした：','Could not import: ')+f.name);last=''}}await refreshMine();browserTab='mine';renderBrowser();if(last)setStatus(LL('読み込みました：','Imported: ')+last)}
 function renderHeads(){heads.textContent='';heads.style.height=(P.tracks.length*TRACK_H)+'px';
  P.tracks.forEach((t,i)=>{const h=E('div',{class:'dawHead','data-track':t.id,style:'--tc:'+t.color+';height:'+TRACK_H+'px'});
@@ -248,7 +282,7 @@ function renderInspector(){const box=$('dawInspector');if(!box)return;box.textCo
   E('div',{class:'dawInsBtns'},
    E('button',{type:'button',class:'dawBtn dawWide','aria-pressed':String(!!c.loop),text:'⟲ ループ',onclick:()=>{touch();for(const x of cs)x.loop=!c.loop;after()}}),
    E('button',{type:'button',class:'dawBtn dawWide','aria-pressed':String(!!c.rev),text:'⇄ 逆再生',onclick:()=>{touch();for(const x of cs)x.rev=!c.rev;after()}}),
-   E('button',{type:'button',class:'dawBtn dawWide',text:'✂ 分割',onclick:split}),E('button',{type:'button',class:'dawBtn dawWide',text:'⧉ 複製',onclick:dup}),E('button',{type:'button',class:'dawBtn dawWide dawDanger',text:'削除',onclick:del})))}
+   E('button',{type:'button',class:'dawBtn dawWide',text:'✂ 分割',onclick:split}),E('button',{type:'button',class:'dawBtn dawWide',text:'⧉ 複製',onclick:dup}),E('button',{type:'button',class:'dawBtn dawWide',text:'→ サンプラー',title:'このクリップの区間をサンプラーのパッドへ',onclick:()=>clipToSampler(c)}),E('button',{type:'button',class:'dawBtn dawWide dawDanger',text:'削除',onclick:del})))}
 function transportUI(){if(!root)return;$('dawPlay').textContent=run?'■':'▶';$('dawPlay').setAttribute('aria-label',run?LL('停止','Stop'):LL('再生','Play'));$('dawPlay').classList.toggle('on',!!run);$('dawRec').classList.toggle('on',!!rec);$('dawRec').setAttribute('aria-pressed',String(!!rec));
  $('dawLoop').setAttribute('aria-pressed',String(P.loop.on));$('dawMetro').setAttribute('aria-pressed',String(!!P.metro));$('dawBpm').value=P.bpm;$('dawSnap').value=String(P.snap)}
 function updateUndo(){if(!root)return;$('dawUndo').disabled=!hist.length;$('dawRedo').disabled=!fut.length}
@@ -356,19 +390,19 @@ function keys(e){if(e.target.closest('input,select,textarea')&&e.key!=='Escape')
  else if((k==='ArrowUp'||k==='ArrowDown')&&sel.size){e.preventDefault();touch();const d=k==='ArrowUp'?-1:1;for(const c of P.clips)if(sel.has(c.id)){const i=P.tracks.findIndex(t=>t.id===c.tr);c.tr=P.tracks[clamp(i+d,0,P.tracks.length-1)].id}after()}}
 // ───────── 開く・閉じる ─────────
 let lastFocus=null;
-// v1.04 DAW は PRO の機能（オーナー 2026-12-04）。年末の全機能無料開放（open）・管理者・テスト版（beta）でも使える。
+// v1.04 DAWW は PRO の機能（オーナー 2026-12-04）。年末の全機能無料開放（open）・管理者・テスト版（beta）でも使える。
 function dawAllowed(){let p='beta';try{p=window.sawwEntitlement?window.sawwEntitlement.plan:'beta'}catch(e){}return p==='pro'||p==='admin'||p==='beta'||p==='open'}
 function dawNeedPro(){const n=$('dawLockNote');if(n){n.hidden=false}try{const a=$('planAccount')||$('plansSection');if(a)a.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}}
 async function openDaw(){if(!dawAllowed()){dawNeedPro();return}build();if(!P.loaded){try{const last=localStorage.getItem('saww.daw.last');const x=last&&await idb('projects','get',last);if(x)P=Object.assign(blank(),x)}catch(e){}P.loaded=true}
- lastFocus=document.activeElement;open=true;root.hidden=false;document.documentElement.classList.add('dawOpen');await refreshMine();renderAll();for(const c of P.clips)loadSrc(c.src).catch(()=>{});setTimeout(()=>$('dawPlay').focus(),30)}
+ lastFocus=document.activeElement;open=true;root.hidden=false;document.documentElement.classList.add('dawOpen');await refreshMine();refreshShelves();renderAll();for(const c of P.clips)loadSrc(c.src).catch(()=>{});setTimeout(()=>$('dawPlay').focus(),30)}
 function close(){if(!root)return;stop();save();open=false;root.hidden=true;document.documentElement.classList.remove('dawOpen');if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 document.addEventListener('saww:lang',()=>{if(root&&open)renderAll()});
-// 入口：スタジオの欄に「DAW」を置く
+// 入口：スタジオの欄に「DAWW」を置く
 function launcher(){const st=$('studioGroup');if(!st||$('dawLauncher'))return;const card=E('section',{class:'dawLauncher',id:'dawLauncher'},
- E('div',{class:'dawLTxt'},E('strong',{text:'saww DAWW — 並べて、重ねて、曲にする'}),E('span',{class:'dawProTag',text:'PRO'}),E('p',{class:'micro',text:'自然の録音・楽器・ルーパー・いま鳴っている音を録ったものを、トラックに並べて編集し、WAV で書き出します。'})),
- E('button',{type:'button',class:'dawOpenBtn',id:'dawOpen',text:'DAW を開く',onclick:openDaw}),E('p',{class:'micro dawLockNote',id:'dawLockNote',hidden:true,text:'DAW は PRO で使えます。'}));const lead=st.querySelector('.groupLead');(lead||st.firstElementChild).after(card)}
+ E('div',{class:'dawLTxt'},E('strong',{text:'DAWW — 並べて、重ねて、曲にする'}),E('span',{class:'dawProTag',text:'PRO'}),E('p',{class:'micro',text:'自然の録音・楽器・ルーパー・いま鳴っている音を録ったものを、トラックに並べて編集し、WAV で書き出します。'})),
+ E('button',{type:'button',class:'dawOpenBtn',id:'dawOpen',text:'DAWW を開く',onclick:openDaw}),E('p',{class:'micro dawLockNote',id:'dawLockNote',hidden:true,text:'DAWW は PRO で使えます。'}));const lead=st.querySelector('.groupLead');(lead||st.firstElementChild).after(card)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',launcher);else launcher();
 try{if(new URLSearchParams(location.search).get('open')==='daw')setTimeout(openDaw,700)}catch(e){}
-window.__daw={open:openDaw,close,active:()=>!!run||!!rec,state:()=>P,play:()=>start(),stop,record:recStart,recStop,add:async(s,trIndex,beat)=>{const src=await resolveSrc(s);const b=await loadSrc(src);touch();const c={id:newId(),tr:P.tracks[trIndex||0].id,start:beat||0,src,off:0,len:b.duration,gain:1,fi:.01,fo:.03,loop:false,rev:false,st:0};P.clips.push(c);after();return c.id},
- select:ids=>{sel=new Set(ids);renderInspector();draw()},split,dup,del,undo,redo,exportMix,pos:posB,save,_tick:()=>tick(),zoom:zoomBy,keys};
+window.__daw={open:openDaw,close,active:()=>!!run||!!rec,state:()=>P,play:()=>start(),stop,record:recStart,recStop,add:async(s,trIndex,beat)=>{const src=await resolveSrc(s);const b=await loadSrc(src);touch();const x=src.clip;delete src.clip;const c={id:newId(),tr:P.tracks[trIndex||0].id,start:beat||0,src,off:0,len:b.duration,gain:1,fi:.01,fo:.03,loop:false,rev:false,st:0,...(x||{})};P.clips.push(c);after();return c.id},
+ select:ids=>{sel=new Set(ids);renderInspector();draw()},split,dup,del,undo,redo,exportMix,pos:posB,save,_tick:()=>tick(),zoom:zoomBy,keys,pads:()=>typeof smp!=='undefined'?smp.pads:null,toSampler:clipToSampler,shelves:refreshShelves};
 })();

@@ -40,7 +40,7 @@ R[tag('persist')]=await pg.evaluate(()=>__daw.state().clips.length);ok(tag('pers
 const dls=[];pg.on('download',d=>dls.push(d));await pg.click('#dawExport');for(let i=0;i<60&&dls.length<2;i++)await wait(500);
 const fs=require('fs');const got=[];for(const d of dls){const buf=fs.readFileSync(await d.path());got.push({name:d.suggestedFilename(),buf})}const wv=got.find(g=>g.buf.slice(0,4).toString()==='RIFF'),tx=got.find(g=>g.buf.slice(0,4).toString()!=='RIFF');
 R[tag('export')]={names:got.map(g=>g.name),bits:wv&&wv.buf.readUInt16LE(34),sr:wv&&wv.buf.readUInt32LE(24),bytes:wv&&wv.buf.length,credits:tx&&/CC/.test(tx.buf.toString())};
-ok(tag('export'),wv&&R[tag('export')].bits===24&&R[tag('export')].sr===48000&&R[tag('export')].bytes>100000&&R[tag('export')].credits&&R[tag('export')].names.some(n=>/\.wav$/.test(n)));
+ok(tag('export'),wv&&R[tag('export')].bits===24&&[44100,48000,88200,96000].includes(R[tag('export')].sr)/* v1.16: 聴いているレートで書き出す */&&R[tag('export')].bytes>100000&&R[tag('export')].credits&&R[tag('export')].names.some(n=>/\.wav$/.test(n)));
 // はみ出し・英語
 R[tag('fit')]=await pg.evaluate(()=>{const d=document.getElementById('daw');const out=[...d.querySelectorAll('button:not(.dawItem),select,input,output')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.right>innerWidth+1||r.left<-1)}).map(e=>(e.id||e.textContent)+':'+Math.round(e.getBoundingClientRect().left)+'-'+Math.round(e.getBoundingClientRect().right)).slice(0,8);return out});
 ok(tag('fit'),R[tag('fit')].length===0);

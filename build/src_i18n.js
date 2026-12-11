@@ -13,6 +13,8 @@ const LANGS=['ja','en','es','pt','de','fr','ko','zh'],LANG_NAMES={ja:'日本語'
 let XL={};try{XL=JSON.parse(document.getElementById('ae-i18n-x').textContent)}catch(e){XL={}}
 function pickLang(v){v=String(v||'').toLowerCase();if(LANGS.includes(v))return v;const p=v.split(/[-_]/)[0];return LANGS.includes(p)?p:null}
 const EXACT={
+// v1.17 saww DAWW と統合
+'saww DAWW — 並べて、重ねて、曲にする':'saww DAWW — arrange, layer and turn it into a track','受け取り':'Inbox','SSA・他のアプリの「DAWW へ送る」で届いた素材がここに出ます（届いた音が変わっていないかを確かめてから使えます）。':'Material sent from SSA or other apps with “Send to DAWW” appears here (verified to be unchanged before you use it).',
 // v1.16 DAWW へ送る
 'DAWW へ送る':'Send to DAWW','saww DAWW へ送る（端末の中だけ・無劣化）':'Send to saww DAWW (stays on this device, lossless)',
 

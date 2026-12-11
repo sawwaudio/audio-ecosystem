@@ -5064,8 +5064,10 @@ async function recStop(){if(!rec)return;const r=rec;await new Promise(res=>{r.wa
  const name=LL('録音 ','Take ')+new Date().toLocaleTimeString().slice(0,5);const id=await storeAudio(b,name);names.set('take:'+id,name);
  const c={id:newId(),tr:r.tr,start:r.b,src:{t:'take',id,name},off:0,len:b.duration,gain:1,fi:.01,fo:.02,loop:false,rev:false,st:0};touch();P.clips.push(c);sel=new Set([c.id]);after();setStatus(LL('録音をクリップにしました','Recording added as a clip'))}
 // ───────── 書き出し ─────────
-async function exportMix(){const say=m=>setStatus(m);if(!P.clips.length){say(LL('クリップがありません','No clips'));return}
+async function exportMix(to){const say=m=>setStatus(m);if(!P.clips.length){say(LL('クリップがありません','No clips'));return}
  if(typeof exportGate==='function'&&!(await exportGate('audio',say)))return;
+ /* v1.16 「DAWW へ送る」：同じ音を、端末の中だけで saww DAWW（同じサイトの daww/）へ渡す。窓はクリックの直後に開く（後からだとブラウザに止められる） */
+ const toDaww=to==='daww';let win=null;if(toDaww){try{win=window.open('daww/','saww-daww')}catch(e){}}
  const L0=P.loop,useLoop=L0.on&&L0.b>L0.a,a=useLoop?L0.a:0,bEnd=useLoop?L0.b:songEndB();const sec=b2s(bEnd-a)+(useLoop?0:1.5);if(sec<.2){say(LL('書き出す範囲がありません','Nothing to export'));return}
  say(LL('書き出しています…','Rendering…'));const sr=ctx&&ctx.sampleRate||48000;/* v1.16 いま聴いているのと同じレートで書き出す（48 kHz 固定の再変換をしない） */await Promise.all(P.clips.map(c=>loadSrc(c.src).catch(()=>{})));
  const oc=new OfflineAudioContext(2,Math.ceil(sec*sr),sr),ob=oc.createGain();ob.connect(oc.destination);/* v1.16 書き出しにはコンプを入れない（画面に出ない処理をしない） */
@@ -5073,12 +5075,27 @@ async function exportMix(){const say=m=>setStatus(m);if(!P.clips.length){say(LL(
  for(const t of P.tracks){const on=!t.mute&&(!solo||t.solo);if(!on)continue;const g=oc.createGain(),pn=oc.createStereoPanner();g.gain.value=t.vol*t.vol*1.25;pn.pan.value=t.pan;g.connect(pn);pn.connect(ob);
   for(const c of P.clips.filter(c=>c.tr===t.id)){if(!srcRights(c.src)){skipped.add(srcName(c.src));continue}const cs=c.start,ce=clipEndB(c);if(ce<=a||cs>=bEnd)continue;const from=Math.max(cs,a),to=Math.min(ce,bEnd);
    if(playClip(c,b2s(from-a),b2s(from-cs),b2s(to-from),g,oc)&&c.src.t==='rec')used.set(c.src.id,true)}}
- const out=await oc.startRendering();let peak=0;for(let c=0;c<out.numberOfChannels;c++){const d=out.getChannelData(c);for(let i=0;i<d.length;i++){const x=d[i]<0?-d[i]:d[i];if(x>peak)peak=x}}const over=peak>=1;const wav=over?wavFloat(out):wav24(out);const dt=new Date(),pad=n=>String(n).padStart(2,'0'),base='saww_daw_'+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+'_'+pad(dt.getHours())+pad(dt.getMinutes());dl(new Blob([wav],{type:'audio/wav'}),base+'.wav');
+ const out=await oc.startRendering();let peak=0;for(let c=0;c<out.numberOfChannels;c++){const d=out.getChannelData(c);for(let i=0;i<d.length;i++){const x=d[i]<0?-d[i]:d[i];if(x>peak)peak=x}}const over=peak>=1;const wav=over?wavFloat(out):wav24(out);const dt=new Date(),pad=n=>String(n).padStart(2,'0'),base='saww_daw_'+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+'_'+pad(dt.getHours())+pad(dt.getMinutes());if(toDaww)return sendMixToDaww(out,{used,skipped,useLoop,peak,win,say});dl(new Blob([wav],{type:'audio/wav'}),base+'.wav');
  const lines=['saww audio ecosystem — '+P.name,'','使った録音 / Recordings used:'];for(const id of used.keys()){try{const r=recordings.find(x=>x.id===id);if(r){lines.push('- '+(r.title||r.jp)+' — '+r.author+' — '+r.license+' — '+r.url);if(typeof provenanceLines==='function')lines.push(...provenanceLines(r,'  '))}}catch(e){}}
  if(used.size&&typeof PROVENANCE_HEAD!=='undefined')lines.push('',...PROVENANCE_HEAD);
  const insts=new Set(P.clips.filter(c=>c.src.t==='inst').map(c=>(instrumentSamples.find(x=>x.id===c.src.id)||{}).sourceURL).filter(Boolean));if(insts.size)lines.push('','楽器 / Instruments (CC0 1.0): '+[...insts].join(' · '));
  if(used.size||insts.size)dl(new Blob([lines.join('\n')+'\n'],{type:'text/plain'}),base+'_credits.txt');
  say((skipped.size?LL('書き出しました（いまの商用モードで使えない録音を除きました：','Exported (excluded recordings not allowed in the current commercial mode: ')+[...skipped].join('、')+'）':LL('書き出しました','Exported'))+(over?LL('。音が 0 dBFS を超えたので（最大 +'+(20*Math.log10(peak)).toFixed(1)+' dB）、切れないように 32-bit float の WAV にしました。24-bit にするには、トラックの音量を下げてください','. Peaks went above 0 dBFS (max +'+(20*Math.log10(peak)).toFixed(1)+' dB), so the WAV is 32-bit float to avoid clipping. Lower track volumes for 24-bit'):''))}
+// v1.16 saww material v1（daww/README.md・HANDOFF_SPEC）：32-bit float の WAV に、使った録音の権利と出どころ（sawm）を付けて渡す。DAWW 側で SHA-256 を確かめる
+function loadHandoff(){return window.sawwHandoff?Promise.resolve(window.sawwHandoff):new Promise((ok,ng)=>{const s=document.createElement('script');s.src='daww/sdk/saww-handoff.js';s.onload=()=>window.sawwHandoff?ok(window.sawwHandoff):ng(new Error('sdk'));s.onerror=()=>ng(new Error('sdk'));document.head.appendChild(s)})}
+async function sendMixToDaww(out,{used,skipped,useLoop,peak,win,say}){
+ try{const H=await loadHandoff();const sources=[];
+  for(const id of used.keys()){const r=recordings.find(x=>x.id===id);if(r)sources.push({id:'sae:rec:'+id,title:r.title||r.jp||id,author:r.author,license:r.license||'unknown',url:r.url})}
+  for(const c of P.clips){if(c.src.t!=='inst')continue;const m=instrumentSamples.find(x=>x.id===c.src.id);if(m&&!sources.some(x=>x.id==='sae:inst:'+m.id))sources.push({id:'sae:inst:'+m.id,title:srcName(c.src),license:m.license||'CC0 1.0',url:m.sourceURL})}
+  const solo=P.tracks.some(t=>t.solo),tracks=P.tracks.filter(t=>!t.mute&&(!solo||t.solo)).length;
+  const id='sae-'+Date.now().toString(36),name=(P.name||'SAE mix').replace(/[\\/:*?"<>|]+/g,'_')+'.wav';
+  const man={schema:'saww.material/1',id,from:{app:'SAE',project:P.name||''},sources,
+   processing:[{op:'mix',tracks,clips:P.clips.length,excluded:[...skipped],peakDb:+(20*Math.log10(Math.max(peak,1e-9))).toFixed(2)}],
+   music:Object.assign({bpm:P.bpm},useLoop?{loop:{start:0,end:out.length}}:{})};
+  await H.sendToDaww(new Blob([wavFloat(out)],{type:'audio/wav'}),man,name);
+  say(LL('DAWW へ送りました（32-bit float・無劣化、録音の権利と出どころ付き）。DAWW の「受け取り」に出ます','Sent to DAWW (32-bit float, lossless, with rights and provenance). It appears in DAWW’s inbox')+(skipped.size?LL('。いまの商用モードで使えない録音は除きました：','. Excluded recordings not allowed in the current commercial mode: ')+[...skipped].join('、'):''));
+  if(win)try{win.focus()}catch(e){}else say(LL('DAWW へ送りました。窓が開かなかったので daww/ を開いてください','Sent to DAWW. The window was blocked: open daww/'))
+ }catch(e){try{win&&win.close()}catch(_){}say(LL('DAWW へ送れませんでした：','Could not send to DAWW: ')+(e&&e.message||e))}}
 function wav24(b){const ch=b.numberOfChannels,n=b.length,sr=b.sampleRate,bps=3,buf=new ArrayBuffer(44+n*ch*bps+(n*ch*bps&1)),v=new DataView(buf);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
  w(0,'RIFF');v.setUint32(4,36+n*ch*bps+(n*ch*bps&1),true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ch*bps,true);v.setUint16(32,ch*bps,true);v.setUint16(34,24,true);w(36,'data');v.setUint32(40,n*ch*bps,true);
  /* v1.16 24-bit 化は TPDF ディザー（±1 LSB）。フルスケールは 2^23。範囲外は黙って切らずに端の値（書き出し側が 0 dBFS 以上を float に回す） */
@@ -5107,7 +5124,7 @@ function build(){if(root)return;
  const snapSel=E('select',{id:'dawSnap','aria-label':'グリッド',onchange:e=>{P.snap=Number(e.target.value);touch(false);draw()}});for(const [v,t] of SNAPS)snapSel.append(E('option',{value:String(v),text:t}));
  const zoom=E('div',{class:'dawZoom',role:'group','aria-label':'拡大・縮小'},E('button',{type:'button',class:'dawBtn',text:'−','aria-label':'縮小',onclick:()=>zoomBy(1/1.4)}),E('button',{type:'button',class:'dawBtn',text:'＋','aria-label':'拡大',onclick:()=>zoomBy(1.4)}));
  const ur=E('div',{class:'dawUndo',role:'group'},E('button',{type:'button',class:'dawBtn',id:'dawUndo',text:'↶','aria-label':'元に戻す',onclick:undo}),E('button',{type:'button',class:'dawBtn',id:'dawRedo',text:'↷','aria-label':'やり直す',onclick:redo}));
- const right=E('div',{class:'dawRight'},E('button',{type:'button',class:'dawBtn dawWide',id:'dawExport','aria-label':'書き出す',onclick:exportMix},'⬇',E('span',{class:'dawExpTxt',text:'書き出す'})),E('button',{type:'button',class:'dawBtn',id:'dawClose','aria-label':'閉じる',text:'×',onclick:close}));
+ const right=E('div',{class:'dawRight'},E('button',{type:'button',class:'dawBtn dawWide',id:'dawExport','aria-label':'書き出す',onclick:exportMix},'⬇',E('span',{class:'dawExpTxt',text:'書き出す'})),E('button',{type:'button',class:'dawBtn dawWide',id:'dawToDaww','aria-label':'DAWW へ送る',title:'saww DAWW へ送る（端末の中だけ・無劣化）',onclick:()=>exportMix('daww')},'↗',E('span',{class:'dawExpTxt',text:'DAWW へ送る'})),E('button',{type:'button',class:'dawBtn',id:'dawClose','aria-label':'閉じる',text:'×',onclick:close}));
  top.append(proj,tp,pos,bpm,E('label',{class:'dawSnapL'},E('span',{class:'micro',text:'グリッド'}),snapSel),zoom,ur,right);
  // ブラウザー
  const br=E('aside',{class:'dawBrowser',id:'dawBrowser','aria-label':'音を選ぶ'});
@@ -5391,6 +5408,9 @@ const LANGS=['ja','en','es','pt','de','fr','ko','zh'],LANG_NAMES={ja:'日本語'
 let XL={};try{XL=JSON.parse(document.getElementById('ae-i18n-x').textContent)}catch(e){XL={}}
 function pickLang(v){v=String(v||'').toLowerCase();if(LANGS.includes(v))return v;const p=v.split(/[-_]/)[0];return LANGS.includes(p)?p:null}
 const EXACT={
+// v1.16 DAWW へ送る
+'DAWW へ送る':'Send to DAWW','saww DAWW へ送る（端末の中だけ・無劣化）':'Send to saww DAWW (stays on this device, lossless)',
+
 // v1.12
 'SEMI-PRO・PRO は姉妹アプリでもそのまま使えます：':'SEMI-PRO and PRO also work in the sister app:','姉妹アプリ：著作権の切れた名曲を、実録の楽器で鳴らす':'Sister app: public-domain masterpieces on real recorded instruments',
 

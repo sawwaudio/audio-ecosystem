@@ -27,6 +27,11 @@ E={'DAWW — 並べて、重ねて、曲にする':'DAWW — arrange, layer and 
  'トラックの名前':'Track name','ミュート':'Mute','ソロ':'Solo','録音待機':'Arm for recording','トラックを消す':'Delete track','音量':'Volume','定位':'Pan','ピッチ':'Pitch','フェードイン':'Fade in','フェードアウト':'Fade out','⟲ ループ':'⟲ Loop','⇄ 逆再生':'⇄ Reverse','✂ 分割':'✂ Split','⧉ 複製':'⧉ Duplicate','削除':'Delete',
  'クリップを押すと、ここで音量・フェード・ピッチなどを変えられます。':'Select a clip to change its volume, fades, pitch and more here.','左の一覧から音をタイムラインへ。● で、いま鳴っている SAE の音を録れます。':'Bring sounds from the list onto the timeline. Press ● to record what SAE is playing now.',
  'ルーパーに録った音がここに出ます。':'Looper recordings appear here.','録音した音・読み込んだ音がここに出ます。':'Your recordings and imported audio appear here.','新しいプロジェクト':'New project','名前を変える':'Rename','複製する':'Duplicate','このプロジェクトを消す':'Delete this project'}
+# v1.21 画面の文（LL('日本語','English')）も英語表示で訳されるように、ここから辞書に足す
+import re
+for ja,en in re.findall(r"LL\('((?:[^'\\]|\\.)*)','((?:[^'\\]|\\.)*)'\)",JS):
+    if re.search(r'[\u3040-\u30ff\u4e00-\u9fff]',ja):E.setdefault(ja,en)
+E.update({k:v for k,v in {'エフェクト':'Effects','オートメーション':'Automation','⏱ テンポに合わせる':'⏱ Warp to tempo'}.items() if k not in E})
 add=[k for k in E if "'"+k.replace("'","\\'")+"':" not in seg]
 q=lambda x:x.replace('\\','\\\\').replace("'","\\'")
 if add:

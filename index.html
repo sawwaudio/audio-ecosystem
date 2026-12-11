@@ -483,6 +483,9 @@ html.dawOpen{overflow:hidden}
 .daw .dawTB.au{font-size:12px}.daw .dawTB.au.has{color:#e6c27a;border-color:rgba(230,194,122,.5)}.daw .dawTB.au[aria-pressed="true"]{background:#f4f1e8;color:#141812;border-color:#f4f1e8}
 .daw .dawAutoSeg{display:flex;gap:6px;margin:8px 0}.daw .dawAutoSeg .dawBtn{flex:1}.daw .dawAutoSeg .dawBtn[aria-pressed="true"]{background:#e6c27a;color:#141812;border-color:#e6c27a}
 .daw .dawTRow input[type=range]:disabled{opacity:.35}
+/* v1.21 ワープ */
+.daw .dawWarp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;margin:6px 0}.daw .dawWarp .micro{grid-column:1/-1}.daw .dawWarp input[type=number]{width:6.5em;font:600 14px ui-monospace,monospace;background:#0f1412;color:#f4f1e8;border:1px solid #2e3833;border-radius:6px;padding:6px 8px}
+.daw .dawWarpBtn[aria-pressed="true"]{background:#7cc4a4;color:#0f1a14;border-color:#7cc4a4}
 </style>
 <style id="ae-brand-g">.brandLogo{border-radius:24%!important;box-shadow:none!important}</style>
 <style id="ae-tier-css">.pdCatItem.pdTierLocked{opacity:.62}.pdCatItem .pdTier{align-self:flex-start;font:700 10px/1.5 system-ui,sans-serif;letter-spacing:.08em;padding:1px 6px;border-radius:5px;background:rgba(230,194,122,.16);color:#e6c27a;margin-bottom:2px}.pdCard.pdLocked{opacity:.7}.pdLockNote{display:block;color:#e6c27a;margin-top:4px}</style>
@@ -5030,6 +5033,32 @@ async function loadSrc(s){const k=keyOf(s);if(bufs.has(k))return bufs.get(k);if(
  jobs.set(k,job);job.catch(()=>jobs.delete(k));return job}
 function makePeaks(b){const N=Math.max(1,Math.ceil(b.length/256)),mn=new Float32Array(N),mx=new Float32Array(N),chs=[...Array(b.numberOfChannels)].map((_,i)=>b.getChannelData(i));
  for(let i=0;i<N;i++){let lo=1,hi=-1;const s=i*256,e=Math.min(b.length,s+256);for(const d of chs)for(let j=s;j<e;j+=2){const v=d[j];if(v<lo)lo=v;if(v>hi)hi=v}mn[i]=lo;mx[i]=hi}return {mn,mx,sr:b.sampleRate}}
+// ───────── v1.21 ワープ（音の高さを変えずに、素材のテンポをプロジェクトの BPM に合わせる）─────────
+// c.warp={bpm:素材のテンポ}。素材 1 秒が タイムラインの 素材bpm/BPM 秒になる。ピッチ（st）はテンポを変えずに上げ下げ。
+// 伸び縮みは WSOLA（46 ms の窓・50% 重ね・つなぎ目は波形の形が一番そろう位置を探す）で前もって計算してキャッシュする。
+const clipRate=c=>c.warp?P.bpm/c.warp.bpm:Math.pow(2,(c.st||0)/12);/* タイムライン 1 秒で素材が何秒進むか */
+const warpF=c=>c.warp.bpm/P.bpm*Math.pow(2,(c.st||0)/12);/* 前計算する伸び率（再生時に st の速さで鳴らすので、その分も含める） */
+const wCache=new Map(),wJobs=new Map();
+async function wsola(chs,F,sr){const len=chs[0].length,N=Math.max(256,2*Math.round(sr*.023)),Hs=N/2,Ha=Hs/F,D=4,Dl=Math.round(N/4),Nd=Math.floor(N/D),Rd=Math.floor(Dl/D);
+ const pad=x=>{const y=new Float32Array(len+2*N);y.set(x,0);return y},X=chs.map(pad),m=new Float32Array(len+3*N);for(const x of X)for(let i=0;i<len;i++)m[i]+=x[i];
+ const md=new Float32Array(Math.ceil(m.length/D));for(let i=0;i<md.length;i++){let a=0;for(let j=0;j<D;j++)a+=m[i*D+j]||0;md[i]=a}
+ const win=new Float32Array(N);for(let i=0;i<N;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/N);
+ const outLen=Math.max(1,Math.round(len*F)),O=chs.map(()=>new Float32Array(outLen+N));let prev=0,t0=performance.now();
+ for(let k=0;k*Hs<outLen;k++){const nom=Math.round(k*Ha);let pos=nom;
+  if(k>0){const nat=prev+Hs,lo=Math.max(0,nom-Dl),hi=Math.min(len+N,nom+Dl);let best=-Infinity,bd=nom;const nd=Math.floor(nat/D);
+   for(let q=Math.floor(lo/D);q<=Math.floor(hi/D);q++){let xy=0,yy=1e-12;for(let i=0;i<Nd;i++){const y=md[q+i]||0;xy+=y*(md[nd+i]||0);yy+=y*y}const sc=xy/Math.sqrt(yy);if(sc>best){best=sc;bd=q*D}}
+   best=-Infinity;pos=bd;for(let q=Math.max(lo,bd-D);q<=Math.min(hi,bd+D);q++){let xy=0,yy=1e-12;for(let i=0;i<N;i+=2){const y=m[q+i];xy+=y*m[nat+i];yy+=y*y}const sc=xy/Math.sqrt(yy);if(sc>best){best=sc;pos=q}}}
+  const o=k*Hs;for(let c=0;c<X.length;c++){const x=X[c],y=O[c];for(let i=0;i<N;i++)y[o+i]+=x[pos+i]*(k===0&&i<Hs?1:win[i])}prev=pos;
+  if(performance.now()-t0>30){await new Promise(r=>setTimeout(r,0));t0=performance.now()}}
+ return O.map(y=>y.subarray(0,outLen))}
+function warpKey(c){return keyOf(c.src)+(c.rev?'~r':'')+'|'+warpF(c).toFixed(5)}
+function warpGet(c){return wCache.get(warpKey(c))||null}
+async function warpPrep(c){const key=warpKey(c);if(wCache.has(key))return wCache.get(key);if(wJobs.has(key))return wJobs.get(key);
+ const job=(async()=>{const k=keyOf(c.src),b0=await loadSrc(c.src),b=c.rev?revBuf(k,b0):b0,F=warpF(c);let out=b;
+  if(Math.abs(F-1)>1e-4){const chs=[...Array(b.numberOfChannels)].map((_,i)=>b.getChannelData(i));const o=await wsola(chs,F,b.sampleRate);out=new AudioBuffer({numberOfChannels:o.length,length:o[0].length,sampleRate:b.sampleRate});o.forEach((d,i)=>out.copyToChannel(d,i))}
+  wCache.set(key,out);wJobs.delete(key);while(wCache.size>24)wCache.delete(wCache.keys().next().value);draw();return out})();
+ wJobs.set(key,job);job.catch(()=>wJobs.delete(key));return job}
+function warpAll(){for(const c of P.clips)if(c.warp)warpPrep(c).catch(()=>{})}
 const revCache=new Map();function revBuf(k,b){if(revCache.has(k))return revCache.get(k);const r=ctx.createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c).slice();d.reverse();r.copyToChannel(d,c)}revCache.set(k,r);return r}
 // ───────── IndexedDB ─────────
 let dbp=null;function db(){if(dbp)return dbp;dbp=new Promise((res,rej)=>{const o=indexedDB.open('saww-daw',1);o.onupgradeneeded=()=>{o.result.createObjectStore('projects');o.result.createObjectStore('audio')};o.onsuccess=()=>res(o.result);o.onerror=()=>rej(o.error)});return dbp}
@@ -5042,7 +5071,7 @@ const snap=()=>JSON.stringify({...P,playhead:undefined});
 async function save(){if(!dirty)return;dirty=false;try{P.saved=Date.now();await idb('projects','put',P.id,JSON.parse(JSON.stringify(P)));localStorage.setItem('saww.daw.last',P.id);setStatus(LL('保存しました','Saved'))}catch(e){setStatus(LL('保存できませんでした','Could not save'))}}
 function undo(){if(!hist.length)return;fut.push(JSON.stringify(P));const s=JSON.parse(hist.pop());const ph=P.playhead;P=Object.assign(s,{playhead:ph});after()}
 function redo(){if(!fut.length)return;hist.push(JSON.stringify(P));const s=JSON.parse(fut.pop());const ph=P.playhead;P=Object.assign(s,{playhead:ph});after()}
-function after(){sel=new Set([...sel].filter(id=>P.clips.some(c=>c.id===id)));dirty=true;clearTimeout(saveT);saveT=setTimeout(save,700);updateUndo();renderAll();if(playingNow())resched()}
+function after(){warpAll();sel=new Set([...sel].filter(id=>P.clips.some(c=>c.id===id)));dirty=true;clearTimeout(saveT);saveT=setTimeout(save,700);updateUndo();renderAll();if(playingNow())resched()}
 // ───────── 音の仕組み ─────────
 let bus=null,comp=null,tn=new Map(),playingNow=()=>!!run,run=null,metroBuf=null;
 function ensureAudio(){if(!ctx)setup();try{if(ctx.state!=='running')ctx.resume()}catch(e){}if(bus)return;
@@ -5087,8 +5116,8 @@ const clipEndB=c=>c.start+s2b(c.len);
 function songEndB(){let e=0;for(const c of P.clips)e=Math.max(e,clipEndB(c));return e}
 // 1つのクリップを、タイムラインの u 秒目から d 秒ぶん、ctx の時刻 when に鳴らす
 function playClip(c,when,u,d,dest,cx){const s=c.src,k=keyOf(s),b0=bufs.get(k);if(!b0||d<=0.005)return null;if(!srcRights(s))return null;const X=cx||ctx;
- const b=c.rev?(cx?revOff(b0):revBuf(k,b0)):b0,r=Math.pow(2,(c.st||0)/12),src=X.createBufferSource(),g=X.createGain();src.buffer=b;src.playbackRate.value=r;
- const sd=b.duration,off=clamp(c.off||0,0,sd-.01);const gain=c.gain==null?1:c.gain;
+ let b=c.rev?(cx?revOff(b0):revBuf(k,b0)):b0;const r=Math.pow(2,(c.st||0)/12),F=c.warp?warpF(c):1;if(c.warp){b=warpGet(c);if(!b)return null}const src=X.createBufferSource(),g=X.createGain();src.buffer=b;src.playbackRate.value=r;
+ const sd=b.duration,off=clamp((c.off||0)*F,0,sd-.01);const gain=c.gain==null?1:c.gain;
  if(c.loop){src.loop=true;src.loopStart=off;src.loopEnd=sd;const span=sd-off;src.start(when,off+((u*r)%span),undefined);src.stop(when+d)}
  else{const avail=(sd-off)/r-u;if(avail<=0)return null;d=Math.min(d,avail);src.start(when,off+u*r,d*r)}
  const fi=Math.min(c.fi||.005,c.len/2),fo=Math.min(c.fo||.005,c.len/2),G0=g.gain;G0.setValueAtTime(0,when);
@@ -5106,7 +5135,7 @@ const posB=()=>run?mapB(Math.max(run.t0,ctx.currentTime)):P.playhead;
 function tick(){if(!run)return;const now=ctx.currentTime,hor=now+.3;if(run.until>=hor)return;const L0=P.loop,looping=L0.on&&L0.b>L0.a&&run.b0<L0.b;
  let ta=run.until;while(ta<hor-1e-6){const xa=mapB(ta),segEnd=looping&&xa<L0.b?L0.b:Infinity,reach=ta+b2s(segEnd-xa),tb=Math.min(hor,reach),xb=xa+s2b(tb-ta),iter=run.iter;
   for(const c of P.clips){const tr=P.tracks.find(t=>t.id===c.tr);if(!tr)continue;const cs=c.start,ce=clipEndB(c);if(ce<=xa||cs>=xb)continue;const key=c.id+'#'+iter;if(run.done.has(key))continue;
-   if(!bufs.has(keyOf(c.src))){loadSrc(c.src).catch(()=>{});continue}run.done.add(key);const from=Math.max(cs,xa),to=Math.min(ce,segEnd),when=ta+b2s(from-xa);
+   if(!bufs.has(keyOf(c.src))){loadSrc(c.src).catch(()=>{});continue}if(c.warp&&!warpGet(c)){warpPrep(c).catch(()=>{});continue}run.done.add(key);const from=Math.max(cs,xa),to=Math.min(ce,segEnd),when=ta+b2s(from-xa);
    const v=playClip(c,when,b2s(from-cs),b2s(to-from),trackNode(tr).g);if(v)run.live.push(v)}
   if(P.metro){for(let bt=Math.ceil(xa-1e-9);bt<xb-1e-9;bt++)metroClick(ta+b2s(bt-xa),bt%P.sig===0)}
   autoSched(ta,tb,xa,xb);if(segEnd!==Infinity&&reach<=hor+1e-9)run.iter++;ta=tb}
@@ -5127,7 +5156,7 @@ async function recStop(){if(!rec)return;const r=rec;await new Promise(res=>{r.wa
 async function exportMix(){const say=m=>setStatus(m);if(!P.clips.length){say(LL('クリップがありません','No clips'));return}
  if(typeof exportGate==='function'&&!(await exportGate('audio',say)))return;
  const L0=P.loop,useLoop=L0.on&&L0.b>L0.a,a=useLoop?L0.a:0,bEnd=useLoop?L0.b:songEndB();const sec=b2s(bEnd-a)+(useLoop?0:1.5),anyFx=P.tracks.some(t=>(t.fx||[]).some(fxLive)),pre=anyFx?.25:0;/* v1.19 エフェクトがある時は 0.25 秒前から回して、つまみの立ち上がりを書き出しに入れない */if(sec<.2){say(LL('書き出す範囲がありません','Nothing to export'));return}
- say(LL('書き出しています…','Rendering…'));const sr=ctx&&ctx.sampleRate||48000;/* v1.16 いま聴いているのと同じレートで書き出す（48 kHz 固定の再変換をしない） */await Promise.all(P.clips.map(c=>loadSrc(c.src).catch(()=>{})));
+ say(LL('書き出しています…','Rendering…'));const sr=ctx&&ctx.sampleRate||48000;/* v1.16 いま聴いているのと同じレートで書き出す（48 kHz 固定の再変換をしない） */await Promise.all(P.clips.map(c=>loadSrc(c.src).catch(()=>{})));await Promise.all(P.clips.filter(c=>c.warp).map(c=>warpPrep(c).catch(()=>{})));
  const oc=new OfflineAudioContext(2,Math.ceil((sec+pre)*sr),sr),ob=oc.createGain();ob.connect(oc.destination);if(anyFx)try{await PD().ready(oc)}catch(e){}/* v1.16 書き出しにはコンプを入れない（画面に出ない処理をしない） */
  const solo=P.tracks.some(t=>t.solo),skipped=new Set(),used=new Map();
  for(const t of P.tracks){const on=!t.mute&&(!solo||t.solo);if(!on)continue;const g=oc.createGain(),pn=oc.createStereoPanner(),av=oc.createGain(),pv=autoPts(t,'vol'),pp=autoPts(t,'pan'),T1=pre+b2s(bEnd-a);av.gain.value=AP.vol.map(pv?autoAt(pv,a):t.vol);pn.pan.value=pp?autoAt(pp,a):t.pan;
@@ -5200,7 +5229,7 @@ function build(){if(root)return;
   E('button',{type:'button',class:'dawBtn',id:'dawLoop','aria-label':'ループ','aria-pressed':'false',text:'⟲',onclick:()=>{touch();P.loop.on=!P.loop.on;after()}}),
   E('button',{type:'button',class:'dawBtn',id:'dawMetro','aria-label':'メトロノーム','aria-pressed':'false',text:'♩',onclick:()=>{P.metro=!P.metro;if(P.metro)metroLoad();transportUI();touch(false)}}));
  const pos=E('div',{class:'dawPos'},E('output',{id:'dawPosBar','data-i18n-skip':true,text:'1.1.1'}),E('output',{id:'dawPosTime','data-i18n-skip':true,text:'0:00.0'}));
- const bpm=E('label',{class:'dawBpm'},E('input',{id:'dawBpm',type:'number',min:'30',max:'240',step:'0.5','aria-label':'BPM',onchange:e=>{const v=clamp(Number(e.target.value)||100,30,240);touch();P.bpm=v;after();e.target.value=v}}),E('span',{class:'micro',text:'BPM'}));
+ const bpm=E('label',{class:'dawBpm'},E('input',{id:'dawBpm',type:'number',min:'30',max:'240',step:'0.5','aria-label':'BPM',onchange:e=>{const v=clamp(Number(e.target.value)||100,30,240);touch();for(const c of P.clips)if(c.warp)c.len*=P.bpm/v;/* v1.21 ワープしたクリップは拍の長さのまま */P.bpm=v;after();e.target.value=v}}),E('span',{class:'micro',text:'BPM'}));
  const snapSel=E('select',{id:'dawSnap','aria-label':'グリッド',onchange:e=>{P.snap=Number(e.target.value);touch(false);draw()}});for(const [v,t] of SNAPS)snapSel.append(E('option',{value:String(v),text:t}));
  const zoom=E('div',{class:'dawZoom',role:'group','aria-label':'拡大・縮小'},E('button',{type:'button',class:'dawBtn',text:'−','aria-label':'縮小',onclick:()=>zoomBy(1/1.4)}),E('button',{type:'button',class:'dawBtn',text:'＋','aria-label':'拡大',onclick:()=>zoomBy(1.4)}));
  const ur=E('div',{class:'dawUndo',role:'group'},E('button',{type:'button',class:'dawBtn',id:'dawUndo',text:'↶','aria-label':'元に戻す',onclick:undo}),E('button',{type:'button',class:'dawBtn',id:'dawRedo',text:'↷','aria-label':'やり直す',onclick:redo}));
@@ -5328,10 +5357,18 @@ function renderInspector(){const box=$('dawInspector');if(!box)return;box.textCo
    mk('ピッチ',()=>c.st||0,(x,v)=>x.st=v,-24,24,1,v=>(v>0?'+':'')+v+' st'),
    mk('フェードイン',()=>Math.round((c.fi||0)*100)/100,(x,v)=>x.fi=v,0,Math.max(.1,Math.floor(c.len*50)/100),.01,v=>v.toFixed(2)+' s'),
    mk('フェードアウト',()=>Math.round((c.fo||0)*100)/100,(x,v)=>x.fo=v,0,Math.max(.1,Math.floor(c.len*50)/100),.01,v=>v.toFixed(2)+' s')),
+  c.warp?E('div',{class:'dawWarp'},E('label',{class:'dawNum'},E('span',{text:LL('素材のテンポ','Source tempo')}),E('input',{type:'number',id:'dawWarpBpm',min:'30',max:'300',step:'0.1',value:String(Math.round(c.warp.bpm*10)/10),'aria-label':LL('素材のテンポ（BPM）','Source tempo (BPM)'),onchange:e=>{const v=clamp(Number(e.target.value)||P.bpm,30,300);touch();for(const x of cs)if(x.warp){x.len*=v/x.warp.bpm;x.warp.bpm=v}after()}})),
+   E('button',{type:'button',class:'dawBtn dawWide',id:'dawWarpFit',text:LL('小節に合わせる','Fit to bars'),title:LL('素材の長さがちょうど 1・2・4・8… 小節になるテンポにします','Pick the source tempo that makes it exactly 1, 2, 4, 8… bars'),onclick:()=>warpFit(cs)}),
+   E('span',{class:'micro',text:LL('素材の 1 拍が、この DAWW の 1 拍になります。ピッチを変えてもテンポはそのまま','One source beat becomes one beat here. Pitch changes keep the tempo')})):null,
   E('div',{class:'dawInsBtns'},
    E('button',{type:'button',class:'dawBtn dawWide','aria-pressed':String(!!c.loop),text:'⟲ ループ',onclick:()=>{touch();for(const x of cs)x.loop=!c.loop;after()}}),
    E('button',{type:'button',class:'dawBtn dawWide','aria-pressed':String(!!c.rev),text:'⇄ 逆再生',onclick:()=>{touch();for(const x of cs)x.rev=!c.rev;after()}}),
+   E('button',{type:'button',class:'dawBtn dawWide dawWarpBtn','aria-pressed':String(!!c.warp),text:'⏱ テンポに合わせる',title:LL('音の高さを変えずに、BPM に合わせて伸び縮み','Stretch to the BPM without changing pitch'),onclick:()=>{touch();for(const x of cs){if(x.warp)delete x.warp;else x.warp={bpm:P.bpm}}after()}}),
    E('button',{type:'button',class:'dawBtn dawWide',text:'✂ 分割',onclick:split}),E('button',{type:'button',class:'dawBtn dawWide',text:'⧉ 複製',onclick:dup}),E('button',{type:'button',class:'dawBtn dawWide',text:'→ サンプラー',title:'このクリップの区間をサンプラーのパッドへ',onclick:()=>clipToSampler(c)}),E('button',{type:'button',class:'dawBtn dawWide dawDanger',text:'削除',onclick:del})))}
+// 素材の長さが 2 のべき乗の小節数になるテンポを選ぶ（ループ素材をそのまま BPM に乗せる）
+async function warpFit(cs){touch();for(const c of cs){if(!c.warp)continue;let b;try{b=await loadSrc(c.src)}catch(e){continue}const dur=Math.max(.05,b.duration-(c.off||0));
+ let bars=Math.pow(2,Math.round(Math.log2(Math.max(1e-3,dur*P.bpm/60/P.sig))));let v=bars*P.sig*60/dur;while(v>300&&bars>1){bars/=2;v/=2}while(v<30){bars*=2;v*=2}
+ v=Math.round(v*1000)/1000;c.warp.bpm=v;if(!c.loop)c.len=bars*P.sig*60/P.bpm}after();setStatus(LL('小節に合わせました','Fitted to bars'))}
 function transportUI(){if(!root)return;$('dawPlay').textContent=run?'■':'▶';$('dawPlay').setAttribute('aria-label',run?LL('停止','Stop'):LL('再生','Play'));$('dawPlay').classList.toggle('on',!!run);$('dawRec').classList.toggle('on',!!rec);$('dawRec').setAttribute('aria-pressed',String(!!rec));
  $('dawLoop').setAttribute('aria-pressed',String(P.loop.on));$('dawMetro').setAttribute('aria-pressed',String(!!P.metro));$('dawBpm').value=P.bpm;$('dawSnap').value=String(P.snap)}
 function updateUndo(){if(!root)return;$('dawUndo').disabled=!hist.length;$('dawRedo').disabled=!fut.length}
@@ -5379,7 +5416,7 @@ function drawClip(c,cl,t,x,y,w,h,on){const r=6,col=t.color,k=keyOf(cl.src),pk=pe
  const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,hexA(col,on?.42:.30));g.addColorStop(1,hexA(col,on?.26:.16));c.fillStyle=g;c.fillRect(x,y,w,h);
  c.fillStyle=hexA(col,.95);c.fillRect(x,y,w,15);c.fillStyle='#10140f';c.font='600 11px system-ui,-apple-system,sans-serif';c.textBaseline='middle';const nm=srcName(cl.src)+(cl.loop?' ⟲':'')+(cl.rev?' ⇄':'')+(cl.st?' '+(cl.st>0?'+':'')+cl.st:'');c.fillText(nm,x+6,y+8,Math.max(0,w-10));
  // 波形
- if(pk&&b){const rr=Math.pow(2,(cl.st||0)/12),sd=b.duration,off=cl.off||0,mid=y+15+(h-15)/2,amp=(h-19)/2*Math.min(1.6,(cl.gain??1));c.fillStyle=hexA(col,.95);
+ if(pk&&b){const rr=clipRate(cl),sd=b.duration,off=cl.off||0,mid=y+15+(h-15)/2,amp=(h-19)/2*Math.min(1.6,(cl.gain??1));c.fillStyle=hexA(col,.95);
   const x0=Math.max(x,0),x1=Math.min(x+w,W);for(let px=Math.floor(x0);px<x1;px++){const u=(px-x)/pps();let s=u*rr;if(cl.loop){const span=sd-off;s=off+(s%span)}else s=off+s;if(s>=sd)break;let s2=s+rr/pps();if(cl.rev){s=sd-s;s2=sd-s2;const tt=s;s=s2;s2=tt}
    const i0=Math.floor(s*pk.sr/256),i1=Math.max(i0+1,Math.floor(s2*pk.sr/256));let lo=0,hi=0;for(let i=i0;i<i1&&i<pk.mn.length;i++){if(pk.mn[i]<lo)lo=pk.mn[i];if(pk.mx[i]>hi)hi=pk.mx[i]}
    const fe=Math.min(1,cl.fi?u/cl.fi:1,cl.fo?(cl.len-u)/cl.fo:1);c.fillRect(px,mid-hi*amp*fe,1,Math.max(1,(hi-lo)*amp*fe))}
@@ -5423,7 +5460,7 @@ function bindCanvas(){
   if(drag.k==='loop'){const b=snapB(bOfX(x));P.loop.a=Math.max(0,Math.min(drag.b0,b));P.loop.b=Math.max(drag.b0,b);if(P.loop.b-P.loop.a>=.25)P.loop.on=true;draw();return}
   if(drag.k==='pan'){scrollX=Math.max(0,drag.sx-(e.clientX-drag.x0));const maxY=Math.max(0,P.tracks.length*TRACK_H+RULER_H-H+20);scrollY=clamp(drag.sy-(e.clientY-drag.y0),0,maxY);heads.style.transform='translateY('+(-scrollY)+'px)';draw();return}
   const db=s2b((x-drag.x0)/pps());drag.moved=true;const dTr=Math.floor((y+scrollY-RULER_H)/TRACK_H)-drag.ti0;
-  for(const o of drag.orig){const c=P.clips.find(x=>x.id===o.id);if(!c)continue;const b=bufs.get(keyOf(c.src)),sd=b?b.duration:o.len+o.off,rr=Math.pow(2,(c.st||0)/12);
+  for(const o of drag.orig){const c=P.clips.find(x=>x.id===o.id);if(!c)continue;const b=bufs.get(keyOf(c.src)),sd=b?b.duration:o.len+o.off,rr=clipRate(c);
    if(drag.k==='body'){c.start=Math.max(0,snapB(o.start+db));const oi=P.tracks.findIndex(t=>t.id===o.tr),ni=clamp(oi+dTr,0,P.tracks.length-1);c.tr=P.tracks[ni].id}
    else if(drag.k==='r'){const nb=snapB(o.start+s2b(o.len)+db);let nl=Math.max(.05,b2s(nb-o.start));if(!c.loop)nl=Math.min(nl,(sd-(c.off||0))/rr);c.len=nl}
    else if(drag.k==='l'){let ns=snapB(o.start+db);ns=Math.min(ns,o.start+s2b(o.len)-s2b(.05));const dS=b2s(ns-o.start);let noff=(o.off||0)+dS*rr;if(noff<0){ns=o.start-s2b((o.off||0)/rr);noff=0}if(!c.loop&&noff>sd-.01)continue;c.start=Math.max(0,ns);c.off=noff;c.len=o.len-b2s(c.start-o.start)}
@@ -5434,7 +5471,7 @@ function bindCanvas(){
  cv.addEventListener('dblclick',e=>{const r=cv.getBoundingClientRect(),h=hit(e.clientX-r.left,e.clientY-r.top);if(h.zone==='clip'){P.playhead=bOfX(e.clientX-r.left);split()}});
  cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();if(e.ctrlKey||e.metaKey){zoomBy(Math.exp(-e.deltaY*.01),e.clientX-r.left);return}
   if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))scrollX=Math.max(0,scrollX+(e.deltaX||e.deltaY));else{const maxY=Math.max(0,P.tracks.length*TRACK_H+RULER_H-H+20);scrollY=clamp(scrollY+e.deltaY,0,maxY);heads.style.transform='translateY('+(-scrollY)+'px)'}draw()},{passive:false})}
-function split(){const b=posB();const cs=P.clips.filter(c=>(sel.size?sel.has(c.id):true)&&c.start<b&&clipEndB(c)>b);if(!cs.length)return;touch();for(const c of cs){const cut=b2s(b-c.start),rr=Math.pow(2,(c.st||0)/12);const n={...c,src:{...c.src},id:newId(),start:b,len:c.len-cut,off:c.loop?c.off:(c.off||0)+cut*rr,fi:.005};c.len=cut;c.fo=.005;P.clips.push(n)}after()}
+function split(){const b=posB();const cs=P.clips.filter(c=>(sel.size?sel.has(c.id):true)&&c.start<b&&clipEndB(c)>b);if(!cs.length)return;touch();for(const c of cs){const cut=b2s(b-c.start),rr=clipRate(c);const n={...c,src:{...c.src},id:newId(),start:b,len:c.len-cut,off:c.loop?c.off:(c.off||0)+cut*rr,fi:.005};c.len=cut;c.fo=.005;P.clips.push(n)}after()}
 function dup(){const cs=P.clips.filter(c=>sel.has(c.id));if(!cs.length)return;touch();const span=Math.max(...cs.map(clipEndB))-Math.min(...cs.map(c=>c.start));const n=cs.map(c=>({...c,src:{...c.src},id:newId(),start:c.start+snapB(span)||c.start+span}));P.clips.push(...n);sel=new Set(n.map(c=>c.id));after()}
 function del(){if(!sel.size)return;touch();P.clips=P.clips.filter(c=>!sel.has(c.id));sel.clear();after()}
 let clipboard=[];
@@ -5465,7 +5502,7 @@ function launcher(){const st=$('studioGroup');if(!st||$('dawLauncher'))return;co
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',launcher);else launcher();
 try{if(new URLSearchParams(location.search).get('open')==='daw')setTimeout(openDaw,700)}catch(e){}
 window.__daw={open:openDaw,close,active:()=>!!run||!!rec,state:()=>P,play:()=>start(),stop,record:recStart,recStop,add:async(s,trIndex,beat)=>{const src=await resolveSrc(s);const b=await loadSrc(src);touch();const x=src.clip;delete src.clip;const c={id:newId(),tr:P.tracks[trIndex||0].id,start:beat||0,src,off:0,len:b.duration,gain:1,fi:.01,fo:.03,loop:false,rev:false,st:0,...(x||{})};P.clips.push(c);after();return c.id},
- select:ids=>{sel=new Set(ids);renderInspector();draw()},split,dup,del,undo,redo,exportMix,pos:posB,save,_tick:()=>tick(),zoom:zoomBy,keys,pads:()=>typeof smp!=='undefined'?smp.pads:null,fxCatalog,fxTrack:id=>{fxTrack=id;sel.clear();renderHeads();renderInspector()},autoTrack:(id,k)=>{autoTrack=id;if(k)autoParam=k;fxTrack=null;sel.clear();renderHeads();renderInspector();draw()},autoAt,trackGain:id=>{const n=tn.get(id);return n?n.av.gain.value:null},toSampler:clipToSampler,shelves:refreshShelves};
+ select:ids=>{sel=new Set(ids);renderInspector();draw()},split,dup,del,undo,redo,exportMix,pos:posB,save,_tick:()=>tick(),zoom:zoomBy,keys,pads:()=>typeof smp!=='undefined'?smp.pads:null,fxCatalog,fxTrack:id=>{fxTrack=id;sel.clear();renderHeads();renderInspector()},autoTrack:(id,k)=>{autoTrack=id;if(k)autoParam=k;fxTrack=null;sel.clear();renderHeads();renderInspector();draw()},autoAt,stretch:async(a,F,sr)=>Array.from((await wsola([Float32Array.from(a)],F,sr))[0]),warpReady:()=>Promise.all(P.clips.filter(c=>c.warp).map(warpPrep)).then(()=>true),trackGain:id=>{const n=tn.get(id);return n?n.av.gain.value:null},toSampler:clipToSampler,shelves:refreshShelves};
 })();
 /*</ae-daw>*/
 /*<ae-install>*/
@@ -5575,6 +5612,9 @@ const LANGS=['ja','en','es','pt','de','fr','ko','zh'],LANG_NAMES={ja:'日本語'
 let XL={};try{XL=JSON.parse(document.getElementById('ae-i18n-x').textContent)}catch(e){XL={}}
 function pickLang(v){v=String(v||'').toLowerCase();if(LANGS.includes(v))return v;const p=v.split(/[-_]/)[0];return LANGS.includes(p)?p:null}
 const EXACT={
+// v0.99 DAWW
+'トラック ':'Track ','ルーパー ':'Looper ','保存しました':'Saved','保存できませんでした':'Could not save','録音するトラックの ● を押してください':'Arm a track (●) to record','録音中…（いま鳴っている自然と楽器の音を録っています）':'Recording… (capturing what SAE is playing now)','録音が短すぎました':'Recording was too short','録音 ':'Take ','録音をクリップにしました':'Recording added as a clip','クリップがありません':'No clips','書き出す範囲がありません':'Nothing to export','書き出しています…':'Rendering…','書き出しました（いまの商用モードで使えない録音を除きました：':'Exported (excluded recordings not allowed in the current commercial mode: ','書き出しました':'Exported','：変換中 ':': converting ','ブラウザ復号':'browser-decoded','無変換':'bit-exact','確認中…':'checking…','タグなし WAV':'untagged WAV','検証済み・無劣化':'verified, lossless','検証失敗':'verification failed',' · 商用不可':' · non-commercial','読み込みました：':'Imported: ','読み込めませんでした：':'Could not import: ','保存したループ':'Saved loop','置きたい場所を押す ・ もう一度押すと再生位置に置きます':'Tap where to place it · tap the sound again to drop it at the playhead','サンプラーが見つかりません':'Sampler not available','サンプラーへ送れませんでした':'Could not send to the sampler','置きました：':'Placed: ','この音を読み込めませんでした':'Could not load this sound','10分を超える音は読み込めません':'Files longer than 10 minutes are not supported','もう一度押すと、このトラックとクリップを消します':'Press again to delete this track and its clips','オートメーションで動いています':'Following automation','オートメーション':'Automation','トラックの上を押すと点が増えます。点はドラッグで動き、押すと消えます。再生にも書き出しにも効きます':'Tap the track to add a point. Drag a point to move it, tap it to remove it. Works in playback and export','動かすもの':'Parameter','この線を消す':'Clear this line','エフェクト':'Effects','上から順に音が通ります。書き出しにも同じ音で入ります':'Sound flows top to bottom. Exports sound the same','エフェクトを足す':'Add effect','＋ エフェクトを足す':'+ Add effect','素材のテンポ':'Source tempo','素材のテンポ（BPM）':'Source tempo (BPM)','小節に合わせる':'Fit to bars','素材の長さがちょうど 1・2・4・8… 小節になるテンポにします':'Pick the source tempo that makes it exactly 1, 2, 4, 8… bars','素材の 1 拍が、この DAWW の 1 拍になります。ピッチを変えてもテンポはそのまま':'One source beat becomes one beat here. Pitch changes keep the tempo','音の高さを変えずに、BPM に合わせて伸び縮み':'Stretch to the BPM without changing pitch','小節に合わせました':'Fitted to bars','プロジェクトの名前':'Project name',' のコピー':' copy','このプロジェクトを消しますか？（録った音は残ります）':'Delete this project? (recorded audio is kept)','置く場所を押す':'Tap to place','⏱ テンポに合わせる':'⏱ Warp to tempo',
+
 // v1.17
 '待機中 · 押すと自律演奏がはじまります':'Standby · tap to start autonomous play','プレーヤー':'Player','自律演奏をはじめる':'Start autonomous play',
 

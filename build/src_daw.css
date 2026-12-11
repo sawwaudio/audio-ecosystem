@@ -78,3 +78,6 @@ html.dawOpen{overflow:hidden}
 .daw .dawTB.au{font-size:12px}.daw .dawTB.au.has{color:#e6c27a;border-color:rgba(230,194,122,.5)}.daw .dawTB.au[aria-pressed="true"]{background:#f4f1e8;color:#141812;border-color:#f4f1e8}
 .daw .dawAutoSeg{display:flex;gap:6px;margin:8px 0}.daw .dawAutoSeg .dawBtn{flex:1}.daw .dawAutoSeg .dawBtn[aria-pressed="true"]{background:#e6c27a;color:#141812;border-color:#e6c27a}
 .daw .dawTRow input[type=range]:disabled{opacity:.35}
+/* v1.21 ワープ */
+.daw .dawWarp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;margin:6px 0}.daw .dawWarp .micro{grid-column:1/-1}.daw .dawWarp input[type=number]{width:6.5em;font:600 14px ui-monospace,monospace;background:#0f1412;color:#f4f1e8;border:1px solid #2e3833;border-radius:6px;padding:6px 8px}
+.daw .dawWarpBtn[aria-pressed="true"]{background:#7cc4a4;color:#0f1a14;border-color:#7cc4a4}

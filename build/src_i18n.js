@@ -13,10 +13,13 @@ const LANGS=['ja','en','es','pt','de','fr','ko','zh'],LANG_NAMES={ja:'日本語'
 let XL={};try{XL=JSON.parse(document.getElementById('ae-i18n-x').textContent)}catch(e){XL={}}
 function pickLang(v){v=String(v||'').toLowerCase();if(LANGS.includes(v))return v;const p=v.split(/[-_]/)[0];return LANGS.includes(p)?p:null}
 const EXACT={
-// v1.17 saww DAWW と統合
-'saww DAWW — 並べて、重ねて、曲にする':'saww DAWW — arrange, layer and turn it into a track','受け取り':'Inbox','SSA・他のアプリの「DAWW へ送る」で届いた素材がここに出ます（届いた音が変わっていないかを確かめてから使えます）。':'Material sent from SSA or other apps with “Send to DAWW” appears here (verified to be unchanged before you use it).',
+// v1.18 DAWW の素材の棚
+'サンプラー':'Sampler','→ サンプラー':'→ Sampler','このクリップの区間をサンプラーのパッドへ':'Send this clip’s range to a sampler pad','サンプラーのパッドに切り取った音がここに出ます。DAWW のクリップは「→ サンプラー」でパッドに送れます。':'Sounds cut into sampler pads appear here. Send a DAWW clip to a pad with “→ Sampler”.','SSA（saww sound archeology）で録った音・読み込んだ音がここに出ます（同じ端末・同じブラウザ）。':'Takes and imports from SSA (saww sound archeology) appear here (same device and browser).',
+
+// v1.17 DAWW と統合
+'DAWW — 並べて、重ねて、曲にする':'DAWW — arrange, layer and turn it into a track','受け取り':'Inbox','SSA・他のアプリの「DAWW へ送る」で届いた素材がここに出ます（届いた音が変わっていないかを確かめてから使えます）。':'Material sent from SSA or other apps with “Send to DAWW” appears here (verified to be unchanged before you use it).',
 // v1.16 DAWW へ送る
-'DAWW へ送る':'Send to DAWW','saww DAWW へ送る（端末の中だけ・無劣化）':'Send to saww DAWW (stays on this device, lossless)',
+'DAWW へ送る':'Send to DAWW','DAWW へ送る（端末の中だけ・無劣化）':'Send to DAWW (stays on this device, lossless)',
 
 // v1.12
 'SEMI-PRO・PRO は姉妹アプリでもそのまま使えます：':'SEMI-PRO and PRO also work in the sister app:','姉妹アプリ：著作権の切れた名曲を、実録の楽器で鳴らす':'Sister app: public-domain masterpieces on real recorded instruments',
@@ -28,13 +31,13 @@ const EXACT={
 '音の形':'Shape of sound','線':'Line','塩の模様':'Salt pattern','水面の模様':'Water pattern','音の形・線':'Shape of sound · line','音の形・塩の模様':'Shape of sound · salt','音の形・水面の模様':'Shape of sound · water',
 
 // v1.04
-'DAW は PRO で使えます。':'The DAW is available with PRO.',
+'DAWW は PRO で使えます。':'DAWW is available with PRO.',
 
 // v1.00 アプリ版
 'アプリ版（Mac・Windows）':'App (Mac & Windows)','利用規約':'Terms of Use','お申し込みをもって、':'By subscribing you agree to the ','に同意したものとします。':'.','。あわせて':' I also agree to the ','に同意します。':'.','プライバシーポリシー':'Privacy policy','アプリとして入れる':'Install as an app',
 
-// v0.99 DAW
-'DAW — 並べて、重ねて、曲にする':'DAW — arrange, layer and turn it into a track','自然の録音・楽器・ルーパー・いま鳴っている音を録ったものを、トラックに並べて編集し、WAV で書き出します。':'Arrange nature recordings, instruments, looper takes and live recordings of SAE on tracks, edit them and export a WAV.','DAW を開く':'Open DAW','プロジェクト':'Project','プロジェクトの操作':'Project actions','トランスポート':'Transport','先頭へ':'Go to start','停止':'Stop','メトロノーム':'Metronome','グリッド':'Grid','1小節':'1 bar','拡大・縮小':'Zoom','縮小':'Zoom out','拡大':'Zoom in','元に戻す':'Undo','やり直す':'Redo','書き出す':'Export','自然の音':'Nature','録音・読み込み':'Takes & imports','探す':'Search','＋ 音声ファイルを読み込む':'+ Import audio files','音をタイムラインへドラッグ。スマホは音を押してから、置きたい場所を押す。':'Drag a sound onto the timeline. On a phone, tap a sound, then tap where to place it.','タイムライン':'Timeline','＋ トラック':'+ Track','トラックの名前':'Track name','ミュート':'Mute','ソロ':'Solo','録音待機':'Arm for recording','トラックを消す':'Delete track','ピッチ':'Pitch','フェードイン':'Fade in','フェードアウト':'Fade out','⟲ ループ':'⟲ Loop','⇄ 逆再生':'⇄ Reverse','✂ 分割':'✂ Split','⧉ 複製':'⧉ Duplicate','クリップを押すと、ここで音量・フェード・ピッチなどを変えられます。':'Select a clip to change its volume, fades, pitch and more here.','左の一覧から音をタイムラインへ。● で、いま鳴っている SAE の音を録れます。':'Bring sounds from the list onto the timeline. Press ● to record what SAE is playing now.','ルーパーに録った音がここに出ます。':'Looper recordings appear here.','録音した音・読み込んだ音がここに出ます。':'Your recordings and imported audio appear here.','新しいプロジェクト':'New project','名前を変える':'Rename','複製する':'Duplicate','このプロジェクトを消す':'Delete this project',
+// v0.99 DAWW
+'DAWW — 並べて、重ねて、曲にする':'DAWW — arrange, layer and turn it into a track','自然の録音・楽器・ルーパー・いま鳴っている音を録ったものを、トラックに並べて編集し、WAV で書き出します。':'Arrange nature recordings, instruments, looper takes and live recordings of SAE on tracks, edit them and export a WAV.','DAWW を開く':'Open DAWW','プロジェクト':'Project','プロジェクトの操作':'Project actions','トランスポート':'Transport','先頭へ':'Go to start','停止':'Stop','メトロノーム':'Metronome','グリッド':'Grid','1小節':'1 bar','拡大・縮小':'Zoom','縮小':'Zoom out','拡大':'Zoom in','元に戻す':'Undo','やり直す':'Redo','書き出す':'Export','自然の音':'Nature','録音・読み込み':'Takes & imports','探す':'Search','＋ 音声ファイルを読み込む':'+ Import audio files','音をタイムラインへドラッグ。スマホは音を押してから、置きたい場所を押す。':'Drag a sound onto the timeline. On a phone, tap a sound, then tap where to place it.','タイムライン':'Timeline','＋ トラック':'+ Track','トラックの名前':'Track name','ミュート':'Mute','ソロ':'Solo','録音待機':'Arm for recording','トラックを消す':'Delete track','ピッチ':'Pitch','フェードイン':'Fade in','フェードアウト':'Fade out','⟲ ループ':'⟲ Loop','⇄ 逆再生':'⇄ Reverse','✂ 分割':'✂ Split','⧉ 複製':'⧉ Duplicate','クリップを押すと、ここで音量・フェード・ピッチなどを変えられます。':'Select a clip to change its volume, fades, pitch and more here.','左の一覧から音をタイムラインへ。● で、いま鳴っている SAE の音を録れます。':'Bring sounds from the list onto the timeline. Press ● to record what SAE is playing now.','ルーパーに録った音がここに出ます。':'Looper recordings appear here.','録音した音・読み込んだ音がここに出ます。':'Your recordings and imported audio appear here.','新しいプロジェクト':'New project','名前を変える':'Rename','複製する':'Duplicate','このプロジェクトを消す':'Delete this project',
 
 // v0.99 楽器の詳細シート
 '▶ 試しに鳴らす':'▶ Try it','再生を始めると鳴らせます。':'Start playback to try it.','音量を上げると鳴ります。':'Raise the volume to hear it.','いまは鳴らせません（プランや権利の設定をご確認ください）。':'It can’t play right now (check your plan or rights settings).','ときどき1音（いまの和音の根音）':'An occasional note (root of the current chord)','和音の音で短い旋律':'Short phrases from the current chord','ときどき打つ':'Occasional hits','和音の音で旋律':'Melody from the current chord','詳細（頻度・長さ）':'Details (frequency & length)',

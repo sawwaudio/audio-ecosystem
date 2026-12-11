@@ -10,10 +10,10 @@
       "tagline": "create & share.",
       "price": "$0",
       "period": "forever",
-      "note_ja": "アカウントなしで使えます。ペダルはマルチリバーブとマルチコーラス。リール動画の書き出しもできます（DAW と音声ファイルの書き出しは PRO）。",
-      "note_en": "No account needed. Pedals: Multi reverb and Multi chorus. Includes reel video export (the DAW and audio file export need PRO).",
-      "live_ja": "アカウントなしで使えます。ペダルはマルチリバーブとマルチコーラス。リール動画の書き出しもできます（DAW と音声ファイルの書き出しは PRO）。",
-      "live_en": "No account needed. Pedals: Multi reverb and Multi chorus. Includes reel video export (the DAW and audio file export need PRO)."
+      "note_ja": "アカウントなしで使えます。ペダルはマルチリバーブとマルチコーラス。リール動画の書き出しもできます（DAWW と音声ファイルの書き出しは PRO）。",
+      "note_en": "No account needed. Pedals: Multi reverb and Multi chorus. Includes reel video export (DAWW and audio file export need PRO).",
+      "live_ja": "アカウントなしで使えます。ペダルはマルチリバーブとマルチコーラス。リール動画の書き出しもできます（DAWW と音声ファイルの書き出しは PRO）。",
+      "live_en": "No account needed. Pedals: Multi reverb and Multi chorus. Includes reel video export (DAWW and audio file export need PRO)."
     },
     {
       "id": "semi",
@@ -21,8 +21,8 @@
       "tagline": "perform.",
       "price": "$5",
       "period": "USD / month",
-      "note_ja": "すべての音源とミキサー・FX・トラック、ペダル5種（マルチリバーブ・マルチコーラス・デジタルディレイ・フェイザー・トレモロ）、リール動画の書き出し。サンプラー・DAW・ほかのペダル・音声ファイルの書き出し（WAV・AIFF）は含みません。",
-      "note_en": "Every recording, the mixer, FX and tracks, five pedals (Multi reverb, Multi chorus, Digital delay, Phaser, Tremolo) and reel video export. No sampler, DAW, other pedals or audio file export (WAV, AIFF).",
+      "note_ja": "すべての音源とミキサー・FX・トラック、ペダル5種（マルチリバーブ・マルチコーラス・デジタルディレイ・フェイザー・トレモロ）、リール動画の書き出し。サンプラー・DAWW・ほかのペダル・音声ファイルの書き出し（WAV・AIFF）は含みません。",
+      "note_en": "Every recording, the mixer, FX and tracks, five pedals (Multi reverb, Multi chorus, Digital delay, Phaser, Tremolo) and reel video export. No sampler, DAWW, other pedals or audio file export (WAV, AIFF).",
       "live_ja": "月額 US$5 または年額 US$50（税込）。いつでも解約でき、支払い済みの期間の終わりまで SEMI-PRO のまま使えます。",
       "live_en": "US$5/month or US$50/year (tax incl.). Cancel any time; SEMI-PRO stays on until the paid period ends.",
       "alt": "年額 US$50（税込）"

@@ -69,7 +69,7 @@ function menu() {
       { role: 'hide', label: T('隠す', 'Hide') }, { role: 'hideOthers', label: T('ほかを隠す', 'Hide Others') }, { role: 'unhide', label: T('すべて表示', 'Show All') }, { type: 'separator' },
       { role: 'quit', label: T('終了', 'Quit') }] }] : []),
     { label: T('ファイル', 'File'), submenu: [
-      { label: T('DAW を開く', 'Open DAW'), accelerator: 'CmdOrCtrl+Shift+D', click: () => win && win.webContents.executeJavaScript('window.__daw&&__daw.open()') },
+      { label: T('DAWW を開く', 'Open DAWW'), accelerator: 'CmdOrCtrl+Shift+D', click: () => win && win.webContents.executeJavaScript('window.__daw&&__daw.open()') },
       { label: T('最初の画面へ', 'Home'), accelerator: 'CmdOrCtrl+Shift+H', click: () => win && win.loadURL(START) },
       { type: 'separator' }, mac ? { role: 'close', label: T('窓を閉じる', 'Close Window') } : { role: 'quit', label: T('終了', 'Exit') }] },
     { label: T('編集', 'Edit'), submenu: [

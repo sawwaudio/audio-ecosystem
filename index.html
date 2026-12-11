@@ -5019,7 +5019,7 @@ function after(){sel=new Set([...sel].filter(id=>P.clips.some(c=>c.id===id)));di
 // ───────── 音の仕組み ─────────
 let bus=null,comp=null,tn=new Map(),playingNow=()=>!!run,run=null,metroBuf=null;
 function ensureAudio(){if(!ctx)setup();try{if(ctx.state!=='running')ctx.resume()}catch(e){}if(bus)return;
- comp=ctx.createDynamicsCompressor();comp.threshold.value=-3;comp.ratio.value=12;comp.attack.value=.003;comp.release.value=.12;bus=ctx.createGain();bus.connect(comp);comp.connect(master._output)}
+ comp=ctx.createDynamicsCompressor();comp.threshold.value=0;comp.knee.value=0;comp.ratio.value=20;comp.attack.value=.001;comp.release.value=.12;/* v1.16 耳を守るためだけ：0 dBFS を超えた時だけ働く（knee 0・しきい値 0 で、0 dBFS 以下には自動のメイクアップゲインも掛からない） */bus=ctx.createGain();bus.connect(comp);comp.connect(master._output)}
 function wake(){try{if(ctx.state!=='running')ctx.resume()}catch(e){}const g=master._output.gain;if(g.value<.5){g.cancelScheduledValues(ctx.currentTime);g.setTargetAtTime(1,ctx.currentTime,.02)}}
 function trackNode(t){let n=tn.get(t.id);if(!n){n={g:ctx.createGain(),p:ctx.createStereoPanner(),a:ctx.createAnalyser()};n.a.fftSize=512;n.g.connect(n.p);n.p.connect(n.a);n.a.connect(bus);tn.set(t.id,n)}return n}
 function mixUpdate(){if(!bus)return;const solo=P.tracks.some(t=>t.solo);for(const t of P.tracks){const n=trackNode(t),on=!t.mute&&(!solo||t.solo);n.g.gain.setTargetAtTime(on?t.vol*t.vol*1.25:0,ctx.currentTime,.02);n.p.pan.setTargetAtTime(t.pan,ctx.currentTime,.02)}}
@@ -5067,21 +5067,25 @@ async function recStop(){if(!rec)return;const r=rec;await new Promise(res=>{r.wa
 async function exportMix(){const say=m=>setStatus(m);if(!P.clips.length){say(LL('クリップがありません','No clips'));return}
  if(typeof exportGate==='function'&&!(await exportGate('audio',say)))return;
  const L0=P.loop,useLoop=L0.on&&L0.b>L0.a,a=useLoop?L0.a:0,bEnd=useLoop?L0.b:songEndB();const sec=b2s(bEnd-a)+(useLoop?0:1.5);if(sec<.2){say(LL('書き出す範囲がありません','Nothing to export'));return}
- say(LL('書き出しています…','Rendering…'));const sr=48000;await Promise.all(P.clips.map(c=>loadSrc(c.src).catch(()=>{})));
- const oc=new OfflineAudioContext(2,Math.ceil(sec*sr),sr),ob=oc.createGain(),oco=oc.createDynamicsCompressor();oco.threshold.value=-3;oco.ratio.value=12;oco.attack.value=.003;oco.release.value=.12;ob.connect(oco);oco.connect(oc.destination);
+ say(LL('書き出しています…','Rendering…'));const sr=ctx&&ctx.sampleRate||48000;/* v1.16 いま聴いているのと同じレートで書き出す（48 kHz 固定の再変換をしない） */await Promise.all(P.clips.map(c=>loadSrc(c.src).catch(()=>{})));
+ const oc=new OfflineAudioContext(2,Math.ceil(sec*sr),sr),ob=oc.createGain();ob.connect(oc.destination);/* v1.16 書き出しにはコンプを入れない（画面に出ない処理をしない） */
  const solo=P.tracks.some(t=>t.solo),skipped=new Set(),used=new Map();
  for(const t of P.tracks){const on=!t.mute&&(!solo||t.solo);if(!on)continue;const g=oc.createGain(),pn=oc.createStereoPanner();g.gain.value=t.vol*t.vol*1.25;pn.pan.value=t.pan;g.connect(pn);pn.connect(ob);
   for(const c of P.clips.filter(c=>c.tr===t.id)){if(!srcRights(c.src)){skipped.add(srcName(c.src));continue}const cs=c.start,ce=clipEndB(c);if(ce<=a||cs>=bEnd)continue;const from=Math.max(cs,a),to=Math.min(ce,bEnd);
    if(playClip(c,b2s(from-a),b2s(from-cs),b2s(to-from),g,oc)&&c.src.t==='rec')used.set(c.src.id,true)}}
- const out=await oc.startRendering();const wav=wav24(out);const dt=new Date(),pad=n=>String(n).padStart(2,'0'),base='saww_daw_'+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+'_'+pad(dt.getHours())+pad(dt.getMinutes());dl(new Blob([wav],{type:'audio/wav'}),base+'.wav');
+ const out=await oc.startRendering();let peak=0;for(let c=0;c<out.numberOfChannels;c++){const d=out.getChannelData(c);for(let i=0;i<d.length;i++){const x=d[i]<0?-d[i]:d[i];if(x>peak)peak=x}}const over=peak>=1;const wav=over?wavFloat(out):wav24(out);const dt=new Date(),pad=n=>String(n).padStart(2,'0'),base='saww_daw_'+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+'_'+pad(dt.getHours())+pad(dt.getMinutes());dl(new Blob([wav],{type:'audio/wav'}),base+'.wav');
  const lines=['saww audio ecosystem — '+P.name,'','使った録音 / Recordings used:'];for(const id of used.keys()){try{const r=recordings.find(x=>x.id===id);if(r){lines.push('- '+(r.title||r.jp)+' — '+r.author+' — '+r.license+' — '+r.url);if(typeof provenanceLines==='function')lines.push(...provenanceLines(r,'  '))}}catch(e){}}
  if(used.size&&typeof PROVENANCE_HEAD!=='undefined')lines.push('',...PROVENANCE_HEAD);
  const insts=new Set(P.clips.filter(c=>c.src.t==='inst').map(c=>(instrumentSamples.find(x=>x.id===c.src.id)||{}).sourceURL).filter(Boolean));if(insts.size)lines.push('','楽器 / Instruments (CC0 1.0): '+[...insts].join(' · '));
  if(used.size||insts.size)dl(new Blob([lines.join('\n')+'\n'],{type:'text/plain'}),base+'_credits.txt');
- say(skipped.size?LL('書き出しました（いまの商用モードで使えない録音を除きました：','Exported (excluded recordings not allowed in the current commercial mode: ')+[...skipped].join('、')+'）':LL('書き出しました','Exported'))}
-function wav24(b){const ch=b.numberOfChannels,n=b.length,sr=b.sampleRate,bps=3,buf=new ArrayBuffer(44+n*ch*bps),v=new DataView(buf);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
- w(0,'RIFF');v.setUint32(4,36+n*ch*bps,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ch*bps,true);v.setUint16(32,ch*bps,true);v.setUint16(34,24,true);w(36,'data');v.setUint32(40,n*ch*bps,true);
- const d=[...Array(ch)].map((_,i)=>b.getChannelData(i));let o=44;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){let s=Math.round(clamp(d[c][i],-1,1)*8388607);if(s<0)s+=16777216;v.setUint8(o,s&255);v.setUint8(o+1,(s>>8)&255);v.setUint8(o+2,(s>>16)&255);o+=3}return buf}
+ say((skipped.size?LL('書き出しました（いまの商用モードで使えない録音を除きました：','Exported (excluded recordings not allowed in the current commercial mode: ')+[...skipped].join('、')+'）':LL('書き出しました','Exported'))+(over?LL('。音が 0 dBFS を超えたので（最大 +'+(20*Math.log10(peak)).toFixed(1)+' dB）、切れないように 32-bit float の WAV にしました。24-bit にするには、トラックの音量を下げてください','. Peaks went above 0 dBFS (max +'+(20*Math.log10(peak)).toFixed(1)+' dB), so the WAV is 32-bit float to avoid clipping. Lower track volumes for 24-bit'):''))}
+function wav24(b){const ch=b.numberOfChannels,n=b.length,sr=b.sampleRate,bps=3,buf=new ArrayBuffer(44+n*ch*bps+(n*ch*bps&1)),v=new DataView(buf);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*ch*bps+(n*ch*bps&1),true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ch*bps,true);v.setUint16(32,ch*bps,true);v.setUint16(34,24,true);w(36,'data');v.setUint32(40,n*ch*bps,true);
+ /* v1.16 24-bit 化は TPDF ディザー（±1 LSB）。フルスケールは 2^23。範囲外は黙って切らずに端の値（書き出し側が 0 dBFS 以上を float に回す） */
+ const d=[...Array(ch)].map((_,i)=>b.getChannelData(i));let o=44;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){let s=Math.round(d[c][i]*8388608+Math.random()-Math.random());if(s>8388607)s=8388607;else if(s<-8388608)s=-8388608;if(s<0)s+=16777216;v.setUint8(o,s&255);v.setUint8(o+1,(s>>8)&255);v.setUint8(o+2,(s>>16)&255);o+=3}return buf}
+function wavFloat(b){const ch=b.numberOfChannels,n=b.length,sr=b.sampleRate,buf=new ArrayBuffer(58+n*ch*4),v=new DataView(buf);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,50+n*ch*4,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,18,true);v.setUint16(20,3,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ch*4,true);v.setUint16(32,ch*4,true);v.setUint16(34,32,true);v.setUint16(36,0,true);w(38,'fact');v.setUint32(42,4,true);v.setUint32(46,n,true);w(50,'data');v.setUint32(54,n*ch*4,true);
+ const d=[...Array(ch)].map((_,i)=>b.getChannelData(i));let o=58;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){v.setFloat32(o,d[c][i],true);o+=4}return buf}
 function dl(blob,name){const a=E('a',{href:URL.createObjectURL(blob),download:name});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 // ───────── 画面 ─────────
 let root=null,cv=null,cx2=null,heads=null,scrollX=0,scrollY=0,W=0,H=0,dpr=1,drag=null,rafId=0;

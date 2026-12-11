@@ -64,3 +64,13 @@ html.dawOpen{overflow:hidden}
 .daw .dawTName{min-height:0}.daw .dawAddTrack{min-height:24px}
 @media (max-width:820px){.daw .dawTB{height:20px;min-height:20px;min-width:22px;font-size:10px}.daw .dawTRow input[type=range]{height:12px}}
 .dawProTag{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:6px;background:rgba(230,194,122,.18);color:#e6c27a;font:700 11px/1.4 system-ui,sans-serif;letter-spacing:.08em;vertical-align:2px}.dawLockNote{flex-basis:100%;margin:0;color:#e6c27a}
+
+/* v1.19 トラックのエフェクト */
+.daw .dawTB.f{font-size:9.5px;letter-spacing:.02em}.daw .dawTB.f.has{color:#e6c27a;border-color:rgba(230,194,122,.5)}
+.dawFxList{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.dawFx{border:1px solid #26302b;border-left:3px solid var(--fc);border-radius:9px;padding:6px 8px;background:#121815}.dawFx.off{opacity:.5}
+.dawFxHead{display:flex;gap:6px;align-items:center;margin-bottom:4px}.daw .dawFxOn{flex:1;justify-content:flex-start;text-align:left;font-weight:600}.daw .dawFxOn[aria-pressed="false"]{opacity:.55;text-decoration:line-through}
+.daw .dawFxHead .dawBtn{min-height:34px;min-width:34px}
+.daw .dawFxAdd{margin-top:8px;width:100%;min-height:40px;border-radius:9px;background:#171e1a;color:#e6c27a;border:1px dashed #3a463f;padding:0 10px}
+.dawNum select{width:100%;min-height:30px;background:#171e1a;color:inherit;border:1px solid #26302b;border-radius:7px}
+@media (max-width:820px){.dawFxList{max-height:30vh}.dawFx .dawInsGrid{grid-template-columns:minmax(0,1fr)}}

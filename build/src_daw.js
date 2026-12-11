@@ -6,7 +6,13 @@
    ・保存：この端末の IndexedDB（'saww-daw'）に自動保存。プロジェクトは複数（新規・名前・複製・削除は2回押し）。元に戻す／やり直し（100手）。
    ・書き出し：WAV（24bit）＋使った録音のクレジット（.txt）。書き出しの権限（exportGate 'audio'）と、いまの商用モードで使えない録音の除外に従う。
    ・操作：スペース 再生／停止、R 録音、L ループ、M ミュート、S 分割、⌘D 複製、Delete、⌘Z／⇧⌘Z、+／− 拡大縮小、矢印で移動、ピンチ・⌘＋ホイールで拡大。
-   ・音の通り道：DAW → 安全のためのコンプ → master._output（リミッターの後。ルーパーと同じ）。録音は master._limTrim から（DAW の音は入らない）。 */
+   ・音の通り道：DAW → 安全のためのコンプ → master._output（リミッターの後。ルーパーと同じ）。録音は master._limTrim から（DAW の音は入らない）。
+   v1.17 saww DAWW と統合（オーナー 2026-12-11「SAE の DAW と DAWW は一緒。良いところだけ強化して融合・統合」）：この DAW が saww DAWW 本体。
+   ・DAWW のエンジン（daww/sdk/saww-core.js、正本は sawwaudio/daww の next/src）を必要な時だけ読む：
+     WAV を自前で正確に読む（ブラウザの黙った変換をしない）→ レートが違えば測った高品質変換（20 kHz まで平坦・折り返し −150 dB）し、変換したことを記録。
+     「受け取り」タブ：SSA・他のアプリから届いた素材（saww material v1）を SHA-256 で確かめ、権利と出どころ付きで使う。
+     書き出し：BS.1770 の音量・true peak を表示し、WAV に出どころ（sawm チャンク：使った録音の権利・処理）を付ける。
+   ・/daww/ はこの DAW を全画面で開く入口（?daw=1）。 */
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const E=(t,a,...k)=>{const n=document.createElement(t);if(a)for(const [x,v] of Object.entries(a)){if(v==null||v===false)continue;if(x==='class')n.className=v;else if(x==='text')n.textContent=v;else if(x.startsWith('on'))n.addEventListener(x.slice(2),v);else n.setAttribute(x,v===true?'':v)}for(const c of k)if(c!=null)n.append(c);return n};
@@ -43,7 +49,7 @@ let dbp=null;function db(){if(dbp)return dbp;dbp=new Promise((res,rej)=>{const o
 async function idb(store,op,key,val){const d=await db();return new Promise((res,rej)=>{const tx=d.transaction(store,op==='get'||op==='all'?'readonly':'readwrite'),st=tx.objectStore(store);let r;
  if(op==='get')r=st.get(key);else if(op==='put')r=st.put(val,key);else if(op==='del')r=st.delete(key);else if(op==='all'){const out=[];const c=st.openCursor();c.onsuccess=()=>{const cur=c.result;if(cur){out.push(cur.value);cur.continue()}else res(out)};c.onerror=()=>rej(c.error);return}
  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-async function storeAudio(buf,name){const id='a'+newId();const ch=[...Array(buf.numberOfChannels)].map((_,i)=>buf.getChannelData(i).slice());await idb('audio','put',id,{sr:buf.sampleRate,ch,name});bufs.set('take:'+id,buf);peaks.set('take:'+id,makePeaks(buf));return id}
+async function storeAudio(buf,name,prov){const id='a'+newId();const ch=[...Array(buf.numberOfChannels)].map((_,i)=>buf.getChannelData(i).slice());await idb('audio','put',id,Object.assign({sr:buf.sampleRate,ch,name},prov?{prov}:{}));bufs.set('take:'+id,buf);peaks.set('take:'+id,makePeaks(buf));return id}
 function touch(push=true){if(push){hist.push(snap());if(hist.length>100)hist.shift();fut=[]}dirty=true;clearTimeout(saveT);saveT=setTimeout(save,700);updateUndo()}
 const snap=()=>JSON.stringify({...P,playhead:undefined});
 async function save(){if(!dirty)return;dirty=false;try{P.saved=Date.now();await idb('projects','put',P.id,JSON.parse(JSON.stringify(P)));localStorage.setItem('saww.daw.last',P.id);setStatus(LL('保存しました','Saved'))}catch(e){setStatus(LL('保存できませんでした','Could not save'))}}
@@ -53,7 +59,7 @@ function after(){sel=new Set([...sel].filter(id=>P.clips.some(c=>c.id===id)));di
 // ───────── 音の仕組み ─────────
 let bus=null,comp=null,tn=new Map(),playingNow=()=>!!run,run=null,metroBuf=null;
 function ensureAudio(){if(!ctx)setup();try{if(ctx.state!=='running')ctx.resume()}catch(e){}if(bus)return;
- comp=ctx.createDynamicsCompressor();comp.threshold.value=-3;comp.ratio.value=12;comp.attack.value=.003;comp.release.value=.12;bus=ctx.createGain();bus.connect(comp);comp.connect(master._output)}
+ comp=ctx.createDynamicsCompressor();comp.threshold.value=0;comp.knee.value=0;comp.ratio.value=20;comp.attack.value=.001;comp.release.value=.12;/* v1.16 耳を守るためだけ：0 dBFS を超えた時だけ働く（knee 0・しきい値 0 で、0 dBFS 以下には自動のメイクアップゲインも掛からない） */bus=ctx.createGain();bus.connect(comp);comp.connect(master._output)}
 function wake(){try{if(ctx.state!=='running')ctx.resume()}catch(e){}const g=master._output.gain;if(g.value<.5){g.cancelScheduledValues(ctx.currentTime);g.setTargetAtTime(1,ctx.currentTime,.02)}}
 function trackNode(t){let n=tn.get(t.id);if(!n){n={g:ctx.createGain(),p:ctx.createStereoPanner(),a:ctx.createAnalyser()};n.a.fftSize=512;n.g.connect(n.p);n.p.connect(n.a);n.a.connect(bus);tn.set(t.id,n)}return n}
 function mixUpdate(){if(!bus)return;const solo=P.tracks.some(t=>t.solo);for(const t of P.tracks){const n=trackNode(t),on=!t.mute&&(!solo||t.solo);n.g.gain.setTargetAtTime(on?t.vol*t.vol*1.25:0,ctx.currentTime,.02);n.p.pan.setTargetAtTime(t.pan,ctx.currentTime,.02)}}
@@ -101,21 +107,61 @@ async function recStop(){if(!rec)return;const r=rec;await new Promise(res=>{r.wa
 async function exportMix(){const say=m=>setStatus(m);if(!P.clips.length){say(LL('クリップがありません','No clips'));return}
  if(typeof exportGate==='function'&&!(await exportGate('audio',say)))return;
  const L0=P.loop,useLoop=L0.on&&L0.b>L0.a,a=useLoop?L0.a:0,bEnd=useLoop?L0.b:songEndB();const sec=b2s(bEnd-a)+(useLoop?0:1.5);if(sec<.2){say(LL('書き出す範囲がありません','Nothing to export'));return}
- say(LL('書き出しています…','Rendering…'));const sr=48000;await Promise.all(P.clips.map(c=>loadSrc(c.src).catch(()=>{})));
- const oc=new OfflineAudioContext(2,Math.ceil(sec*sr),sr),ob=oc.createGain(),oco=oc.createDynamicsCompressor();oco.threshold.value=-3;oco.ratio.value=12;oco.attack.value=.003;oco.release.value=.12;ob.connect(oco);oco.connect(oc.destination);
+ say(LL('書き出しています…','Rendering…'));const sr=ctx&&ctx.sampleRate||48000;/* v1.16 いま聴いているのと同じレートで書き出す（48 kHz 固定の再変換をしない） */await Promise.all(P.clips.map(c=>loadSrc(c.src).catch(()=>{})));
+ const oc=new OfflineAudioContext(2,Math.ceil(sec*sr),sr),ob=oc.createGain();ob.connect(oc.destination);/* v1.16 書き出しにはコンプを入れない（画面に出ない処理をしない） */
  const solo=P.tracks.some(t=>t.solo),skipped=new Set(),used=new Map();
  for(const t of P.tracks){const on=!t.mute&&(!solo||t.solo);if(!on)continue;const g=oc.createGain(),pn=oc.createStereoPanner();g.gain.value=t.vol*t.vol*1.25;pn.pan.value=t.pan;g.connect(pn);pn.connect(ob);
   for(const c of P.clips.filter(c=>c.tr===t.id)){if(!srcRights(c.src)){skipped.add(srcName(c.src));continue}const cs=c.start,ce=clipEndB(c);if(ce<=a||cs>=bEnd)continue;const from=Math.max(cs,a),to=Math.min(ce,bEnd);
    if(playClip(c,b2s(from-a),b2s(from-cs),b2s(to-from),g,oc)&&c.src.t==='rec')used.set(c.src.id,true)}}
- const out=await oc.startRendering();const wav=wav24(out);const dt=new Date(),pad=n=>String(n).padStart(2,'0'),base='saww_daw_'+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+'_'+pad(dt.getHours())+pad(dt.getMinutes());dl(new Blob([wav],{type:'audio/wav'}),base+'.wav');
+ const out=await oc.startRendering();let peak=0;for(let c=0;c<out.numberOfChannels;c++){const d=out.getChannelData(c);for(let i=0;i<d.length;i++){const x=d[i]<0?-d[i]:d[i];if(x>peak)peak=x}}const over=peak>=1;const wav=over?wavFloat(out):wav24(out);const dt=new Date(),pad=n=>String(n).padStart(2,'0'),base='saww_daw_'+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+'_'+pad(dt.getHours())+pad(dt.getMinutes());let blob=new Blob([wav],{type:'audio/wav'}),lufs='';
+ /* v1.17 DAWW のエンジンで BS.1770 の音量・true peak を測り、WAV に出どころ（sawm）を付ける。エンジンが読めない時は付けずに書き出す */
+ try{const C=await loadCore();const m=C.createMeter(out.sampleRate,out.numberOfChannels);m.push([...Array(out.numberOfChannels)].map((_,i)=>out.getChannelData(i)),out.length);const r=m.finish();
+  lufs=(isFinite(r.integrated)?r.integrated.toFixed(1)+' LUFS':'— LUFS')+' · TP '+r.truePeakDb.toFixed(1)+' dBTP';
+  blob=await C.packMaterial(blob,await provenanceFor(out,{used,skipped,useLoop,peak}))}catch(e){}
+ dl(blob,base+'.wav');
  const lines=['saww audio ecosystem — '+P.name,'','使った録音 / Recordings used:'];for(const id of used.keys()){try{const r=recordings.find(x=>x.id===id);if(r){lines.push('- '+(r.title||r.jp)+' — '+r.author+' — '+r.license+' — '+r.url);if(typeof provenanceLines==='function')lines.push(...provenanceLines(r,'  '))}}catch(e){}}
  if(used.size&&typeof PROVENANCE_HEAD!=='undefined')lines.push('',...PROVENANCE_HEAD);
  const insts=new Set(P.clips.filter(c=>c.src.t==='inst').map(c=>(instrumentSamples.find(x=>x.id===c.src.id)||{}).sourceURL).filter(Boolean));if(insts.size)lines.push('','楽器 / Instruments (CC0 1.0): '+[...insts].join(' · '));
  if(used.size||insts.size)dl(new Blob([lines.join('\n')+'\n'],{type:'text/plain'}),base+'_credits.txt');
- say(skipped.size?LL('書き出しました（いまの商用モードで使えない録音を除きました：','Exported (excluded recordings not allowed in the current commercial mode: ')+[...skipped].join('、')+'）':LL('書き出しました','Exported'))}
-function wav24(b){const ch=b.numberOfChannels,n=b.length,sr=b.sampleRate,bps=3,buf=new ArrayBuffer(44+n*ch*bps),v=new DataView(buf);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
- w(0,'RIFF');v.setUint32(4,36+n*ch*bps,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ch*bps,true);v.setUint16(32,ch*bps,true);v.setUint16(34,24,true);w(36,'data');v.setUint32(40,n*ch*bps,true);
- const d=[...Array(ch)].map((_,i)=>b.getChannelData(i));let o=44;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){let s=Math.round(clamp(d[c][i],-1,1)*8388607);if(s<0)s+=16777216;v.setUint8(o,s&255);v.setUint8(o+1,(s>>8)&255);v.setUint8(o+2,(s>>16)&255);o+=3}return buf}
+ say((lufs?lufs+' · ':'')+(skipped.size?LL('書き出しました（いまの商用モードで使えない録音を除きました：','Exported (excluded recordings not allowed in the current commercial mode: ')+[...skipped].join('、')+'）':LL('書き出しました','Exported'))+(over?LL('。音が 0 dBFS を超えたので（最大 +'+(20*Math.log10(peak)).toFixed(1)+' dB）、切れないように 32-bit float の WAV にしました。24-bit にするには、トラックの音量を下げてください','. Peaks went above 0 dBFS (max +'+(20*Math.log10(peak)).toFixed(1)+' dB), so the WAV is 32-bit float to avoid clipping. Lower track volumes for 24-bit'):''))}
+// v1.17 DAWW のエンジン（saww-core.js）。読めない時（古いブラウザ・オフラインで未保存）は、これまでどおりブラウザの復号に戻る
+let coreP=null;function loadCore(){if(window.sawwCore)return Promise.resolve(window.sawwCore);return coreP||(coreP=new Promise((ok,ng)=>{const s=document.createElement('script');s.src=(window.SAWW_DAWW_BASE||'daww/')+'sdk/saww-core.js';s.onload=()=>window.sawwCore?ok(window.sawwCore):ng(Error('core'));s.onerror=()=>{coreP=null;ng(Error('core'))};document.head.appendChild(s)}))}
+const pct=(name,f)=>{setStatus(name+LL('：変換中 ',': converting ')+Math.round(f*100)+'%');return new Promise(r=>setTimeout(r))};
+// 読み込み：WAV は自前で1サンプルずつ読む。レートが違えば測った変換をして、その事実を記録する。WAV 以外はブラウザが復号（変換の質は測れないので、そう記録する）
+async function importBlob(blob,name){ensureAudio();const to=ctx.sampleRate,prov={};let C=null,meta=null,b=null;try{C=await loadCore()}catch(e){}
+ if(C){try{meta=await C.inspectWav(blob)}catch(e){meta=null}}
+ if(meta){if(meta.frames/meta.rate>600)throw Error('long');
+  let mat=null;try{mat=await C.openMaterial(blob)}catch(e){}if(mat){prov.sha256=mat.audioSha256;if(mat.tagged)prov.material={from:mat.manifest&&mat.manifest.from,verified:!!mat.verified,sources:mat.manifest?mat.manifest.sources:[],processing:mat.manifest?mat.manifest.processing:[]}}
+  prov.src={rate:meta.rate,bits:meta.bits,format:meta.format,channels:meta.channels};
+  let ch=[...Array(meta.channels)].map(()=>new Float64Array(meta.frames));for await(const x of C.readFrames(blob,meta))for(let c=0;c<meta.channels;c++)ch[c].set(x.channels[c],x.start);
+  if(meta.rate!==to){const r=await C.resamplePlanar(ch,meta.rate,to,{yieldFn:f=>pct(name,f)});ch=r.channels;prov.converted=C.resampleRecord(r.spec,prov.sha256||null)}
+  b=ctx.createBuffer(ch.length,Math.max(1,ch[0].length),to);ch.forEach((d,i)=>b.copyToChannel(Float32Array.from(d),i))}
+ else{b=await ctx.decodeAudioData(await blob.arrayBuffer());if(b.duration>600)throw Error('long');prov.decoded='browser'}
+ const id=await storeAudio(b,name,prov);names.set('take:'+id,name);return {id,prov}}
+function provText(p){if(!p)return '';const o=[];if(p.material)o.push((p.material.from&&p.material.from.app||'?')+(p.material.verified?' ✓':' ✕'));if(p.converted)o.push(p.converted.from/1000+'→'+p.converted.to/1000+' kHz');else if(p.decoded)o.push(LL('ブラウザ復号','browser-decoded'));else if(p.src)o.push(LL('無変換','bit-exact'));return o.join(' · ')}
+// 受け取り：同じサイトの IndexedDB 'saww-materials'（SSA・他のアプリの「DAWW へ送る」）。検証の結果はおぼえておく
+let inboxCache=[];const inboxCheck=new Map(),inboxTake=new Map();let inboxSub=null;
+async function refreshInbox(){try{const C=await loadCore();if(!inboxSub)inboxSub=C.onMaterial(()=>refreshInbox());const all=await C.listMaterials();inboxCache=all;
+  for(const m of all)if(!inboxCheck.has(m.id)){inboxCheck.set(m.id,null);C.openMaterial(m.blob).then(r=>{inboxCheck.set(m.id,r);if(browserTab==='in')renderBrowser()}).catch(()=>inboxCheck.set(m.id,{verified:false,tagged:false}))}}catch(e){inboxCache=[]}if(browserTab==='in')renderBrowser()}
+function inboxSub2(m){const r=inboxCheck.get(m.id);const app=m.from||'?';if(!r)return app+' · '+LL('確認中…','checking…');if(!r.tagged)return app+' · '+LL('タグなし WAV','untagged WAV');
+ const rt=r.rights||{};return app+' · '+(r.verified?LL('検証済み・無劣化','verified, lossless'):LL('検証失敗','verification failed'))+(rt.commercial===false?LL(' · 商用不可',' · non-commercial'):'')+(rt.shareAlike?' · SA':'')}
+async function takeFromInbox(id){if(inboxTake.has(id))return inboxTake.get(id);const C=await loadCore();const m=await C.getMaterial(id);if(!m)throw Error('gone');const r=await importBlob(m.blob,(m.name||'material').replace(/\.[^.]+$/,''));inboxTake.set(id,r.id);refreshMine();return r.id}
+// 書き出しの出どころ（sawm）：使った録音・楽器・受け取った素材の権利と、mix の処理。受け取った素材の出どころは引き継ぐ
+async function provenanceFor(out,{used,skipped,useLoop,peak}){const sources=[];
+ for(const id of used.keys()){const r=recordings.find(x=>x.id===id);if(r)sources.push({id:'sae:rec:'+id,title:r.title||r.jp||id,author:r.author,license:r.license||'unknown',url:r.url})}
+ for(const c of P.clips){if(c.src.t==='inst'){const m=instrumentSamples.find(x=>x.id===c.src.id);if(m&&!sources.some(x=>x.id==='sae:inst:'+m.id))sources.push({id:'sae:inst:'+m.id,title:srcName(c.src),license:m.license||'CC0 1.0',url:m.sourceURL})}
+  else if(c.src.t==='take'){const t=mineCache.find(x=>x.id===c.src.id);const ms=t&&t.prov&&t.prov.material&&t.prov.material.sources;if(ms)for(const x of ms)if(!sources.some(y=>y.id===x.id))sources.push(x)}}
+ const solo=P.tracks.some(t=>t.solo);
+ return {schema:'saww.material/1',id:'daww-'+Date.now().toString(36),from:{app:'DAWW',project:P.name||''},sources,
+  processing:[{op:'mix',tracks:P.tracks.filter(t=>!t.mute&&(!solo||t.solo)).length,clips:P.clips.length,excluded:[...skipped],peakDb:+(20*Math.log10(Math.max(peak,1e-9))).toFixed(2)}],
+  music:Object.assign({bpm:P.bpm},useLoop?{loop:{start:0,end:out.length}}:{})}}
+function wav24(b){const ch=b.numberOfChannels,n=b.length,sr=b.sampleRate,bps=3,buf=new ArrayBuffer(44+n*ch*bps+(n*ch*bps&1)),v=new DataView(buf);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*ch*bps+(n*ch*bps&1),true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ch*bps,true);v.setUint16(32,ch*bps,true);v.setUint16(34,24,true);w(36,'data');v.setUint32(40,n*ch*bps,true);
+ /* v1.16 24-bit 化は TPDF ディザー（±1 LSB）。フルスケールは 2^23。範囲外は黙って切らずに端の値（書き出し側が 0 dBFS 以上を float に回す） */
+ const d=[...Array(ch)].map((_,i)=>b.getChannelData(i));let o=44;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){let s=Math.round(d[c][i]*8388608+Math.random()-Math.random());if(s>8388607)s=8388607;else if(s<-8388608)s=-8388608;if(s<0)s+=16777216;v.setUint8(o,s&255);v.setUint8(o+1,(s>>8)&255);v.setUint8(o+2,(s>>16)&255);o+=3}return buf}
+function wavFloat(b){const ch=b.numberOfChannels,n=b.length,sr=b.sampleRate,buf=new ArrayBuffer(58+n*ch*4),v=new DataView(buf);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,50+n*ch*4,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,18,true);v.setUint16(20,3,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ch*4,true);v.setUint16(32,ch*4,true);v.setUint16(34,32,true);v.setUint16(36,0,true);w(38,'fact');v.setUint32(42,4,true);v.setUint32(46,n,true);w(50,'data');v.setUint32(54,n*ch*4,true);
+ const d=[...Array(ch)].map((_,i)=>b.getChannelData(i));let o=58;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){v.setFloat32(o,d[c][i],true);o+=4}return buf}
 function dl(blob,name){const a=E('a',{href:URL.createObjectURL(blob),download:name});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 // ───────── 画面 ─────────
 let root=null,cv=null,cx2=null,heads=null,scrollX=0,scrollY=0,W=0,H=0,dpr=1,drag=null,rafId=0;
@@ -142,7 +188,7 @@ function build(){if(root)return;
  // ブラウザー
  const br=E('aside',{class:'dawBrowser',id:'dawBrowser','aria-label':'音を選ぶ'});
  const tabs=E('div',{class:'dawTabs',role:'tablist'});const list=E('div',{class:'dawList',id:'dawList',role:'listbox','aria-label':'音'});
- for(const [k,t] of [['rec','自然の音'],['inst','楽器'],['loop','ルーパー'],['mine','録音・読み込み']])tabs.append(E('button',{type:'button',role:'tab','data-tab':k,text:t,onclick:()=>{browserTab=k;renderBrowser()}}));
+ for(const [k,t] of [['rec','自然の音'],['inst','楽器'],['loop','ルーパー'],['mine','録音・読み込み'],['in','受け取り']])tabs.append(E('button',{type:'button',role:'tab','data-tab':k,text:t,onclick:()=>{browserTab=k;if(k==='in')refreshInbox();renderBrowser()}}));
  const q=E('input',{type:'search',id:'dawSearch',class:'dawSearch',placeholder:'探す',oninput:()=>renderBrowser(),'aria-label':'探す'});
  const imp=E('label',{class:'dawImport'},E('input',{type:'file',accept:'audio/*',multiple:true,hidden:true,onchange:e=>importFiles(e.target.files)}),E('span',{text:'＋ 音声ファイルを読み込む'}));
  br.append(tabs,q,list,imp,E('p',{class:'micro dawHint',id:'dawHint',text:'音をタイムラインへドラッグ。スマホは音を押してから、置きたい場所を押す。'}));
@@ -156,7 +202,10 @@ function build(){if(root)return;
  root.append(top,E('div',{class:'dawBody'},br,arr),ins,status);document.body.append(root);
  cx2=cv.getContext('2d');bindCanvas();new ResizeObserver(()=>{resize();draw()}).observe(tl);
  tl.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('text/saww-src')){e.preventDefault();e.dataTransfer.dropEffect='copy'}});
- tl.addEventListener('drop',e=>{const d=e.dataTransfer.getData('text/saww-src');if(!d)return;e.preventDefault();const r=cv.getBoundingClientRect();dropAt(JSON.parse(d),e.clientX-r.left,e.clientY-r.top)});
+ tl.addEventListener('drop',async e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const d=e.dataTransfer.getData('text/saww-src');
+  if(!d){const fs=[...(e.dataTransfer.files||[])];if(!fs.length)return;e.preventDefault();/* v1.17 ファイルを直接タイムラインへ（読み込んでその場所に置く） */
+   for(const f of fs){try{const k=await importBlob(f,f.name.replace(/\.[^.]+$/,''));await dropAt({t:'take',id:k.id,name:f.name},x,y);setStatus(LL('読み込みました：','Imported: ')+f.name+(provText(k.prov)?' · '+provText(k.prov):''))}catch(err){setStatus(LL('読み込めませんでした：','Could not import: ')+f.name)}}refreshMine();return}
+  e.preventDefault();dropAt(JSON.parse(d),x,y)});
  root.addEventListener('keydown',keys);}
 let browserTab='rec';
 function renderBrowser(){const list=$('dawList');if(!list)return;list.textContent='';for(const b of root.querySelectorAll('.dawTabs button'))b.setAttribute('aria-selected',String(b.dataset.tab===browserTab));
@@ -164,17 +213,18 @@ function renderBrowser(){const list=$('dawList');if(!list)return;list.textConten
  try{if(browserTab==='rec')for(const r of recordings)items.push({s:{t:'rec',id:r.id},n:srcName({t:'rec',id:r.id}),sub:(r.location||'')+' · '+r.license,ok:srcRights({t:'rec',id:r.id})});
   else if(browserTab==='inst'){const by={};for(const m of instrumentSamples)(by[m.kind]=by[m.kind]||[]).push(m);for(const [k,ms] of Object.entries(by))for(const m of ms.sort((a,b)=>a.midi-b.midi))items.push({s:{t:'inst',id:m.id},n:srcName({t:'inst',id:m.id}),sub:m.license,ok:true})}
   else if(browserTab==='loop'){const nL=window.__looper&&__looper.state?__looper.state().length:0;for(let i=0;i<nL;i++){const b=__looper.buffer(i);if(b)items.push({s:{t:'loop',i},n:LL('ルーパー ','Looper ')+(i+1),sub:b.duration.toFixed(1)+' s',ok:true})}if(!items.length)list.append(E('p',{class:'micro',text:'ルーパーに録った音がここに出ます。'}))}
-  else for(const t of mineCache)items.push({s:{t:'take',id:t.id,name:t.name},n:t.name,sub:t.len?t.len.toFixed(1)+' s':'',ok:true})}catch(e){}
+  else if(browserTab==='in'){for(const m of inboxCache)items.push({s:{t:'in',id:m.id},n:(m.name||'material').replace(/\.[^.]+$/,''),sub:inboxSub2(m),ok:(inboxCheck.get(m.id)||{}).verified!==false});if(!items.length)list.append(E('p',{class:'micro',text:'SSA・他のアプリの「DAWW へ送る」で届いた素材がここに出ます（届いた音が変わっていないかを確かめてから使えます）。'}))}
+  else for(const t of mineCache)items.push({s:{t:'take',id:t.id,name:t.name},n:t.name,sub:[t.len?t.len.toFixed(1)+' s':'',provText(t.prov)].filter(Boolean).join(' · '),ok:true})}catch(e){}
  for(const it of items){if(q&&!(it.n+' '+it.sub).toLowerCase().includes(q))continue;const b=E('button',{type:'button',class:'dawItem'+(placing&&JSON.stringify(placing)===JSON.stringify(it.s)?' on':''),role:'option',draggable:'true',disabled:!it.ok||undefined},E('strong',{text:it.n,'data-i18n-skip':true}),E('span',{class:'micro',text:it.sub,'data-i18n-skip':true}));
   b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/saww-src',JSON.stringify(it.s));e.dataTransfer.effectAllowed='copy'});
   b.addEventListener('click',()=>{placing=placing&&JSON.stringify(placing)===JSON.stringify(it.s)?null:it.s;if(placing){prelisten(it.s);setStatus(LL('置きたい場所（トラックと時間）を押してください','Tap where to place it (track and time)'))}renderBrowser()});list.append(b)}
  if(browserTab==='mine'&&!items.length)list.append(E('p',{class:'micro',text:'録音した音・読み込んだ音がここに出ます。'}))}
-let mineCache=[];async function refreshMine(){try{const d=await db();mineCache=await new Promise(res=>{const out=[];const c=d.transaction('audio').objectStore('audio').openCursor();c.onsuccess=()=>{const cur=c.result;if(cur){const v=cur.value;out.push({id:cur.key,name:v.name||cur.key,len:v.ch[0].length/v.sr});cur.continue()}else res(out)};c.onerror=()=>res(out)})}catch(e){}}
+let mineCache=[];async function refreshMine(){try{const d=await db();mineCache=await new Promise(res=>{const out=[];const c=d.transaction('audio').objectStore('audio').openCursor();c.onsuccess=()=>{const cur=c.result;if(cur){const v=cur.value;out.push({id:cur.key,name:v.name||cur.key,len:v.ch[0].length/v.sr,prov:v.prov||null});cur.continue()}else res(out)};c.onerror=()=>res(out)})}catch(e){}}
 let pre=null;async function prelisten(s){try{ensureAudio();wake();const src=await resolveSrc(s);const b=await loadSrc(src);if(pre)try{pre.stop()}catch(e){}pre=ctx.createBufferSource();const g=ctx.createGain();g.gain.value=.7;pre.buffer=b;pre.connect(g);g.connect(bus);pre.start(ctx.currentTime+.02,0,Math.min(4,b.duration))}catch(e){}}
-async function resolveSrc(s){if(s.t!=='loop')return s;const b=__looper.buffer(s.i);const id=await storeAudio(b,LL('ルーパー ','Looper ')+(s.i+1));const t={t:'take',id,name:LL('ルーパー ','Looper ')+(s.i+1)};names.set('take:'+id,t.name);refreshMine();return t}
+async function resolveSrc(s){if(s.t==='in'){const id=await takeFromInbox(s.id);const n=names.get('take:'+id)||'material';return {t:'take',id,name:n}}if(s.t!=='loop')return s;const b=__looper.buffer(s.i);const id=await storeAudio(b,LL('ルーパー ','Looper ')+(s.i+1));const t={t:'take',id,name:LL('ルーパー ','Looper ')+(s.i+1)};names.set('take:'+id,t.name);refreshMine();return t}
 async function dropAt(s,x,y){const ti=Math.floor((y+scrollY-RULER_H)/TRACK_H);const tr=P.tracks[clamp(ti,0,P.tracks.length-1)];if(!tr)return;const b=Math.max(0,snapB(bOfX(x)));
  try{const src=await resolveSrc(s);const buf=await loadSrc(src);touch();const c={id:newId(),tr:tr.id,start:b,src,off:0,len:Math.min(buf.duration,600),gain:1,fi:.01,fo:.03,loop:false,rev:false,st:0};P.clips.push(c);sel=new Set([c.id]);after()}catch(e){setStatus(LL('この音を読み込めませんでした','Could not load this sound'))}}
-async function importFiles(fl){for(const f of fl){try{ensureAudio();const ab=await f.arrayBuffer();const b=await ctx.decodeAudioData(ab);if(b.duration>600){setStatus(LL('10分を超える音は読み込めません','Files longer than 10 minutes are not supported'));continue}const id=await storeAudio(b,f.name.replace(/\.[^.]+$/,''));names.set('take:'+id,f.name)}catch(e){setStatus(LL('読み込めませんでした：','Could not import: ')+f.name)}}await refreshMine();browserTab='mine';renderBrowser()}
+async function importFiles(fl){let last='';for(const f of fl){try{const r=await importBlob(f,f.name.replace(/\.[^.]+$/,''));last=f.name+(provText(r.prov)?' · '+provText(r.prov):'')}catch(e){setStatus(e&&e.message==='long'?LL('10分を超える音は読み込めません','Files longer than 10 minutes are not supported'):LL('読み込めませんでした：','Could not import: ')+f.name);last=''}}await refreshMine();browserTab='mine';renderBrowser();if(last)setStatus(LL('読み込みました：','Imported: ')+last)}
 function renderHeads(){heads.textContent='';heads.style.height=(P.tracks.length*TRACK_H)+'px';
  P.tracks.forEach((t,i)=>{const h=E('div',{class:'dawHead','data-track':t.id,style:'--tc:'+t.color+';height:'+TRACK_H+'px'});
   const nm=E('input',{class:'dawTName',value:t.name,'aria-label':'トラックの名前','data-i18n-skip':true,onchange:e=>{touch();t.name=e.target.value.slice(0,24)||t.name;after()}});
@@ -315,7 +365,7 @@ function close(){if(!root)return;stop();save();open=false;root.hidden=true;docum
 document.addEventListener('saww:lang',()=>{if(root&&open)renderAll()});
 // 入口：スタジオの欄に「DAW」を置く
 function launcher(){const st=$('studioGroup');if(!st||$('dawLauncher'))return;const card=E('section',{class:'dawLauncher',id:'dawLauncher'},
- E('div',{class:'dawLTxt'},E('strong',{text:'DAW — 並べて、重ねて、曲にする'}),E('span',{class:'dawProTag',text:'PRO'}),E('p',{class:'micro',text:'自然の録音・楽器・ルーパー・いま鳴っている音を録ったものを、トラックに並べて編集し、WAV で書き出します。'})),
+ E('div',{class:'dawLTxt'},E('strong',{text:'saww DAWW — 並べて、重ねて、曲にする'}),E('span',{class:'dawProTag',text:'PRO'}),E('p',{class:'micro',text:'自然の録音・楽器・ルーパー・いま鳴っている音を録ったものを、トラックに並べて編集し、WAV で書き出します。'})),
  E('button',{type:'button',class:'dawOpenBtn',id:'dawOpen',text:'DAW を開く',onclick:openDaw}),E('p',{class:'micro dawLockNote',id:'dawLockNote',hidden:true,text:'DAW は PRO で使えます。'}));const lead=st.querySelector('.groupLead');(lead||st.firstElementChild).after(card)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',launcher);else launcher();
 try{if(new URLSearchParams(location.search).get('open')==='daw')setTimeout(openDaw,700)}catch(e){}

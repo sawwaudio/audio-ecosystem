@@ -13,6 +13,9 @@ const LANGS=['ja','en','es','pt','de','fr','ko','zh'],LANG_NAMES={ja:'日本語'
 let XL={};try{XL=JSON.parse(document.getElementById('ae-i18n-x').textContent)}catch(e){XL={}}
 function pickLang(v){v=String(v||'').toLowerCase();if(LANGS.includes(v))return v;const p=v.split(/[-_]/)[0];return LANGS.includes(p)?p:null}
 const EXACT={
+// v1.17
+'待機中 · 押すと自律演奏がはじまります':'Standby · tap to start autonomous play','プレーヤー':'Player','自律演奏をはじめる':'Start autonomous play',
+
 // v1.18 DAWW の素材の棚
 'サンプラー':'Sampler','→ サンプラー':'→ Sampler','このクリップの区間をサンプラーのパッドへ':'Send this clip’s range to a sampler pad','サンプラーのパッドに切り取った音がここに出ます。DAWW のクリップは「→ サンプラー」でパッドに送れます。':'Sounds cut into sampler pads appear here. Send a DAWW clip to a pad with “→ Sampler”.','SSA（saww sound archeology）で録った音・読み込んだ音がここに出ます（同じ端末・同じブラウザ）。':'Takes and imports from SSA (saww sound archeology) appear here (same device and browser).',
 

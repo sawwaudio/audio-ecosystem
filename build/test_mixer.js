@@ -34,7 +34,8 @@ await pg.evaluate(()=>document.getElementById('mixerSection').open=true);
 const hi=pg.locator('#mixGrid [data-ch="field"] [data-k="hi"]');await hi.focus();await pg.keyboard.press('Home');
 R.kbd={kill:await pg.evaluate(()=>__mixerDebug.state().ch.field.hi),text:await hi.getAttribute('aria-valuetext')};await pg.keyboard.press('Delete');R.kbd.reset=await pg.evaluate(()=>__mixerDebug.state().ch.field.hi);
 ok('keyboard',R.kbd.kill===0&&R.kbd.text==='KILL'&&R.kbd.reset===.5);
-const fd=pg.locator('#mixGrid [data-ch="bio"] .fader');await fd.scrollIntoViewIfNeeded();const bb=await fd.boundingBox();
+const fd=pg.locator('#mixGrid [data-ch="bio"] .fader');await fd.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));await pg.waitForTimeout(400);// v1.17 下に固定のタブとプレーヤーがあるので、真ん中まで寄せてから動かす
+const bb=await fd.boundingBox();
 await pg.mouse.move(bb.x+bb.width/2,bb.y+bb.height*.75);await pg.mouse.down();await pg.mouse.move(bb.x+bb.width/2,bb.y+bb.height*.5,{steps:4});await pg.mouse.up();
 R.drag=await pg.evaluate(()=>__mixerDebug.state().ch.bio.fader);ok('fader_drag',Math.abs(R.drag-.5)<.06);
 const kn=pg.locator('#mixGrid [data-ch="music"] [data-k="filter"]');await kn.scrollIntoViewIfNeeded();const kb=await kn.boundingBox();await pg.mouse.move(kb.x+kb.width/2,kb.y+kb.height/2);await pg.mouse.down();await pg.mouse.move(kb.x+kb.width/2,kb.y+kb.height/2-45,{steps:5});await pg.mouse.up();

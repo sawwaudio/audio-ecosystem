@@ -17,6 +17,12 @@ const EXACT={
 'SAE と SSA で作った音を、並べて曲にする':'Arrange what you make in SAE and SSA into a track','鳴らしている音に反応して動く映像アプリ':'Visuals that move with the sound you play',
 
 // v0.99 DAWW
+'セッションビュー':'Session view',
+
+// v0.99 DAWW
+'セッションビュー（マスを押して鳴らす）':'Session view (tap slots to play)','置きたいマスを押す ・ もう一度押すと空いたマスに置きます':'Tap a slot to place it · tap the sound again to drop it in a free slot','▦ セッションへ':'▦ To session','このクリップを、セッションのこのトラックの空いたマスへ':'Copy this clip into a free session slot on its track','アレンジに録っています。マスを押して演奏し、もう一度 ● で止めます':'Recording to the arrangement. Launch slots, then press ● again to stop','アレンジに録れたものはありません':'Nothing was recorded to the arrangement','アレンジに録りました：':'Recorded to the arrangement: ',' 個のクリップ':' clips','打ち込みは、アレンジで音符を書いてから「▦ セッションへ」で送ってください':'Write notes in the arrangement, then send the clip with “▦ To session”','置きました。マスを押すと次の小節から鳴ります':'Placed. Tap the slot to play it from the next bar','空いているマスがありません':'No free slot','セッションのシーン ':'Sent to session scene ',' に送りました':'','アレンジの再生位置に置きました':'Placed at the arrangement playhead','下の一覧から音を選んで、このマスを押すと置けます':'Pick a sound below, then tap this slot to place it','■ 全部止める':'■ Stop all','● アレンジに録る':'● Record to arrangement','マスを押すと、次の小節の頭から鳴ります':'Slots start at the next bar','セッション':'Session','シーンを鳴らす':'Launch scene','空きのマス':'Empty slot','シーンを足す':'Add scene','このトラックを止める':'Stop this track','下の一覧で音を押してからマスを押すと置けます。置いたマスを押すと次の小節から繰り返し鳴ります。左の ▶ で、その行（シーン）を全部いっしょに鳴らします。':'Tap a sound below, then a slot to place it. Tap a filled slot to loop it from the next bar. ▶ on the left launches the whole row (scene).','小節数':'Bars','シーン ':'Scene ','→ アレンジへ':'→ To arrangement',
+
+// v0.99 DAWW
 '音が小さすぎて音量を測れません（そのまま書き出しました）':'Too quiet to measure (exported as is)','音量を測れなかったので、そのまま書き出しました':'Could not measure loudness; exported as is',
 
 // v0.99 DAWW

@@ -13,6 +13,12 @@ const LANGS=['ja','en','es','pt','de','fr','ko','zh'],LANG_NAMES={ja:'日本語'
 let XL={};try{XL=JSON.parse(document.getElementById('ae-i18n-x').textContent)}catch(e){XL={}}
 function pickLang(v){v=String(v||'').toLowerCase();if(LANGS.includes(v))return v;const p=v.split(/[-_]/)[0];return LANGS.includes(p)?p:null}
 const EXACT={
+// v0.99 DAWW
+'− 1 小節':'− 1 bar','＋ 1 小節':'+ 1 bar',
+
+// v0.99 DAWW
+'打ち込み（ピアノロール）':'Piano roll','ピアノロール':'Piano roll','高い音へ':'Higher','低い音へ':'Lower','音符の細かさ':'Note grid','小節':'bar',' 音':' notes','空いた所を押すと音符、音符を押すと消えます。ドラッグで動かし、右端で長さを変えます。左の鍵盤を押すと音を確かめられます':'Tap an empty cell for a note, tap a note to remove it. Drag to move, drag its right end to resize. Tap the keys on the left to listen','押して音符を置く':'Tap to add notes',
+
 // v1.18
 'すぐ鳴る組み合わせ':'Play right away','ウグイス・カエル・蝉':'Bush warbler, frogs, cicadas','鳥のさえずりを中心に':'Mostly birdsong','蝉の声の午後':'An afternoon of cicadas','夜の虫の声':'Insects at night','虫の声をたくさん重ねる':'Many insects layered','水辺の実録音':'Real recordings by the water',
 

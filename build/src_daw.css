@@ -81,3 +81,8 @@ html.dawOpen{overflow:hidden}
 /* v1.21 ワープ */
 .daw .dawWarp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;margin:6px 0}.daw .dawWarp .micro{grid-column:1/-1}.daw .dawWarp input[type=number]{width:6.5em;font:600 14px ui-monospace,monospace;background:#0f1412;color:#f4f1e8;border:1px solid #2e3833;border-radius:6px;padding:6px 8px}
 .daw .dawWarpBtn[aria-pressed="true"]{background:#7cc4a4;color:#0f1a14;border-color:#7cc4a4}
+/* v1.22 ピアノロール */
+.daw .dawPR{margin:4px 0 10px}.daw .dawPRbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}.daw .dawPRbar .dawBtn{min-height:34px;padding:0 10px}.daw .dawPRbar select{min-height:34px;background:#0f1412;color:#f4f1e8;border:1px solid #2e3833;border-radius:6px;padding:0 6px}
+.daw .dawPRw{overflow-x:auto;overflow-y:hidden;border:1px solid #2e3833;border-radius:8px;-webkit-overflow-scrolling:touch}.daw .dawPRc{display:block;touch-action:none;margin:0;border:0;border-radius:0;max-width:none}
+/* v1.22 インスペクタが伸びすぎて、上のタイムラインと一覧を押しつぶさないように（中だけスクロール） */
+.daw .dawInspector{max-height:min(46vh,440px);overflow-y:auto;overscroll-behavior:contain}

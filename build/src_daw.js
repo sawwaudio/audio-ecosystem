@@ -150,7 +150,7 @@ function playClip(c,when,u,d,dest,cx){const s=c.src,k=keyOf(s),b0=bufs.get(k);if
  src.connect(g);g.connect(dest);return {src,g}}
 function revOff(b){const r=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:b.length,sampleRate:b.sampleRate});for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c).slice();d.reverse();r.copyToChannel(d,c)}return r}
 // 先読みの予約：25ms ごとに 0.3 秒先まで。ループの境目では、次の周回として予約する
-function start(fromB){ensureAudio();wake();mixUpdate();for(const c of P.clips)loadSrc(c.src).catch(()=>{});
+function start(fromB){sHalt();ensureAudio();wake();mixUpdate();for(const c of P.clips)loadSrc(c.src).catch(()=>{});
  const t0=ctx.currentTime+.08;run={t0,b0:fromB==null?P.playhead:fromB,done:new Set(),live:[],until:t0,timer:0,iter:0};tick();run.timer=setInterval(tick,25);draw();transportUI()}
 function stop(){if(!run)return;clearInterval(run.timer);const t=ctx.currentTime;for(const v of run.live){try{v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.012);v.src.stop(t+.08)}catch(e){}}P.playhead=posB();run=null;autoCancel(t);mixUpdate();if(rec)recStop();transportUI();draw()}
 function resched(){if(!run)return;const b=posB();const t=ctx.currentTime;for(const v of run.live){try{v.g.gain.setTargetAtTime(0,t,.01);v.src.stop(t+.06)}catch(e){}}autoCancel(t);run.live=[];run.done.clear();run.t0=t+.05;run.b0=b;run.until=run.t0;run.iter=0;mixUpdate()}
@@ -264,7 +264,7 @@ function build(){if(root)return;
  const snapSel=E('select',{id:'dawSnap','aria-label':'グリッド',onchange:e=>{P.snap=Number(e.target.value);touch(false);draw()}});for(const [v,t] of SNAPS)snapSel.append(E('option',{value:String(v),text:t}));
  const zoom=E('div',{class:'dawZoom',role:'group','aria-label':'拡大・縮小'},E('button',{type:'button',class:'dawBtn',text:'−','aria-label':'縮小',onclick:()=>zoomBy(1/1.4)}),E('button',{type:'button',class:'dawBtn',text:'＋','aria-label':'拡大',onclick:()=>zoomBy(1.4)}));
  const ur=E('div',{class:'dawUndo',role:'group'},E('button',{type:'button',class:'dawBtn',id:'dawUndo',text:'↶','aria-label':'元に戻す',onclick:undo}),E('button',{type:'button',class:'dawBtn',id:'dawRedo',text:'↷','aria-label':'やり直す',onclick:redo}));
- const right=E('div',{class:'dawRight'},E('button',{type:'button',class:'dawBtn dawWide',id:'dawExport','aria-label':'書き出す',onclick:exportMix},'⬇',E('span',{class:'dawExpTxt',text:'書き出す'})),E('button',{type:'button',class:'dawBtn',id:'dawClose','aria-label':'閉じる',text:'×',onclick:close}));
+ const right=E('div',{class:'dawRight'},E('button',{type:'button',class:'dawBtn',id:'dawSessBtn','aria-label':LL('セッションビュー','Session view'),'aria-pressed':'false',text:'▦',title:LL('セッションビュー（マスを押して鳴らす）','Session view (tap slots to play)'),onclick:()=>sessToggle()}),E('button',{type:'button',class:'dawBtn dawWide',id:'dawExport','aria-label':'書き出す',onclick:exportMix},'⬇',E('span',{class:'dawExpTxt',text:'書き出す'})),E('button',{type:'button',class:'dawBtn',id:'dawClose','aria-label':'閉じる',text:'×',onclick:close}));
  top.append(proj,tp,pos,bpm,E('label',{class:'dawSnapL'},E('span',{class:'micro',text:'グリッド'}),snapSel),zoom,ur,right);
  // ブラウザー
  const br=E('aside',{class:'dawBrowser',id:'dawBrowser','aria-label':'音を選ぶ'});
@@ -280,7 +280,8 @@ function build(){if(root)return;
  // 下：選んだクリップ
  const ins=E('div',{class:'dawInspector',id:'dawInspector'});
  const status=E('p',{class:'dawStatus micro',id:'dawStatus',role:'status','aria-live':'polite'});
- root.append(top,E('div',{class:'dawBody'},br,arr),ins,status);document.body.append(root);
+ const sess=E('div',{class:'dawSess',id:'dawSess'});
+ root.append(top,E('div',{class:'dawBody'},br,arr,sess),ins,status);document.body.append(root);
  cx2=cv.getContext('2d');bindCanvas();new ResizeObserver(()=>{resize();draw()}).observe(tl);
  tl.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('text/saww-src')){e.preventDefault();e.dataTransfer.dropEffect='copy'}});
  tl.addEventListener('drop',async e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const d=e.dataTransfer.getData('text/saww-src');
@@ -291,7 +292,7 @@ function build(){if(root)return;
 let browserTab='rec';
 // v1.18 指（iPhone・iPad）ではカードをドラッグ可能にしない：iOS では draggable が横スクロールの指の動きを取ってしまうため。指は「押して置く」
 const FINE=(()=>{try{return matchMedia('(pointer:fine)').matches}catch(e){return true}})();
-function renderBrowser(){const list=$('dawList');if(!list)return;list.textContent='';for(const b of root.querySelectorAll('.dawTabs button'))b.setAttribute('aria-selected',String(b.dataset.tab===browserTab));
+function renderBrowser(){const list=$('dawList');if(!list)return;root.classList.toggle('dawPlacing',!!placing);list.textContent='';for(const b of root.querySelectorAll('.dawTabs button'))b.setAttribute('aria-selected',String(b.dataset.tab===browserTab));
  const q=($('dawSearch').value||'').trim().toLowerCase();const items=[];
  try{if(browserTab==='rec')for(const r of recordings)items.push({s:{t:'rec',id:r.id},n:srcName({t:'rec',id:r.id}),sub:(r.location||'')+' · '+r.license,ok:srcRights({t:'rec',id:r.id})});
   else if(browserTab==='inst'){const by={};for(const m of instrumentSamples)(by[m.kind]=by[m.kind]||[]).push(m);for(const [k,ms] of Object.entries(by)){items.push({s:{t:'notes',id:k},n:kindName(k)+' ♪',sub:LL('打ち込み（ピアノロール）','Piano roll'),ok:true});for(const m of ms.sort((a,b)=>a.midi-b.midi))items.push({s:{t:'inst',id:m.id},n:srcName({t:'inst',id:m.id}),sub:m.license,ok:true})}}
@@ -305,8 +306,8 @@ function renderBrowser(){const list=$('dawList');if(!list)return;list.textConten
  for(const it of items){if(q&&!(it.n+' '+it.sub).toLowerCase().includes(q))continue;const b=E('button',{type:'button',class:'dawItem'+(placing&&JSON.stringify(placing)===JSON.stringify(it.s)?' on':''),role:'option',draggable:FINE?'true':null,disabled:!it.ok||undefined},E('strong',{text:it.n,'data-i18n-skip':true}),E('span',{class:'micro',text:it.sub,'data-i18n-skip':true}));
   b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/saww-src',JSON.stringify(it.s));e.dataTransfer.effectAllowed='copy'});
   b.addEventListener('click',()=>{/* v1.18 1回目：試聴して置く場所を待つ。同じ音をもう一度：録音待機のトラックの再生位置にすぐ置く（iPhone で最短の2タップ） */
-   if(placing&&JSON.stringify(placing)===JSON.stringify(it.s)){placing=null;placeAtPlayhead(it.s);renderBrowser();return}
-   placing=it.s;prelisten(it.s);setStatus(LL('置きたい場所を押す ・ もう一度押すと再生位置に置きます','Tap where to place it · tap the sound again to drop it at the playhead'));renderBrowser()});list.append(b)}
+   if(placing&&JSON.stringify(placing)===JSON.stringify(it.s)){placing=null;sessOn?sPlaceFirst(it.s):placeAtPlayhead(it.s);renderBrowser();return}
+   placing=it.s;prelisten(it.s);setStatus(sessOn?LL('置きたいマスを押す ・ もう一度押すと空いたマスに置きます','Tap a slot to place it · tap the sound again to drop it in a free slot'):LL('置きたい場所を押す ・ もう一度押すと再生位置に置きます','Tap where to place it · tap the sound again to drop it at the playhead'));renderBrowser()});list.append(b)}
  if(browserTab==='mine'&&!items.length)list.append(E('p',{class:'micro',text:'録音した音・読み込んだ音がここに出ます。'}))}
 let mineCache=[];async function refreshMine(){try{const d=await db();mineCache=await new Promise(res=>{const out=[];const c=d.transaction('audio').objectStore('audio').openCursor();c.onsuccess=()=>{const cur=c.result;if(cur){const v=cur.value;out.push({id:cur.key,name:v.name||cur.key,len:v.ch[0].length/v.sr,prov:v.prov||null});cur.continue()}else res(out)};c.onerror=()=>res(out)})}catch(e){}}
 let pre=null;async function prelisten(s){try{ensureAudio();wake();const src=await resolveSrc(s);const b=await loadSrc(src);if(pre)try{pre.stop()}catch(e){}pre=ctx.createBufferSource();const g=ctx.createGain();g.gain.value=.7;pre.buffer=b;pre.connect(g);g.connect(bus);pre.start(ctx.currentTime+.02,0,Math.min(4,b.duration))}catch(e){}}
@@ -416,7 +417,7 @@ function pianoRoll(c){const k=c.src.id,[rlo,rhi]=kindRange(k);let v=prView.get(c
  const box=E('div',{class:'dawPR'},bar,wrap,E('p',{class:'micro',text:LL('空いた所を押すと音符、音符を押すと消えます。ドラッグで動かし、右端で長さを変えます。左の鍵盤を押すと音を確かめられます','Tap an empty cell for a note, tap a note to remove it. Drag to move, drag its right end to resize. Tap the keys on the left to listen')}));
  requestAnimationFrame(()=>{paintPR();wrap.scrollLeft=v.sl});prRepaint=paintPR;return box}
 let prRepaint=null;
-function renderInspector(){const box=$('dawInspector');if(!box)return;box.textContent='';const cs=P.clips.filter(c=>sel.has(c.id));
+function renderInspector(){const box=$('dawInspector');if(!box)return;box.textContent='';if(sessOn){sessInspector(box);return}const cs=P.clips.filter(c=>sel.has(c.id));
  if(!cs.length&&fxTrack&&renderFx(box))return;if(cs.length&&fxTrack){fxTrack=null;renderHeads()}if(autoTrack&&renderAuto(box))return;
  if(!cs.length){box.append(E('p',{class:'micro',text:P.clips.length?'クリップを押すと、ここで音量・フェード・ピッチなどを変えられます。':'左の一覧から音をタイムラインへ。● で、いま鳴っている SAE の音を録れます。'}));return}
  const c=cs[0];
@@ -436,7 +437,7 @@ function renderInspector(){const box=$('dawInspector');if(!box)return;box.textCo
    c.src.t==='notes'?null:E('button',{type:'button',class:'dawBtn dawWide','aria-pressed':String(!!c.loop),text:'⟲ ループ',onclick:()=>{touch();for(const x of cs)x.loop=!c.loop;after()}}),
    c.src.t==='notes'?null:E('button',{type:'button',class:'dawBtn dawWide','aria-pressed':String(!!c.rev),text:'⇄ 逆再生',onclick:()=>{touch();for(const x of cs)x.rev=!c.rev;after()}}),
    c.src.t==='notes'?null:E('button',{type:'button',class:'dawBtn dawWide dawWarpBtn','aria-pressed':String(!!c.warp),text:'⏱ テンポに合わせる',title:LL('音の高さを変えずに、BPM に合わせて伸び縮み','Stretch to the BPM without changing pitch'),onclick:()=>{touch();for(const x of cs){if(x.warp)delete x.warp;else x.warp={bpm:P.bpm}}after()}}),
-   E('button',{type:'button',class:'dawBtn dawWide',text:'✂ 分割',onclick:split}),E('button',{type:'button',class:'dawBtn dawWide',text:'⧉ 複製',onclick:dup}),c.src.t==='notes'?null:E('button',{type:'button',class:'dawBtn dawWide',text:'→ サンプラー',title:'このクリップの区間をサンプラーのパッドへ',onclick:()=>clipToSampler(c)}),E('button',{type:'button',class:'dawBtn dawWide dawDanger',text:'削除',onclick:del})))}
+   E('button',{type:'button',class:'dawBtn dawWide',text:'✂ 分割',onclick:split}),E('button',{type:'button',class:'dawBtn dawWide',text:'⧉ 複製',onclick:dup}),cs.length===1?E('button',{type:'button',class:'dawBtn dawWide',id:'dawToSess',text:LL('▦ セッションへ','▦ To session'),title:LL('このクリップを、セッションのこのトラックの空いたマスへ','Copy this clip into a free session slot on its track'),onclick:()=>clipToSess(c)}):null,c.src.t==='notes'?null:E('button',{type:'button',class:'dawBtn dawWide',text:'→ サンプラー',title:'このクリップの区間をサンプラーのパッドへ',onclick:()=>clipToSampler(c)}),E('button',{type:'button',class:'dawBtn dawWide dawDanger',text:'削除',onclick:del})))}
 // 素材の長さが 2 のべき乗の小節数になるテンポを選ぶ（ループ素材をそのまま BPM に乗せる）
 async function warpFit(cs){touch();for(const c of cs){if(!c.warp)continue;let b;try{b=await loadSrc(c.src)}catch(e){continue}const dur=Math.max(.05,b.duration-(c.off||0));
  let bars=Math.pow(2,Math.round(Math.log2(Math.max(1e-3,dur*P.bpm/60/P.sig))));let v=bars*P.sig*60/dur;while(v>300&&bars>1){bars/=2;v/=2}while(v<30){bars*=2;v*=2}
@@ -455,7 +456,7 @@ function projMenu(){const m=E('div',{class:'dawMenu',role:'menu'});const item=(t
  item('複製する',async()=>{await save();const c=JSON.parse(JSON.stringify(P));c.id=newId();c.name=P.name+LL(' のコピー',' copy');P=c;dirty=true;await save();renderAll()});
  item('このプロジェクトを消す',async()=>{if(m.dataset.c!=='1'&&!confirm(LL('このプロジェクトを消しますか？（録った音は残ります）','Delete this project? (recorded audio is kept)')))return;stop();await idb('projects','del',P.id);const all=await idb('projects','all');P=all[0]?Object.assign(blank(),all[0]):blank();hist=[];fut=[];renderAll()});
  const b=$('dawProjMenu');b.after(m);setTimeout(()=>document.addEventListener('pointerdown',function f(e){if(!m.contains(e.target)){m.remove();document.removeEventListener('pointerdown',f)}}),0)}
-function renderAll(){if(!root)return;renderHeads();renderInspector();renderBrowser();renderProjects();transportUI();updateUndo();resize();draw()}
+function renderAll(){if(!root)return;renderSess();renderHeads();renderInspector();renderBrowser();renderProjects();transportUI();updateUndo();resize();draw()}
 // ───────── 描く ─────────
 function resize(){if(!cv)return;const r=cv.parentElement.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);W=Math.max(100,r.width);H=Math.max(80,r.height);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px'}
 function draw(){if(!open||!cx2)return;cancelAnimationFrame(rafId);rafId=requestAnimationFrame(paint)}
@@ -564,6 +565,98 @@ function keys(e){if(e.target.closest('input,select,textarea')&&e.key!=='Escape')
  else if(k==='+'||k==='='){zoomBy(1.4)}else if(k==='-'||k==='_'){zoomBy(1/1.4)}else if(k==='Home'){P.playhead=0;scrollX=0;draw()}
  else if((k==='ArrowLeft'||k==='ArrowRight')&&sel.size){e.preventDefault();touch();const d=(k==='ArrowLeft'?-1:1)*(P.snap||.25)*(e.shiftKey?P.sig:1);for(const c of P.clips)if(sel.has(c.id))c.start=Math.max(0,c.start+d);after()}
  else if((k==='ArrowUp'||k==='ArrowDown')&&sel.size){e.preventDefault();touch();const d=k==='ArrowUp'?-1:1;for(const c of P.clips)if(sel.has(c.id)){const i=P.tracks.findIndex(t=>t.id===c.tr);c.tr=P.tracks[clamp(i+d,0,P.tracks.length-1)].id}after()}}
+// ───────── v1.24 セッションビュー（マスを押して鳴らす。列＝トラック、行＝シーン。押すと次の小節の頭から、決めた小節数で繰り返す）─────────
+// 鳴らす部品はアレンジと同じ（playClip → トラックの g → エフェクト → パン → 音量 → ミュート）。アレンジの再生とは同時に鳴らさない（片方を始めると、もう片方は止まる）。
+// 「● アレンジに録る」：鳴らしたマスを、鳴らした小節の位置のままアレンジのクリップとして書き込む（止めた時にまとめて 1 回の「元に戻す」）。
+const LX=(j,e)=>{try{return window.__i18n&&__i18n.get()!=='ja'?e:j}catch(er){return j}};/* つないだ文（辞書で訳せない）用 */
+const SBARS=[1,2,4,8,16],SMAXN=32;let sessOn=false,sessSel=null,S=null,sRecArm=false;
+const sd=()=>P.sess||(P.sess={n:8,cells:{}});
+const cKey=(t,i)=>t+':'+i,cellLen=c=>b2s(c.bars*P.sig);
+const barsFor=sec=>SBARS.find(x=>x>=s2b(sec)/P.sig-.05)||16;
+const sCyc=(c,L)=>Object.assign({},c,{len:L==null?cellLen(c):L});
+function cellFromClip(c){const x=JSON.parse(JSON.stringify(c));delete x.id;delete x.tr;delete x.start;x.bars=barsFor(c.len);return x}
+// マスの音が実際に鳴る長さ（ループでない音は、素材の終わりまで）
+function sAvail(c,L){if(c.loop||c.src.t==='notes')return L;const cy=sCyc(c,L),b=c.warp?warpGet(cy):bufs.get(keyOf(c.src));if(!b)return L;const F=c.warp?warpF(cy):1;return Math.max(.02,Math.min(L,(b.duration-(c.off||0)*F)/Math.pow(2,(c.st||0)/12)))}
+const sBeat=t=>s2b(t-S.t0);
+function sClock(){ensureAudio();wake();if(run)stop();mixUpdate();if(S)return false;const t0=ctx.currentTime+.06;S={t0,tr:{},drain:[],timer:setInterval(sTick,25),rec:null};if(sRecArm)S.rec={b0:sRecB0(),sb0:0,clips:[]};return true}
+const sNextBar=()=>S.t0+b2s(Math.ceil(sBeat(ctx.currentTime+.03)/P.sig-1e-9)*P.sig);
+const sRecB0=()=>Math.max(0,Math.round(P.playhead/P.sig)*P.sig);
+// list：[[トラックid, マスのキー（null＝止める）]]。全部を同じ小節の頭で切り替える
+async function sLaunch(list){const cs=list.map(([,k])=>k&&sd().cells[k]).filter(Boolean);
+ try{await Promise.all(cs.map(async c=>{await loadSrc(c.src);if(c.warp)await warpPrep(sCyc(c))}))}catch(e){setStatus(LL('この音を読み込めませんでした','Could not load this sound'));return}
+ const fresh=sClock(),at=fresh?S.t0:sNextBar();
+ for(const [t,k] of list){sCut(t,at);if(k&&sd().cells[k])S.tr[t]={t,key:k,start:at,next:at,end:Infinity,v:[],recs:[]}}sTick();sUI()}
+function sKill(v,at){const g=v.g.gain,now=ctx.currentTime;try{if(v.at>=at-1e-4){g.cancelScheduledValues(0);g.setValueAtTime(0,now);v.src.stop(now)}else{if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(at);else g.cancelScheduledValues(at+1e-4);g.setTargetAtTime(0,at,.006);v.src.stop(at+.06)}}catch(e){}}
+// トラック t を時刻 at で止める（そこまでは鳴らし続ける）
+function sCut(t,at){const o=S&&S.tr[t];if(!o)return;delete S.tr[t];o.end=Math.min(o.end,at);for(const v of o.v)sKill(v,at);
+ if(S.rec)for(const r of o.recs){if(r._T>=at-1e-6){const i=S.rec.clips.indexOf(r);if(i>=0)S.rec.clips.splice(i,1)}else r.len=Math.min(r.len,at-r._T)}
+ if(o.next<o.end)S.drain.push(o)}
+function sTick(){if(!S)return;const now=ctx.currentTime,hor=now+.3;
+ for(const st of Object.values(S.tr).concat(S.drain)){const c=sd().cells[st.key],tr=P.tracks.find(x=>x.id===st.t);if(!c||!tr){if(S.tr[st.t]===st)sCut(st.t,now);else st.end=Math.min(st.end,now);continue}
+  while(st.next<hor&&st.next<st.end-1e-4){const L=cellLen(c),cy=sCyc(c,L),T=st.next;st.next+=L;
+   if(!bufs.has(keyOf(c.src))){loadSrc(c.src).catch(()=>{});continue}if(c.warp&&!warpGet(cy)){warpPrep(cy).catch(()=>{});continue}
+   const d=Math.min(L,st.end-T),u=Math.max(0,now-T);if(d-u<=.01)continue;const v=playClip(cy,T+u,u,d-u,trackNode(tr).g);if(v){v.at=T;st.v.push(v);if(st.v.length>48)st.v.shift()}
+   if(S.rec&&sBeat(T)>=S.rec.sb0-1e-6){const r=JSON.parse(JSON.stringify(cy));delete r.bars;Object.assign(r,{id:newId(),tr:st.t,start:S.rec.b0+sBeat(T)-S.rec.sb0,len:Math.min(d,sAvail(c,L)),_T:T});S.rec.clips.push(r);st.recs.push(r);if(st.recs.length>8)st.recs.shift()}}}
+ S.drain=S.drain.filter(st=>st.end>now&&st.next<st.end-1e-4);
+ if(!Object.keys(S.tr).length&&!S.drain.length){sRecEnd();clearInterval(S.timer);S=null}sUI()}
+function sStop(t){if(!S||!S.tr[t])return;sCut(t,sNextBar());sUI()}
+function sStopAll(){if(!S)return;const at=sNextBar();for(const t of Object.keys(S.tr))sCut(t,at);sUI()}
+// すぐに全部止める（アレンジの再生を始めた時・閉じた時）
+function sHalt(){if(!S)return;const now=ctx.currentTime;for(const st of Object.values(S.tr).concat(S.drain)){for(const v of st.v)sKill(v,now);st.end=Math.min(st.end,now)}sRecEnd();clearInterval(S.timer);S=null;sUI()}
+function sScene(i){const D=sd();sLaunch(P.tracks.map(t=>[t.id,D.cells[cKey(t.id,i)]?cKey(t.id,i):null]))}
+const sRecOn=()=>!!(S&&S.rec)||sRecArm;
+function sRecToggle(){if(sRecOn()){sRecArm=false;sRecEnd();sUI();return}sRecArm=true;if(S)S.rec={b0:sRecB0(),sb0:Math.ceil(sBeat(ctx.currentTime+.03)/P.sig-1e-9)*P.sig,clips:[]};
+ sUI();setStatus(LL('アレンジに録っています。マスを押して演奏し、もう一度 ● で止めます','Recording to the arrangement. Launch slots, then press ● again to stop'))}
+function sRecEnd(){sRecArm=false;const r=S&&S.rec;if(!r)return;S.rec=null;const now=ctx.currentTime,cs=r.clips.filter(c=>c._T<now-1e-3);
+ for(const c of cs){c.len=Math.min(c.len,now-c._T);delete c._T}if(!cs.length){setStatus(LL('アレンジに録れたものはありません','Nothing was recorded to the arrangement'));return}
+ touch();P.clips.push(...cs);P.playhead=Math.ceil(Math.max(...cs.map(clipEndB))/P.sig-1e-6)*P.sig;after();setStatus(LX('アレンジに録りました：'+cs.length+' 個のクリップ','Recorded to the arrangement: '+cs.length+' clips'))}
+// マスに音を置く
+async function sFill(t,i,s){if(s.t==='notes'){setStatus(LL('打ち込みは、アレンジで音符を書いてから「▦ セッションへ」で送ってください','Write notes in the arrangement, then send the clip with “▦ To session”'));return}
+ try{const src=await resolveSrc(s),b=await loadSrc(src);const x=src.clip||{};delete src.clip;const c={src,off:0,gain:1,fi:.005,fo:.03,loop:false,rev:false,st:0,...x};c.len=x.len||Math.min(b.duration,600);c.bars=barsFor(c.len);
+  touch();sd().cells[cKey(t,i)]=c;sessSel=cKey(t,i);after();setStatus(LL('置きました。マスを押すと次の小節から鳴ります','Placed. Tap the slot to play it from the next bar'))}catch(e){setStatus(LL('この音を読み込めませんでした','Could not load this sound'))}}
+function sFreeScene(t){const D=sd();for(let i=0;i<SMAXN;i++)if(!D.cells[cKey(t,i)]){if(i>=D.n)D.n=i+1;return i}return -1}
+function sPlaceFirst(s){const tr=P.tracks.find(t=>t.arm)||P.tracks[0];if(!tr)return;const i=sFreeScene(tr.id);if(i<0){setStatus(LL('空いているマスがありません','No free slot'));return}sFill(tr.id,i,s)}
+function clipToSess(c){const i=sFreeScene(c.tr);if(i<0){setStatus(LL('空いているマスがありません','No free slot'));return}touch();sd().cells[cKey(c.tr,i)]=cellFromClip(c);sessSel=cKey(c.tr,i);after();setStatus(LX('セッションのシーン '+(i+1)+' に送りました','Sent to session scene '+(i+1)))}
+function cellToArr(k){const c=sd().cells[k];if(!c)return;const t=k.split(':')[0],L=cellLen(c),x=JSON.parse(JSON.stringify(c));delete x.bars;touch();const n={...x,id:newId(),tr:t,start:sRecB0(),len:sAvail(c,L)};P.clips.push(n);sel=new Set([n.id]);after();setStatus(LL('アレンジの再生位置に置きました','Placed at the arrangement playhead'))}
+function cellTap(t,i){const k=cKey(t,i),c=sd().cells[k];
+ if(placing){const s=placing;placing=null;renderBrowser();sFill(t,i,s);return}
+ if(!c){sessSel=null;renderInspector();renderSess();setStatus(LL('下の一覧から音を選んで、このマスを押すと置けます','Pick a sound below, then tap this slot to place it'));return}
+ sessSel=k;for(const b of root.querySelectorAll('.dawCell'))b.classList.toggle('sel',b.dataset.key===k);renderInspector();sLaunch([[t,k]])}
+function sessToggle(on){sessOn=on==null?!sessOn:!!on;root.classList.toggle('sessOn',sessOn);$('dawSessBtn').setAttribute('aria-pressed',String(sessOn));renderSess();renderInspector();if(!sessOn){resize();draw()}}
+function renderSess(){const box=$('dawSess');if(!box||!sessOn)return;box.textContent='';const D=sd();
+ const bar=E('div',{class:'dawSessBar'},
+  E('button',{type:'button',class:'dawBtn dawWide',id:'dawSessStop',text:LL('■ 全部止める','■ Stop all'),onclick:sStopAll}),
+  E('button',{type:'button',class:'dawBtn dawWide dawSessRec',id:'dawSessRec','aria-pressed':String(sRecOn()),text:LL('● アレンジに録る','● Record to arrangement'),onclick:sRecToggle}),
+  E('span',{class:'micro dawSessHint',text:LL('マスを押すと、次の小節の頭から鳴ります','Slots start at the next bar')}));
+ const g=E('div',{class:'dawSessGrid',role:'grid','aria-label':LL('セッション','Session'),style:'--nt:'+P.tracks.length});
+ g.append(E('div',{class:'dawSCorner'}));for(const t of P.tracks)g.append(E('div',{class:'dawSTh',style:'--tc:'+t.color,'data-i18n-skip':true,text:t.name}));
+ for(let i=0;i<D.n;i++){g.append(E('button',{type:'button',class:'dawSScene','data-scene':String(i),'aria-label':LX('シーン '+(i+1)+' を鳴らす','Launch scene '+(i+1)),onclick:()=>sScene(i)},'▶',E('span',{'data-i18n-skip':true,text:String(i+1)})));
+  for(const t of P.tracks){const k=cKey(t.id,i),c=D.cells[k];
+   g.append(E('button',{type:'button',class:'dawCell'+(c?' has':'')+(sessSel===k?' sel':''),'data-key':k,style:'--tc:'+t.color,'aria-label':c?srcName(c.src):LL('空きのマス','Empty slot'),onclick:()=>cellTap(t.id,i)},
+    c?E('span',{class:'dawCellN','data-i18n-skip':true,text:srcName(c.src)}):E('span',{class:'dawCellE',text:'＋'}),c?E('span',{class:'dawCellB','data-i18n-skip':true,text:c.bars+LX(' 小節',c.bars>1?' bars':' bar')+(c.loop?' ⟲':'')+(c.warp?' ⏱':'')}):null,c?E('i',{class:'dawCellP'}):null))}}
+ g.append(E('button',{type:'button',class:'dawSScene dawSAdd',id:'dawSessAdd',text:'＋','aria-label':LL('シーンを足す','Add scene'),disabled:D.n>=SMAXN||undefined,onclick:()=>{touch();sd().n=Math.min(SMAXN,sd().n+1);after()}}));
+ for(const t of P.tracks)g.append(E('button',{type:'button',class:'dawSStop','data-tr':t.id,'aria-label':LL('このトラックを止める','Stop this track'),text:'■',onclick:()=>sStop(t.id)}));
+ box.append(bar,E('div',{class:'dawSessWrap'},g));sUI()}
+function sUI(){if(!root||!sessOn)return;const box=$('dawSess');if(!box)return;const now=ctx?ctx.currentTime:0,act={},q={},on=new Set();
+ if(S){for(const st of S.drain)if(now<st.end){act[st.key]=st;on.add(st.t)}for(const st of Object.values(S.tr)){if(now>=st.start){act[st.key]=st;on.add(st.t)}else q[st.key]=st}}
+ for(const b of box.querySelectorAll('.dawCell')){const k=b.dataset.key,a=act[k],c=sd().cells[k];b.classList.toggle('on',!!a);b.classList.toggle('q',!!q[k]);if(a&&c){const L=cellLen(c);b.style.setProperty('--p',(((now-a.start)%L+L)%L/L).toFixed(3))}}
+ for(const b of box.querySelectorAll('.dawSStop'))b.classList.toggle('on',on.has(b.dataset.tr));const rb=$('dawSessRec');if(rb)rb.setAttribute('aria-pressed',String(sRecOn()))}
+function sessInspector(box){const k=sessSel,c=k&&sd().cells[k];
+ if(!c){box.append(E('p',{class:'micro',text:LL('下の一覧で音を押してからマスを押すと置けます。置いたマスを押すと次の小節から繰り返し鳴ります。左の ▶ で、その行（シーン）を全部いっしょに鳴らします。','Tap a sound below, then a slot to place it. Tap a filled slot to loop it from the next bar. ▶ on the left launches the whole row (scene).')}));return}
+ const t=k.split(':')[0],tr=P.tracks.find(x=>x.id===t);
+ const ch=f=>{touch();f();if(c.warp)warpPrep(sCyc(c)).catch(()=>{});after()};
+ const mk=(lab,get,set,min,max,step,show)=>{const o=E('output',{'data-i18n-skip':true,text:show(get())});return E('label',{class:'dawNum'},E('span',{text:lab}),E('input',{type:'range',min:String(min),max:String(max),step:String(step),value:String(get()),'aria-label':lab,oninput:e=>{set(Number(e.target.value));o.textContent=show(get())},onchange:()=>{touch();if(c.warp)warpPrep(sCyc(c)).catch(()=>{})}}),o)};
+ const seg=E('div',{class:'dawSegs',role:'group','aria-label':LL('小節数','Bars')},E('span',{class:'micro',text:LL('小節','Bars')}));
+ for(const b of SBARS)seg.append(E('button',{type:'button',class:'dawBtn','aria-pressed':String(c.bars===b),'data-bars':String(b),text:String(b),onclick:()=>ch(()=>{c.bars=b})}));
+ const nt=c.src.t==='notes';
+ box.append(E('div',{class:'dawInsHead'},E('strong',{text:srcName(c.src),'data-i18n-skip':true}),E('span',{class:'micro','data-i18n-skip':true,text:(tr?tr.name:'')+' · '+LX('シーン ','Scene ')+(Number(k.split(':')[1])+1)})),seg,
+  E('div',{class:'dawInsGrid'},mk(LL('音量','Volume'),()=>Math.round((c.gain??1)*100),v=>c.gain=v/100,0,200,1,v=>v+'%'),mk(LL('ピッチ','Pitch'),()=>c.st||0,v=>c.st=v,-24,24,1,v=>(v>0?'+':'')+v+' st')),
+  E('div',{class:'dawInsBtns'},...[
+   nt?null:E('button',{type:'button',class:'dawBtn dawWide','aria-pressed':String(!!c.loop),text:LL('⟲ ループ','⟲ Loop'),onclick:()=>ch(()=>{c.loop=!c.loop})}),
+   nt?null:E('button',{type:'button',class:'dawBtn dawWide dawWarpBtn','aria-pressed':String(!!c.warp),text:LL('⏱ テンポに合わせる','⏱ Fit to tempo'),onclick:()=>ch(()=>{if(c.warp)delete c.warp;else c.warp={bpm:P.bpm}})}),
+   nt?null:E('button',{type:'button',class:'dawBtn dawWide','aria-pressed':String(!!c.rev),text:LL('⇄ 逆再生','⇄ Reverse'),onclick:()=>ch(()=>{c.rev=!c.rev})}),
+   E('button',{type:'button',class:'dawBtn dawWide',id:'dawCellToArr',text:LL('→ アレンジへ','→ To arrangement'),onclick:()=>cellToArr(k)}),
+   E('button',{type:'button',class:'dawBtn dawWide dawDanger',id:'dawCellDel',text:LL('削除','Delete'),onclick:()=>{if(S&&S.tr[t]&&S.tr[t].key===k)sCut(t,ctx.currentTime);touch();delete sd().cells[k];sessSel=null;after()}})].filter(Boolean)))}
 // ───────── 開く・閉じる ─────────
 let lastFocus=null;
 // v1.04 DAWW は PRO の機能（オーナー 2026-12-04）。年末の全機能無料開放（open）・管理者・テスト版（beta）でも使える。
@@ -571,7 +664,7 @@ function dawAllowed(){let p='beta';try{p=window.sawwEntitlement?window.sawwEntit
 function dawNeedPro(){const n=$('dawLockNote');if(n){n.hidden=false}try{const a=$('planAccount')||$('plansSection');if(a)a.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}}
 async function openDaw(){if(!dawAllowed()){dawNeedPro();return}build();if(!P.loaded){try{const last=localStorage.getItem('saww.daw.last');const x=last&&await idb('projects','get',last);if(x)P=Object.assign(blank(),x)}catch(e){}P.loaded=true}
  lastFocus=document.activeElement;open=true;root.hidden=false;document.documentElement.classList.add('dawOpen');await refreshMine();refreshShelves();renderAll();for(const c of P.clips)loadSrc(c.src).catch(()=>{});setTimeout(()=>$('dawPlay').focus(),30)}
-function close(){if(!root)return;stop();save();open=false;root.hidden=true;document.documentElement.classList.remove('dawOpen');if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+function close(){if(!root)return;stop();sHalt();save();open=false;root.hidden=true;document.documentElement.classList.remove('dawOpen');if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 document.addEventListener('saww:lang',()=>{if(root&&open)renderAll()});
 // 入口：スタジオの欄に「DAWW」を置く
 function launcher(){const st=$('studioGroup');if(!st||$('dawLauncher'))return;const card=E('section',{class:'dawLauncher',id:'dawLauncher'},
@@ -580,5 +673,6 @@ function launcher(){const st=$('studioGroup');if(!st||$('dawLauncher'))return;co
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',launcher);else launcher();
 try{if(new URLSearchParams(location.search).get('open')==='daw')setTimeout(openDaw,700)}catch(e){}
 window.__daw={open:openDaw,close,active:()=>!!run||!!rec,state:()=>P,play:()=>start(),stop,record:recStart,recStop,add:async(s,trIndex,beat)=>{const src=await resolveSrc(s);const b=await loadSrc(src);touch();const x=src.clip;delete src.clip;const c={id:newId(),tr:P.tracks[trIndex||0].id,start:beat||0,src,off:0,len:b.duration,gain:1,fi:.01,fo:.03,loop:false,rev:false,st:0,...(x||{})};P.clips.push(c);after();return c.id},
- select:ids=>{sel=new Set(ids);renderInspector();draw()},split,dup,del,undo,redo,exportMix,pos:posB,save,_tick:()=>tick(),zoom:zoomBy,keys,pads:()=>typeof smp!=='undefined'?smp.pads:null,fxCatalog,fxTrack:id=>{fxTrack=id;sel.clear();renderHeads();renderInspector()},autoTrack:(id,k)=>{autoTrack=id;if(k)autoParam=k;fxTrack=null;sel.clear();renderHeads();renderInspector();draw()},autoAt,kindName,setLt:v=>{P.lt=v},stretch:async(a,F,sr)=>Array.from((await wsola([Float32Array.from(a)],F,sr))[0]),warpReady:()=>Promise.all(P.clips.filter(c=>c.warp).map(warpPrep)).then(()=>true),trackGain:id=>{const n=tn.get(id);return n?n.av.gain.value:null},toSampler:clipToSampler,shelves:refreshShelves};
+ select:ids=>{sel=new Set(ids);renderInspector();draw()},split,dup,del,undo,redo,exportMix,pos:posB,save,_tick:()=>tick(),zoom:zoomBy,keys,pads:()=>typeof smp!=='undefined'?smp.pads:null,fxCatalog,fxTrack:id=>{fxTrack=id;sel.clear();renderHeads();renderInspector()},autoTrack:(id,k)=>{autoTrack=id;if(k)autoParam=k;fxTrack=null;sel.clear();renderHeads();renderInspector();draw()},autoAt,kindName,setLt:v=>{P.lt=v},stretch:async(a,F,sr)=>Array.from((await wsola([Float32Array.from(a)],F,sr))[0]),warpReady:()=>Promise.all(P.clips.filter(c=>c.warp).map(warpPrep)).then(()=>true),trackGain:id=>{const n=tn.get(id);return n?n.av.gain.value:null},toSampler:clipToSampler,shelves:refreshShelves,
+ sess:()=>({data:sd(),on:sessOn,sel:sessSel,running:!!S,t0:S?S.t0:null,tracks:S?Object.values(S.tr).map(x=>({t:x.t,key:x.key,start:x.start})):[],drain:S?S.drain.length:0,rec:S&&S.rec?S.rec.clips.length:null,now:ctx?ctx.currentTime:0}),sessView:sessToggle,sessFill:(ti,i,s)=>sFill(P.tracks[ti].id,i,s),sessLaunch:(ti,i)=>sLaunch([[P.tracks[ti].id,cKey(P.tracks[ti].id,i)]]),sessScene:sScene,sessStop:ti=>sStop(P.tracks[ti].id),sessStopAll:sStopAll,sessRec:sRecToggle,sessHalt:sHalt,trackLevel:ti=>{const n=tn.get(P.tracks[ti].id);if(!n)return 0;const x=new Float32Array(n.a.fftSize);n.a.getFloatTimeDomainData(x);let m=0;for(const v of x)m=Math.max(m,Math.abs(v));return m},clipToSess:id=>clipToSess(P.clips.find(c=>c.id===id))};
 })();

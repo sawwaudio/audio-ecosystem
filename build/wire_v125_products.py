@@ -5,7 +5,7 @@ ROOT=os.path.join(os.path.dirname(__file__),'..');P=os.path.join(ROOT,'index.htm
 HUB='https://sawwaudio.github.io/';UTM='utm_source=sae_app&amp;utm_medium=referral&amp;utm_campaign=products'
 BOX=(f'<nav class="footProducts" id="footProducts" aria-label="DAWW・AXIOM VISION">'
  f'<a href="{HUB}daww/?{UTM}" target="_blank" rel="noopener"><strong data-i18n-skip>DAWW</strong><span>SAE と SSA で作った音を、並べて曲にする</span></a>'
- f'<a href="{HUB}axiom-vision/?{UTM}" target="_blank" rel="noopener"><strong data-i18n-skip>AXIOM VISION</strong><span>鳴らしている音に反応して動く映像アプリ</span></a></nav>')
+ f'<a href="{HUB}axiom-vision/?{UTM}" target="_blank" rel="noopener"><strong data-i18n-skip>AXIOM VISION</strong><span>音を形にする映像アプリ</span></a></nav>')
 h=re.sub(r'<nav class="footProducts".*?</nav>','',h,flags=re.S)
 a='<div class="footApp" id="footApp">';assert h.count(a)==1;h=h.replace(a,BOX+a)
 CSS='<style id="ae-products-css">.footProducts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:100%}.footProducts a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;padding:10px 16px;border:1px solid var(--edge);border-radius:12px;color:var(--ink);text-decoration:none;box-sizing:border-box;max-width:100%}.footProducts strong{font-size:14px;letter-spacing:.04em;color:#e6c27a}.footProducts span{font-size:11.5px;opacity:.8}</style>'
@@ -16,7 +16,7 @@ JS=("<script id=\"ae-products-js\">(()=>{const f=()=>{let en=false;try{en=!!(win
  "document.addEventListener('saww:lang',()=>setTimeout(f,0));if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',f);else f()})()</script>")
 h=re.sub(r'<script id="ae-products-js">.*?</script>','',h,flags=re.S);h=h.replace('</body>',JS+'</body>',1)
 tag='<script id="ae-i18n">';A=h.index(tag);seg=h[A:]
-E={'SAE と SSA で作った音を、並べて曲にする':'Arrange what you make in SAE and SSA into a track','鳴らしている音に反応して動く映像アプリ':'Visuals that move with the sound you play'}
+E={'SAE と SSA で作った音を、並べて曲にする':'Arrange what you make in SAE and SSA into a track','音を形にする映像アプリ':'A visual app that gives sound a form'}
 q=lambda x:x.replace('\\','\\\\').replace("'","\\'")
 add=[k for k in E if "'"+q(k)+"':" not in seg]
 if add:

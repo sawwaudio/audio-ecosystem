@@ -14,7 +14,7 @@ let XL={};try{XL=JSON.parse(document.getElementById('ae-i18n-x').textContent)}ca
 function pickLang(v){v=String(v||'').toLowerCase();if(LANGS.includes(v))return v;const p=v.split(/[-_]/)[0];return LANGS.includes(p)?p:null}
 const EXACT={
 // v1.25
-'SAE と SSA で作った音を、並べて曲にする':'Arrange what you make in SAE and SSA into a track','鳴らしている音に反応して動く映像アプリ':'Visuals that move with the sound you play',
+'SAE と SSA で作った音を、並べて曲にする':'Arrange what you make in SAE and SSA into a track','音を形にする映像アプリ':'A visual app that gives sound a form',
 
 // v0.99 DAWW
 'セッションビュー':'Session view',

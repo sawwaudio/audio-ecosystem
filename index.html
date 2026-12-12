@@ -491,6 +491,8 @@ html.dawOpen{overflow:hidden}
 .daw .dawPRw{overflow-x:auto;overflow-y:hidden;border:1px solid #2e3833;border-radius:8px;-webkit-overflow-scrolling:touch}.daw .dawPRc{display:block;touch-action:none;margin:0;border:0;border-radius:0;max-width:none}
 /* v1.22 インスペクタが伸びすぎて、上のタイムラインと一覧を押しつぶさないように（中だけスクロール） */
 .daw .dawInspector{max-height:min(46vh,440px);overflow-y:auto;overscroll-behavior:contain}
+/* v1.23 書き出しの音量 */
+.daw .dawMenu .dawLtOn{color:#e6c27a}.daw .dawMenu .dawLtOn::before{content:'✓ '}
 </style>
 <style id="ae-brand-g">.brandLogo{border-radius:24%!important;box-shadow:none!important}</style>
 <style id="ae-tier-css">.pdCatItem.pdTierLocked{opacity:.62}.pdCatItem .pdTier{align-self:flex-start;font:700 10px/1.5 system-ui,sans-serif;letter-spacing:.08em;padding:1px 6px;border-radius:5px;background:rgba(230,194,122,.16);color:#e6c27a;margin-bottom:2px}.pdCard.pdLocked{opacity:.7}.pdLockNote{display:block;color:#e6c27a;margin-top:4px}</style>
@@ -5182,11 +5184,18 @@ async function exportMix(){const say=m=>setStatus(m);if(!P.clips.length){say(LL(
   if(pv)autoSeg(av.gain,pv,AP.vol.map,pre,T1,a,bEnd);if(pp)autoSeg(pn.pan,pp,AP.pan.map,pre,T1,a,bEnd);fxChain(t,oc,g,pn);pn.connect(av);av.connect(ob);
   for(const c of P.clips.filter(c=>c.tr===t.id)){if(!srcRights(c.src)){skipped.add(srcName(c.src));continue}const cs=c.start,ce=clipEndB(c);if(ce<=a||cs>=bEnd)continue;const from=Math.max(cs,a),to=Math.min(ce,bEnd);
    if(playClip(c,pre+b2s(from-a),b2s(from-cs),b2s(to-from),g,oc)&&c.src.t==='rec')used.set(c.src.id,true)}}
- let out=await oc.startRendering();if(pre){const k=Math.round(pre*sr),o2=new AudioBuffer({numberOfChannels:2,length:out.length-k,sampleRate:sr});for(let ch=0;ch<2;ch++)o2.copyToChannel(out.getChannelData(ch).subarray(k),ch);out=o2}let peak=0;for(let c=0;c<out.numberOfChannels;c++){const d=out.getChannelData(c);for(let i=0;i<d.length;i++){const x=d[i]<0?-d[i]:d[i];if(x>peak)peak=x}}const over=peak>=1;const wav=over?wavFloat(out):wav24(out);const dt=new Date(),pad=n=>String(n).padStart(2,'0'),base='saww_daw_'+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+'_'+pad(dt.getHours())+pad(dt.getMinutes());let blob=new Blob([wav],{type:'audio/wav'}),lufs='';
+ let out=await oc.startRendering();if(pre){const k=Math.round(pre*sr),o2=new AudioBuffer({numberOfChannels:2,length:out.length-k,sampleRate:sr});for(let ch=0;ch<2;ch++)o2.copyToChannel(out.getChannelData(ch).subarray(k),ch);out=o2}
+ /* v1.23 音量の目標（LUFS）：測って、全体の音量を 1 つの値だけ動かす。リミッター・コンプは使わない。ピークが −1 dBTP を超える時は、超えない所で止めて正直に伝える */
+ let ltNote='',ltProc=null;if(P.lt!=null){try{const C=await loadCore(),chs=[...Array(out.numberOfChannels)].map((_,i)=>out.getChannelData(i)),m0=C.createMeter(out.sampleRate,out.numberOfChannels);m0.push(chs,out.length);const r0=m0.finish();
+  if(isFinite(r0.integrated)){const want=P.lt-r0.integrated,room=LT_CEIL-r0.truePeakDb,gdb=Math.min(want,room),g=Math.pow(10,gdb/20);for(const d of chs)for(let i=0;i<d.length;i++)d[i]*=g;
+   ltProc={op:'gain',db:+gdb.toFixed(2),reason:'loudness-target',targetLufs:P.lt,ceilingDbtp:LT_CEIL,measuredLufs:+r0.integrated.toFixed(2)};
+   ltNote=gdb<want-.05?LL('目標 '+P.lt+' LUFS には届きません（ピークを '+LT_CEIL+' dBTP 以下に保つため。リミッターは使っていません）','Short of '+P.lt+' LUFS (kept true peak at or below '+LT_CEIL+' dBTP; no limiter used)'):LL('目標 '+P.lt+' LUFS に合わせました','Matched '+P.lt+' LUFS')}
+  else ltNote=LL('音が小さすぎて音量を測れません（そのまま書き出しました）','Too quiet to measure (exported as is)')}catch(e){ltNote=LL('音量を測れなかったので、そのまま書き出しました','Could not measure loudness; exported as is')}}
+ let peak=0;for(let c=0;c<out.numberOfChannels;c++){const d=out.getChannelData(c);for(let i=0;i<d.length;i++){const x=d[i]<0?-d[i]:d[i];if(x>peak)peak=x}}const over=peak>=1;const wav=over?wavFloat(out):wav24(out);const dt=new Date(),pad=n=>String(n).padStart(2,'0'),base='saww_daw_'+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+'_'+pad(dt.getHours())+pad(dt.getMinutes());let blob=new Blob([wav],{type:'audio/wav'}),lufs='';
  /* v1.17 DAWW のエンジンで BS.1770 の音量・true peak を測り、WAV に出どころ（sawm）を付ける。エンジンが読めない時は付けずに書き出す */
  try{const C=await loadCore();const m=C.createMeter(out.sampleRate,out.numberOfChannels);m.push([...Array(out.numberOfChannels)].map((_,i)=>out.getChannelData(i)),out.length);const r=m.finish();
   lufs=(isFinite(r.integrated)?r.integrated.toFixed(1)+' LUFS':'— LUFS')+' · TP '+r.truePeakDb.toFixed(1)+' dBTP';
-  blob=await C.packMaterial(blob,await provenanceFor(out,{used,skipped,useLoop,peak}))}catch(e){}
+  blob=await C.packMaterial(blob,await provenanceFor(out,{used,skipped,useLoop,peak,ltProc}))}catch(e){}if(ltNote)lufs=(lufs?lufs+' · ':'')+ltNote;
  dl(blob,base+'.wav');
  const lines=['saww audio ecosystem — '+P.name,'','使った録音 / Recordings used:'];for(const id of used.keys()){try{const r=recordings.find(x=>x.id===id);if(r){lines.push('- '+(r.title||r.jp)+' — '+r.author+' — '+r.license+' — '+r.url);if(typeof provenanceLines==='function')lines.push(...provenanceLines(r,'  '))}}catch(e){}}
  if(used.size&&typeof PROVENANCE_HEAD!=='undefined')lines.push('',...PROVENANCE_HEAD);
@@ -5216,13 +5225,13 @@ function inboxSub2(m){const r=inboxCheck.get(m.id);const app=m.from||'?';if(!r)r
  const rt=r.rights||{};return app+' · '+(r.verified?LL('検証済み・無劣化','verified, lossless'):LL('検証失敗','verification failed'))+(rt.commercial===false?LL(' · 商用不可',' · non-commercial'):'')+(rt.shareAlike?' · SA':'')}
 async function takeFromInbox(id){if(inboxTake.has(id))return inboxTake.get(id);const C=await loadCore();const m=await C.getMaterial(id);if(!m)throw Error('gone');const r=await importBlob(m.blob,(m.name||'material').replace(/\.[^.]+$/,''));inboxTake.set(id,r.id);refreshMine();return r.id}
 // 書き出しの出どころ（sawm）：使った録音・楽器・受け取った素材の権利と、mix の処理。受け取った素材の出どころは引き継ぐ
-async function provenanceFor(out,{used,skipped,useLoop,peak}){const sources=[];
+async function provenanceFor(out,{used,skipped,useLoop,peak,ltProc}){const sources=[];
  for(const id of used.keys()){const r=recordings.find(x=>x.id===id);if(r)sources.push({id:'sae:rec:'+id,title:r.title||r.jp||id,author:r.author,license:r.license||'unknown',url:r.url})}
  for(const c of P.clips){if(c.src.t==='notes'){const m=kindSamples(c.src.id)[0];if(m&&!sources.some(x=>x.id==='sae:notes:'+c.src.id))sources.push({id:'sae:notes:'+c.src.id,title:srcName(c.src),license:m.license||'CC0 1.0',url:m.sourceURL})}if(c.src.t==='inst'){const m=instrumentSamples.find(x=>x.id===c.src.id);if(m&&!sources.some(x=>x.id==='sae:inst:'+m.id))sources.push({id:'sae:inst:'+m.id,title:srcName(c.src),license:m.license||'CC0 1.0',url:m.sourceURL})}
   else if(c.src.t==='take'){const t=mineCache.find(x=>x.id===c.src.id);const ms=t&&t.prov&&t.prov.material&&t.prov.material.sources;if(ms)for(const x of ms)if(!sources.some(y=>y.id===x.id))sources.push(x)}}
  const solo=P.tracks.some(t=>t.solo);
  return {schema:'saww.material/1',id:'daww-'+Date.now().toString(36),from:{app:'DAWW',project:P.name||''},sources,
-  processing:[{op:'mix',tracks:P.tracks.filter(t=>!t.mute&&(!solo||t.solo)).length,clips:P.clips.length,excluded:[...skipped],peakDb:+(20*Math.log10(Math.max(peak,1e-9))).toFixed(2)}],
+  processing:[{op:'mix',tracks:P.tracks.filter(t=>!t.mute&&(!solo||t.solo)).length,clips:P.clips.length,excluded:[...skipped],peakDb:+(20*Math.log10(Math.max(peak,1e-9))).toFixed(2)}].concat(ltProc?[ltProc]:[]),
   music:Object.assign({bpm:P.bpm},useLoop?{loop:{start:0,end:out.length}}:{})}}
 function wav24(b){const ch=b.numberOfChannels,n=b.length,sr=b.sampleRate,bps=3,buf=new ArrayBuffer(44+n*ch*bps+(n*ch*bps&1)),v=new DataView(buf);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
  w(0,'RIFF');v.setUint32(4,36+n*ch*bps+(n*ch*bps&1),true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ch*bps,true);v.setUint16(32,ch*bps,true);v.setUint16(34,24,true);w(36,'data');v.setUint32(40,n*ch*bps,true);
@@ -5435,7 +5444,9 @@ function updateUndo(){if(!root)return;$('dawUndo').disabled=!hist.length;$('dawR
 function setStatus(m){const s=$('dawStatus');if(!s)return;s.textContent=m;clearTimeout(msgT);msgT=setTimeout(()=>{if(s.textContent===m)s.textContent=''},6000)}
 async function renderProjects(){const s=$('dawProjSel');if(!s)return;let all=[];try{all=await idb('projects','all')}catch(e){}if(!all.some(x=>x.id===P.id))all.push(P);all.sort((a,b)=>(b.saved||b.created||0)-(a.saved||a.created||0));s.textContent='';for(const x of all)s.append(E('option',{value:x.id,text:x.id===P.id?P.name:x.name,'data-i18n-skip':true}));s.value=P.id}
 async function openProject(id){if(id===P.id)return;await save();stop();const x=await idb('projects','get',id);if(!x)return;P=Object.assign(blank(),x);hist=[];fut=[];sel.clear();localStorage.setItem('saww.daw.last',P.id);renderAll();for(const c of P.clips)loadSrc(c.src).catch(()=>{})}
-function projMenu(){const m=E('div',{class:'dawMenu',role:'menu'});const item=(t,f)=>m.append(E('button',{type:'button',role:'menuitem',text:t,onclick:()=>{m.remove();f()}}));
+const LT_CEIL=-1,LTS=[[null,'書き出しの音量：そのまま','Export loudness: as is'],[-14,'書き出しの音量：−14 LUFS（Spotify・YouTube など）','Export loudness: −14 LUFS (Spotify, YouTube…)'],[-16,'書き出しの音量：−16 LUFS（Apple Music）','Export loudness: −16 LUFS (Apple Music)'],[-23,'書き出しの音量：−23 LUFS（放送 EBU R128）','Export loudness: −23 LUFS (broadcast, EBU R128)']];
+function projMenu(){const m=E('div',{class:'dawMenu',role:'menu'});const item=(t,f,on)=>m.append(E('button',{type:'button',role:on==null?'menuitem':'menuitemradio','aria-checked':on==null?null:String(on),class:on?'dawLtOn':null,text:t,onclick:()=>{m.remove();f()}}));
+ for(const [v,ja,en] of LTS)item(LL(ja,en),()=>{touch();P.lt=v;after();setStatus(LL(ja,en))},(P.lt==null?null:P.lt)===v);
  item('新しいプロジェクト',async()=>{await save();stop();P=blank();hist=[];fut=[];sel.clear();dirty=true;await save();renderAll()});
  item('名前を変える',()=>{const n=prompt(LL('プロジェクトの名前','Project name'),P.name);if(n){touch();P.name=n.slice(0,40);after();renderProjects()}});
  item('複製する',async()=>{await save();const c=JSON.parse(JSON.stringify(P));c.id=newId();c.name=P.name+LL(' のコピー',' copy');P=c;dirty=true;await save();renderAll()});
@@ -5566,7 +5577,7 @@ function launcher(){const st=$('studioGroup');if(!st||$('dawLauncher'))return;co
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',launcher);else launcher();
 try{if(new URLSearchParams(location.search).get('open')==='daw')setTimeout(openDaw,700)}catch(e){}
 window.__daw={open:openDaw,close,active:()=>!!run||!!rec,state:()=>P,play:()=>start(),stop,record:recStart,recStop,add:async(s,trIndex,beat)=>{const src=await resolveSrc(s);const b=await loadSrc(src);touch();const x=src.clip;delete src.clip;const c={id:newId(),tr:P.tracks[trIndex||0].id,start:beat||0,src,off:0,len:b.duration,gain:1,fi:.01,fo:.03,loop:false,rev:false,st:0,...(x||{})};P.clips.push(c);after();return c.id},
- select:ids=>{sel=new Set(ids);renderInspector();draw()},split,dup,del,undo,redo,exportMix,pos:posB,save,_tick:()=>tick(),zoom:zoomBy,keys,pads:()=>typeof smp!=='undefined'?smp.pads:null,fxCatalog,fxTrack:id=>{fxTrack=id;sel.clear();renderHeads();renderInspector()},autoTrack:(id,k)=>{autoTrack=id;if(k)autoParam=k;fxTrack=null;sel.clear();renderHeads();renderInspector();draw()},autoAt,kindName,stretch:async(a,F,sr)=>Array.from((await wsola([Float32Array.from(a)],F,sr))[0]),warpReady:()=>Promise.all(P.clips.filter(c=>c.warp).map(warpPrep)).then(()=>true),trackGain:id=>{const n=tn.get(id);return n?n.av.gain.value:null},toSampler:clipToSampler,shelves:refreshShelves};
+ select:ids=>{sel=new Set(ids);renderInspector();draw()},split,dup,del,undo,redo,exportMix,pos:posB,save,_tick:()=>tick(),zoom:zoomBy,keys,pads:()=>typeof smp!=='undefined'?smp.pads:null,fxCatalog,fxTrack:id=>{fxTrack=id;sel.clear();renderHeads();renderInspector()},autoTrack:(id,k)=>{autoTrack=id;if(k)autoParam=k;fxTrack=null;sel.clear();renderHeads();renderInspector();draw()},autoAt,kindName,setLt:v=>{P.lt=v},stretch:async(a,F,sr)=>Array.from((await wsola([Float32Array.from(a)],F,sr))[0]),warpReady:()=>Promise.all(P.clips.filter(c=>c.warp).map(warpPrep)).then(()=>true),trackGain:id=>{const n=tn.get(id);return n?n.av.gain.value:null},toSampler:clipToSampler,shelves:refreshShelves};
 })();
 /*</ae-daw>*/
 /*<ae-install>*/
@@ -5704,6 +5715,9 @@ const LANGS=['ja','en','es','pt','de','fr','ko','zh'],LANG_NAMES={ja:'日本語'
 let XL={};try{XL=JSON.parse(document.getElementById('ae-i18n-x').textContent)}catch(e){XL={}}
 function pickLang(v){v=String(v||'').toLowerCase();if(LANGS.includes(v))return v;const p=v.split(/[-_]/)[0];return LANGS.includes(p)?p:null}
 const EXACT={
+// v0.99 DAWW
+'音が小さすぎて音量を測れません（そのまま書き出しました）':'Too quiet to measure (exported as is)','音量を測れなかったので、そのまま書き出しました':'Could not measure loudness; exported as is',
+
 // v0.99 DAWW
 '− 1 小節':'− 1 bar','＋ 1 小節':'+ 1 bar',
 

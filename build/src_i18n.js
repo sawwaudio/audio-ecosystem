@@ -14,6 +14,9 @@ let XL={};try{XL=JSON.parse(document.getElementById('ae-i18n-x').textContent)}ca
 function pickLang(v){v=String(v||'').toLowerCase();if(LANGS.includes(v))return v;const p=v.split(/[-_]/)[0];return LANGS.includes(p)?p:null}
 const EXACT={
 // v0.99 DAWW
+'音が小さすぎて音量を測れません（そのまま書き出しました）':'Too quiet to measure (exported as is)','音量を測れなかったので、そのまま書き出しました':'Could not measure loudness; exported as is',
+
+// v0.99 DAWW
 '− 1 小節':'− 1 bar','＋ 1 小節':'+ 1 bar',
 
 // v0.99 DAWW

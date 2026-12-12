@@ -86,3 +86,5 @@ html.dawOpen{overflow:hidden}
 .daw .dawPRw{overflow-x:auto;overflow-y:hidden;border:1px solid #2e3833;border-radius:8px;-webkit-overflow-scrolling:touch}.daw .dawPRc{display:block;touch-action:none;margin:0;border:0;border-radius:0;max-width:none}
 /* v1.22 インスペクタが伸びすぎて、上のタイムラインと一覧を押しつぶさないように（中だけスクロール） */
 .daw .dawInspector{max-height:min(46vh,440px);overflow-y:auto;overscroll-behavior:contain}
+/* v1.23 書き出しの音量 */
+.daw .dawMenu .dawLtOn{color:#e6c27a}.daw .dawMenu .dawLtOn::before{content:'✓ '}

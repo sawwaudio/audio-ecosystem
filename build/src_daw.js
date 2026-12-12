@@ -413,7 +413,7 @@ function pianoRoll(c){const k=c.src.id,[rlo,rhi]=kindRange(k);let v=prView.get(c
   (()=>{const sl=E('select',{'aria-label':LL('音符の細かさ','Note grid'),onchange:ev=>{v.step=+ev.target.value;paintPR()}});for(const [x,l] of steps)sl.append(E('option',{value:String(x),text:l,selected:v.step===x||undefined}));return sl})(),
   E('button',{type:'button',class:'dawBtn',text:LL('− 1 小節','− 1 bar'),onclick:()=>{if(c.len<=b2s(P.sig)+1e-6)return;touch();c.len=Math.max(b2s(P.sig),c.len-b2s(P.sig));after()}}),
   E('button',{type:'button',class:'dawBtn',text:LL('＋ 1 小節','+ 1 bar'),onclick:()=>{touch();c.len+=b2s(P.sig);after()}}),
-  E('span',{class:'micro','data-i18n-skip':true,text:(c.notes||[]).length+LL(' 音',' notes')}));
+  E('span',{class:'micro','data-i18n-skip':true,text:(c.notes||[]).length+LX(' 音',' notes')}));
  const box=E('div',{class:'dawPR'},bar,wrap,E('p',{class:'micro',text:LL('空いた所を押すと音符、音符を押すと消えます。ドラッグで動かし、右端で長さを変えます。左の鍵盤を押すと音を確かめられます','Tap an empty cell for a note, tap a note to remove it. Drag to move, drag its right end to resize. Tap the keys on the left to listen')}));
  requestAnimationFrame(()=>{paintPR();wrap.scrollLeft=v.sl});prRepaint=paintPR;return box}
 let prRepaint=null;

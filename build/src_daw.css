@@ -19,7 +19,7 @@ html.dawOpen{overflow:hidden}
 .dawMenu{position:absolute;top:44px;left:0;z-index:5;display:flex;flex-direction:column;min-width:200px;padding:6px;border-radius:12px;background:#1c2420;border:1px solid #3a463f;box-shadow:0 10px 30px #0009}
 .dawMenu button{min-height:40px;text-align:left;padding:0 12px;border:0;border-radius:8px;background:none;color:inherit}.dawMenu button:hover{background:#26302b}
 .dawBody{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:0}
-.dawBrowser{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0;padding:10px;border-right:1px solid #26302b;background:#121815}
+.dawBrowser{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0;overflow:hidden;padding:10px;border-right:1px solid #26302b;background:#121815}
 .dawTabs{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}.dawTabs button{min-height:36px;border-radius:8px;border:1px solid #26302b;background:#171e1a;color:#cfcabd;font-size:12px}.dawTabs button[aria-selected="true"]{border-color:#e6c27a;color:#e6c27a}
 .dawSearch{min-height:38px;border-radius:10px;border:1px solid #2e3833;background:#0b0f0d;color:#ece9df;padding:0 10px;font-size:16px}
 .dawList{flex:1;min-height:80px;overflow:auto;display:flex;flex-direction:column;gap:3px}

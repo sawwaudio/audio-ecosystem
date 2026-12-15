@@ -5,7 +5,7 @@
    ・定義（名前・説明・つまみ・英語）は build/pedals_def.json。組み込み時に DEF として入る。
    ・ボードは「並び（chain）」：[{id,on,v}]。同じ種類は1台まで、最大8台。足した時はカタログの順（ループ→音程→歪み→…→残響）の位置に入り、↑↓で動かせる。
    ・かける場所：全体（マスター EQ の入口＝リミッターの前。試聴・リール・録音の書き出しにも入る）か、ミキサーの1チャンネルの入口。
-   ・試聴（audio 要素）は、ペダルがオンの間だけ Web Audio を通して鳴らす（routePreview）。一度通すと audio 要素は戻せないので、以後の試聴は毎回 ctx を起こして通す。
+   ・試聴（audio 要素）も最終リミッターを通す（routePreview）。一度通すと audio 要素は戻せないので、以後の試聴は毎回 ctx を起こして通す。
    ・ディレイ・残響（trails）はオフにしても余韻を残す。帰還は 1 未満（フリーズ・ルーパー・スタッターの閉じ込めは 1）。
    ・保存：localStorage 'saww.pedals.v2'（並びとつまみ。オンかどうかは保存しない）。プリセットの旧形式（v0.85・v0.86）も読める。 */
 (()=>{'use strict';
@@ -421,14 +421,26 @@ function setVal(id,k,x){const e=entry(id);if(!e)return;x=clampV(id,k,x);if(x===n
 function action(id,k){const e=entry(id);if(!e)return;if(!e.on){e.on=true;attach()}const p=built&&built.pedals.get(id);if(p)p.action(k);render(id)}
 function setTarget(t){if(!TARGETS.includes(t)||t===st.target)return;st.target=t;teardown();attach();save();renderAll()}
 function allOff(){for(const e of st.chain)e.on=false;attach();renderAll()}
-// 試聴（audio 要素）をペダルに通す。ペダルがひとつもオンでなく、まだ通したことがなければ、今までどおり直接鳴らす
+// Route in the user gesture, before play(). Only create one source per element.
 let elSrc=null;
-// play() はクリックの中ですぐ呼ぶ必要がある（iPhone）。ここは待たずに、つなぎ替えと ctx の起こしだけを行う。直前の pause() が ctx を止める途中なら、止め終わってから起こし直す
-function routePreview(el){const anyOn=st.chain.some(e=>e.on);if(!elSrc&&!anyOn)return false;const c=ctxNow();if(!c||!el)return false;
- try{if(!elSrc){elSrc=c.createMediaElementSource(el);elSrc.connect(master)}
-  const wake=()=>{try{c.resume()}catch(e){}const g=master._output.gain;g.cancelScheduledValues(c.currentTime);g.setTargetAtTime(1,c.currentTime,.02)};wake();
-  if(typeof pausing!=='undefined'&&pausing){let n=0;const iv=setInterval(()=>{if(!pausing||++n>60){clearInterval(iv);wake()}},30)}attach();return true}catch(e){return false}}
-let _pa=null;function probe(){const c=ctxNow();if(!c)return null;if(!_pa){_pa=c.createAnalyser();_pa.fftSize=8192;master._output.connect(_pa)}const d=new Float32Array(_pa.fftSize);_pa.getFloatTimeDomainData(d);let s=0;for(const x of d)s+=x*x;return Math.sqrt(s/d.length)}
+function routePreview(el){
+ try{
+  if(!ctx)setup();
+  const c=ctxNow();if(!c||!el)return false;
+  if(!elSrc)elSrc=c.createMediaElementSource(el);
+  else elSrc.disconnect();
+  if(st.chain.some(e=>e.on)){
+   // Touch solo can have muted the dry input for sampled instruments.
+   master.gain.cancelScheduledValues(c.currentTime);
+   master.gain.setTargetAtTime(1,c.currentTime,.012);
+   elSrc.connect(master);attach();
+   const g=master._output.gain;g.cancelScheduledValues(c.currentTime);
+   g.setTargetAtTime(saeLevel(),c.currentTime,.02);
+  }else elSrc.connect(master._sum);
+  c.resume();return true;
+ }catch(e){return false}
+}
+let _pa=null;function probe(){const c=ctxNow();if(!c)return null;if(!_pa){_pa=c.createAnalyser();_pa.fftSize=8192;master._monitor.connect(_pa)}const d=new Float32Array(_pa.fftSize);_pa.getFloatTimeDomainData(d);let s=0;for(const x of d)s+=x*x;return Math.sqrt(s/d.length)}
 
 // ── 画面 ──
 const $=id=>document.getElementById(id);

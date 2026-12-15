@@ -1,6 +1,6 @@
 /* v0.88 6ch ルーパー（サンプラーと同じ欄。2026-11-26 オーナー「6chルーパーに音保存出来るようにする / これはエフェクター類と区別して、サンプラーとルーパーを一緒にする」）
    ・録る音：いま聞こえている音（ペダルを通った後・リミッターの後）。ただしルーパー自身の音は入れない（重ねても二重にならない）。
-     録る場所は master._limTrim（リミッターの後）。ルーパーの音は master._output に直接足す（安全のためのコンプを通す）。録音の書き出し・リールにはルーパーの音も入る。
+     録る場所は master._limTrim（リミッターの後）。ルーパーは専用コンプを経て master._sum で合流し、最終リミッターを通す。録音の書き出し・リールにはルーパーの音も入る。
    ・1ch の操作：● 録る（空→録音、もう一度で確定してループ開始）／重ねる（再生中に押すと重ね録り、もう一度で確定）、▶/■、↶ ひとつ戻す、× 消す、速さ ½・1・2、⇄ 逆再生、音量。
    ・保存：この端末の IndexedDB（'saww-looper'）。名前・長さ・サンプルレート・左右の波形。読み込み・削除（2回押しで確定）。WAV の書き出しは書き出しの権限（exportGate 'audio'）に従う。
    ・1本は最大60秒。 */
@@ -9,14 +9,14 @@ const N=6,MAXS=60,$=id=>document.getElementById(id);
 const chs=[...Array(N)].map((_,i)=>({i,buf:null,rbuf:null,vol:.9,speed:1,rev:false,state:'empty',src:null,g:null,t0:0,off0:0,undo:null}));
 let bus=null,cap=null,capWait=null,capJob=null;const ctxOk=()=>{try{return typeof ctx!=='undefined'&&ctx&&master&&master._limTrim?ctx:null}catch(e){return null}};
 async function ensure(){if(bus)return true;const c=ctxOk();if(!c)return false;await window.__pedals.ready(c);if(bus)return true;
- const comp=c.createDynamicsCompressor();comp.threshold.value=-4;comp.ratio.value=10;comp.attack.value=.003;comp.release.value=.15;bus=c.createGain();bus.connect(comp);comp.connect(master._output);
+ const comp=c.createDynamicsCompressor();comp.threshold.value=-4;comp.ratio.value=10;comp.attack.value=.003;comp.release.value=.15;bus=c.createGain();bus.connect(comp);comp.connect(master._sum);
  cap=new AudioWorkletNode(c,'saww-cap',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]});const mute=c.createGain();mute.gain.value=0;master._limTrim.connect(cap);cap.connect(mute);mute.connect(c.destination);
  cap.port.onmessage=e=>{const d=e.data||{};if(d.l&&capJob)capJob.parts.push(d);if(d.done&&capWait){const w=capWait;capWait=null;w()}};
  for(const ch of chs){ch.g=c.createGain();ch.g.gain.value=ch.vol;ch.g.connect(bus)}return true}
 const len=ch=>ch.buf?ch.buf.duration:0;
 // 自律演奏を止めていても、ルーパーは鳴らし続ける（pause() はルーパーが動いている間は ctx を止めない）
 const active=()=>chs.some(c=>c.state==='play'||c.state==='rec'||c.state==='dub');
-function wake(){const c=ctxOk();if(!c)return;try{if(c.state!=='running')c.resume()}catch(e){}const g=master._output.gain;if(g.value<.5){g.cancelScheduledValues(c.currentTime);g.setTargetAtTime(1,c.currentTime,.02)}}
+function wake(){const c=ctxOk();if(!c)return;try{if(c.state!=='running')c.resume()}catch(e){}}
 function phase(ch){if(!ch.src)return ch.off0||0;const c=ctxOk(),L=len(ch);let p=(ch.off0+(c.currentTime-ch.t0)*ch.speed)%L;if(p<0)p+=L;return ch.rev?L-p:p} // 正方向の位置（秒）
 function stopSrc(ch){if(ch.src){const s=ch.src;ch.off0=phase(ch);ch.src=null;try{s.stop()}catch(e){}try{s.disconnect()}catch(e){}}}
 function startSrc(ch,fwd){const c=ctxOk();if(!c||!ch.buf)return;stopSrc(ch);const L=len(ch);fwd=((fwd%L)+L)%L;const b=ch.rev?(ch.rbuf||(ch.rbuf=reversed(c,ch.buf))):ch.buf,off=ch.rev?L-fwd:fwd;

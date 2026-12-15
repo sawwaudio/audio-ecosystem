@@ -6,7 +6,7 @@
    ・保存：この端末の IndexedDB（'saww-daw'）に自動保存。プロジェクトは複数（新規・名前・複製・削除は2回押し）。元に戻す／やり直し（100手）。
    ・書き出し：WAV（24bit）＋使った録音のクレジット（.txt）。書き出しの権限（exportGate 'audio'）と、いまの商用モードで使えない録音の除外に従う。
    ・操作：スペース 再生／停止、R 録音、L ループ、Shift+L 選択区間をループ、M ミュート、S 分割、⌘D 複製、Delete、⌘Z／⇧⌘Z、+／− 拡大縮小、矢印で移動、ピンチ・⌘＋ホイールで拡大。
-   ・音の通り道：DAWW → 安全のためのコンプ → master._output（リミッターの後。ルーパーと同じ）。録音は master._limTrim から（DAWW の音は入らない）。
+   ・音の通り道：DAWW → 専用コンプ → master._sum → 最終リミッター（ルーパーと共通）。録音は master._limTrim から（DAWW の音は入らない）。
    v1.17 DAWW と統合（オーナー 2026-12-11「SAE の DAWW と DAWW は一緒。良いところだけ強化して融合・統合」）：この DAWW が DAWW 本体。
    ・DAWW のエンジン（daww/sdk/saww-core.js、正本は sawwaudio/daww の next/src）を必要な時だけ読む：
      WAV を自前で正確に読む（ブラウザの黙った変換をしない）→ レートが違えば測った高品質変換（20 kHz まで平坦・折り返し −150 dB）し、変換したことを記録。
@@ -105,8 +105,8 @@ function after(fromB){warpAll();sel=new Set([...sel].filter(id=>P.clips.some(c=>
 // ───────── 音の仕組み ─────────
 let bus=null,comp=null,tn=new Map(),playingNow=()=>!!run,run=null,metroBuf=null;
 function ensureAudio(){if(!ctx)setup();try{if(ctx.state!=='running')ctx.resume()}catch(e){}if(bus)return;
- comp=ctx.createDynamicsCompressor();comp.threshold.value=0;comp.knee.value=0;comp.ratio.value=20;comp.attack.value=.001;comp.release.value=.12;/* v1.16 耳を守るためだけ：0 dBFS を超えた時だけ働く（knee 0・しきい値 0 で、0 dBFS 以下には自動のメイクアップゲインも掛からない） */bus=ctx.createGain();bus.connect(comp);comp.connect(master._output)}
-function wake(){try{if(ctx.state!=='running')ctx.resume()}catch(e){}const g=master._output.gain;if(g.value<.5){g.cancelScheduledValues(ctx.currentTime);g.setTargetAtTime(1,ctx.currentTime,.02)}}
+ comp=ctx.createDynamicsCompressor();comp.threshold.value=0;comp.knee.value=0;comp.ratio.value=20;comp.attack.value=.001;comp.release.value=.12;/* v1.16 耳を守るためだけ：0 dBFS を超えた時だけ働く（knee 0・しきい値 0 で、0 dBFS 以下には自動のメイクアップゲインも掛からない） */bus=ctx.createGain();bus.connect(comp);comp.connect(master._sum)}
+function wake(){try{if(ctx.state!=='running')ctx.resume()}catch(e){}}
 // v1.20 g（入口）→ エフェクト → p（パン）→ av（音量。オートメーションもここ）→ m（ミュート・ソロ）→ a（メーター）。音量はエフェクトの後（フェーダーでエフェクトの効き方が変わらない）
 function trackNode(t){let n=tn.get(t.id);if(!n){n={g:ctx.createGain(),p:ctx.createStereoPanner(),av:ctx.createGain(),m:ctx.createGain(),a:ctx.createAnalyser()};n.a.fftSize=512;n.g.connect(n.p);n.p.connect(n.av);n.av.connect(n.m);n.m.connect(n.a);n.a.connect(bus);tn.set(t.id,n)}return n}
 // ───────── v1.20 オートメーション（音量・パンを時間で動かす線。点は [拍, 値]。再生も書き出しも同じ線を AudioParam に予約する）─────────
@@ -732,7 +732,7 @@ function launcher(){const st=$('studioGroup');if(!st||$('dawLauncher'))return;co
  E('button',{type:'button',class:'dawOpenBtn',id:'dawOpen',text:'DAWW を開く',onclick:openDaw}),E('p',{class:'micro dawLockNote',id:'dawLockNote',hidden:true,text:'DAWW は PRO で使えます。'}));const lead=st.querySelector('.groupLead');(lead||st.firstElementChild).after(card)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',launcher);else launcher();
 try{if(new URLSearchParams(location.search).get('open')==='daw')setTimeout(openDaw,700)}catch(e){}
-window.__daw={open:openDaw,close,active:()=>!!run||!!rec,state:()=>P,play:()=>start(),stop,record:recStart,recStop,add:async(s,trIndex,beat)=>{const src=await resolveSrc(s);const b=await loadSrc(src);touch();const x=src.clip;delete src.clip;const c={id:newId(),tr:P.tracks[trIndex||0].id,start:beat||0,src,off:0,len:b.duration,gain:1,fi:.01,fo:.03,loop:false,rev:false,st:0,...(x||{})};P.clips.push(c);after();return c.id},
+window.__daw={open:openDaw,close,active:()=>!!run||!!rec||!!S,state:()=>P,play:()=>start(),stop,record:recStart,recStop,add:async(s,trIndex,beat)=>{const src=await resolveSrc(s);const b=await loadSrc(src);touch();const x=src.clip;delete src.clip;const c={id:newId(),tr:P.tracks[trIndex||0].id,start:beat||0,src,off:0,len:b.duration,gain:1,fi:.01,fo:.03,loop:false,rev:false,st:0,...(x||{})};P.clips.push(c);after();return c.id},
  select:ids=>{sel=new Set(ids);renderInspector();draw()},split,dup,del,undo,redo,exportMix,pos:posB,save,_tick:()=>tick(),zoom:zoomBy,keys,pads:()=>typeof smp!=='undefined'?smp.pads:null,fxCatalog,fxTrack:id=>{fxTrack=id;sel.clear();renderHeads();renderInspector()},autoTrack:(id,k)=>{autoTrack=id;if(k)autoParam=k;fxTrack=null;sel.clear();renderHeads();renderInspector();draw()},autoAt,kindName,setLt:v=>{P.lt=v},stretch:async(a,F,sr)=>Array.from((await wsola([Float32Array.from(a)],F,sr))[0]),warpReady:()=>Promise.all(P.clips.filter(c=>c.warp).map(warpPrep)).then(()=>true),trackGain:id=>{const n=tn.get(id);return n?n.av.gain.value:null},toSampler:clipToSampler,shelves:refreshShelves,
  sess:()=>({data:sd(),on:sessOn,sel:sessSel,running:!!S,t0:S?S.t0:null,tracks:S?Object.values(S.tr).map(x=>({t:x.t,key:x.key,start:x.start})):[],drain:S?S.drain.length:0,rec:S&&S.rec?S.rec.clips.length:null,now:ctx?ctx.currentTime:0}),sessView:sessToggle,sessFill:(ti,i,s)=>sFill(P.tracks[ti].id,i,s),sessLaunch:(ti,i)=>sLaunch([[P.tracks[ti].id,cKey(P.tracks[ti].id,i)]]),sessScene:sScene,sessStop:ti=>sStop(P.tracks[ti].id),sessStopAll:sStopAll,sessRec:sRecToggle,sessHalt:sHalt,trackLevel:ti=>{const n=tn.get(P.tracks[ti].id);if(!n)return 0;const x=new Float32Array(n.a.fftSize);n.a.getFloatTimeDomainData(x);let m=0;for(const v of x)m=Math.max(m,Math.abs(v));return m},clipToSess:id=>clipToSess(P.clips.find(c=>c.id===id))};
 })();

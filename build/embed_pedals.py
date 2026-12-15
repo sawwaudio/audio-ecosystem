@@ -35,7 +35,7 @@ css+='.pdLoudNote{margin:6px 0;padding:8px 10px;border-left:3px solid #e8b860;bo
 k=h.index('.pdTop{');l=h.index('.shareOut{');h=h[:k]+css+h[l:]
 # 試聴をペダルに通す
 a2="  previewMessage('読み込み中：'+r.jp+' · '+label);\n  return playPart();"
-NEW="  previewMessage('読み込み中：'+r.jp+' · '+label);\n  // v0.87 ペダルがオンなら、試聴も Web Audio を通してペダルに掛ける（play() はクリックの中ですぐ呼ぶ）\n  if(window.__pedals)__pedals.routePreview(nativePreview);\n  return playPart();"
+NEW="  previewMessage('読み込み中：'+r.jp+' · '+label);\n  // Keep play() inside the click, but never send the preview directly to the speakers.\n  if(!window.__pedals?.routePreview(nativePreview)){stopPreview();previewMessage('再生エラー：'+r.jp);return Promise.resolve(false)}\n  return playPart();"
 if NEW not in h:
     assert h.count(a2)==1,h.count(a2);h=h.replace(a2,NEW)
 # 辞書

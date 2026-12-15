@@ -7125,8 +7125,8 @@
    "Press to stop / press again to restart"
   ],
   "loudNote": [
-   "重ね方によっては、急に音が大きくなることがあります（やまびこや残響の繰り返しを強くした時、歪み・圧縮・持ち上げる台を重ねた時など）。新しい組み合わせは、音量を少し下げてから試してください。音づくりの幅を狭めないよう、ペダルの音量は自動では抑えていません（出口のリミッターが音割れだけを防ぎます）。",
-   "Some combinations can suddenly get much louder (strong echo or reverb repeats, or stacking drive, compression and boost pedals). Turn the volume down a little before trying a new combination. To keep your sound design open, pedal levels are not reduced automatically — the output limiter only prevents clipping."
+   "重ね方によっては、急に音が大きくなることがあります。最終出力のピークは−3 dBFSに制限していますが、各ペダルの音量は自動では抑えていません。アンプやミキサーの音量を下げてから試してください。",
+   "Some combinations can suddenly get much louder. The output limiter caps sample peaks at −3 dBFS. Individual pedal levels stay as set. Turn down your amplifier or mixer before trying a new combination."
   ],
   "loudNow": [
    "⚠ 音が急に大きくなりました。耳に気をつけて、音量やペダルのつまみを確かめてください。",

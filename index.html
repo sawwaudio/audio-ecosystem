@@ -547,7 +547,16 @@ html.dawOpen{overflow:hidden}
 #savedOnly{min-height:46px;display:inline-flex;align-items:center;gap:7px;padding:0 14px;font-size:15px;font-variant-numeric:tabular-nums;border:1px solid var(--edge);border-radius:12px;background:#202b24;color:var(--sun)}
 #savedOnly[aria-pressed=true]{background:var(--sun);color:#18211b}
 #soundResults{margin:8px 0;font-size:14px;color:var(--ink)}
-.soundTabs .foundN:empty{display:none}
+#clearSoundFilters{display:block;min-height:44px;padding:0;background:transparent;border:none;color:var(--sun);text-decoration:underline;text-underline-offset:4px;font-size:14px}
+#liveSounds{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+#liveLabel{font-size:12px;flex:none;color:var(--sun)}
+#liveList{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+#liveList button{display:flex;gap:9px;align-items:center;flex:none;max-width:100%;min-height:44px;padding:0 12px;font-size:14px;border-radius:10px;background:#202d24;color:var(--ink);border:1px solid #485248}
+#liveList button::before{content:'';flex:none;width:10px;height:10px;background:var(--sun);border-radius:2px}
+#liveList button:focus-visible{outline:2px solid var(--sun);outline-offset:-3px}
+#liveList span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Search counts describe matches. Playing sounds have their own row above. */
+.soundTabs:has(.foundN:not(:empty)) :is(.tabN,small),.soundTabs .foundN:empty{display:none}
 .soundTabs .foundN{font:600 13px system-ui;color:inherit}
 .tile .soundStar,.tile .tileInfo{position:absolute;z-index:2;top:0;width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;background:none;border:none;border-radius:12px;box-shadow:none}
 .tile .soundStar{left:0}
@@ -564,7 +573,7 @@ html.dawOpen{overflow:hidden}
 <p id="dailyUpdateNotice" class="dailyUpdateNotice">saww audio ecosystem は毎日、自動でアップデートされます。</p>
 <nav class="jump" aria-label="ページ内の移動"><a href="#tileSection"><b>01</b>音を選ぶ</a><a href="#playGroup"><b>02</b>演奏</a><a href="#studioGroup"><b>03</b>スタジオ</a><a href="#reelSection"><b>04</b>リール</a><a href="#settingsGroup"><b>05</b>設定</a><a href="#siteSection"><b>06</b>サイト</a><a id="adminEntry" href="?setup=device#planAccount">管理者入口</a></nav>
 <details class="step"><summary>World Voices</summary><div id="worldArchive" aria-live="polite">Archive を読み込み中…</div></details>
-<section id="tileSection" class="step" aria-labelledby="tileTitle"><div class="stepHead"><span class="stepNo" aria-hidden="true">01</span><h2 class="stepTitle" id="tileTitle">音を選ぶ</h2><span class="micro stepMeta" id="tileCount" role="status"></span></div><p class="lead">写真をタップすると鳴ります。<span class="leadSub">See it. Tap it. Hear it.</span></p><div id="firstGuide" class="firstGuide" role="note" aria-labelledby="firstGuideTitle" hidden><p class="firstGuideTitle" id="firstGuideTitle">はじめての方へ</p><ol class="firstGuideSteps"><li>写真をタップすると、その生き物の実録音が鳴ります（もう一度タップで止まります）。</li><li>「▶ 自律演奏をはじめる」を押すと、選んだ音が休みを挟みながら鳴き続けます。</li><li>写真の長押しか i で、音量と録音の情報（録音地・ライセンス）を見られます。</li></ol><button type="button" id="firstGuideClose" class="firstGuideClose">わかった</button></div><script id="ae-guide">/* 初回ガイド（バックログ A・9。2026-11-16 自動実行）：初めての訪問だけ3つの操作を示す。閉じると端末に記憶（ae-guide-done）。保存できない環境では毎回出るだけで、動作には影響しない。 */(()=>{const g=document.getElementById('firstGuide');if(!g)return;let done=false;try{done=localStorage.getItem('ae-guide-done')==='1'}catch(e){}if(!done&&!/[?&]live=/.test(location.search))g.hidden=false;document.getElementById('firstGuideClose').addEventListener('click',()=>{g.hidden=true;try{localStorage.setItem('ae-guide-done','1')}catch(e){}const p=document.getElementById('play');if(p)p.focus()})})();</script><div class="quickStart" id="quickStart"><div class="qsHead">すぐ鳴る組み合わせ</div><div class="qsRow"><button type="button" class="qsCard" data-scene="japan" style="--qa:var(--qa0)"><b>日本の生き物</b><span>ウグイス・カエル・蝉</span></button><button type="button" class="qsCard" data-scene="birds" style="--qa:var(--qa1)"><b>鳥のいる風景</b><span>鳥のさえずりを中心に</span></button><button type="button" class="qsCard" data-scene="summer" style="--qa:var(--qa2)"><b>夏の蝉</b><span>蝉の声の午後</span></button><button type="button" class="qsCard" data-scene="autumn" style="--qa:var(--qa0)"><b>秋の虫</b><span>夜の虫の声</span></button><button type="button" class="qsCard" data-scene="allInsects" style="--qa:var(--qa1)"><b>虫をたっぷり</b><span>虫の声をたくさん重ねる</span></button><button type="button" class="qsCard" data-scene="water" style="--qa:var(--qa2)"><b>岩場・引き潮</b><span>水辺の実録音</span></button></div></div><div class="tileBar"><button id="play" class="autoBtn" aria-pressed="false">▶ 自律演奏をはじめる</button><button id="tileAddUser" type="button">＋ 自分の音</button><button id="axiomVision" type="button" hidden aria-label="映像アプリ（AXIOM VISION）を開いて接続">◎ 映像</button><button id="axlPreviewBtn" type="button" hidden aria-pressed="false" aria-label="この画面のまま、映像を小窓でプレビュー">◎ プレビュー</button></div><div class="soundFind" role="search"><label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 5 5"/></svg><input type="search" id="soundQuery" maxlength="100" enterkeyhint="search" autocomplete="off" aria-controls="tileGrid ambGrid" spellcheck="false"></label><button id="savedOnly" type="button" aria-pressed="false" aria-controls="tileGrid ambGrid"><span aria-hidden="true">★</span><span id="savedN">0</span></button></div><p id="soundResults" role="status" hidden></p><div class="soundTabs" role="tablist" aria-label="音の種類"><button id="tabCreatures" type="button" role="tab" aria-selected="true"><span>生き物</span><span class="foundN" id="foundCreatures"></span><span id="tabCreaturesN" class="tabN"></span></button><button id="tabAmbience" type="button" role="tab" aria-selected="false"><span>環境音</span><small>川・雨・波・風</small><span class="foundN" id="foundAmbience"></span><span id="tabAmbienceN" class="tabN"></span></button></div><div id="creaturePane"><div class="tileFilters" id="tileFilters" role="group" aria-label="絞り込み"></div><div class="tileGrid" id="tileGrid"></div></div><div id="ambSection" class="ambSection" hidden><div class="ambHead"><h3 class="ambTitle">環境音</h3><span class="micro">雨・川・波・風・森</span></div><div id="ambGrid" class="ambGrid" role="group" aria-label="環境音"></div></div><input id="tileUserFile" type="file" accept="audio/*,video/*,.wav,.aif,.aiff,.mp3,.m4a,.flac,.mp4,.mov,.m4v,.webm,.mkv" multiple hidden aria-label="自分の音声・動画ファイルを選択"><input id="tileUserImage" type="file" accept="image/*" hidden aria-label="画像を選択"><p class="micro" id="tileStatus" role="status" aria-live="polite"></p><details class="help"><summary>ⓘ 詳しく</summary><p class="micro">「▶ 自律演奏をはじめる」を押すと、選んでいる写真の生き物が、それぞれ休みを挟みながら鳴き、和音もゆっくり流れます。止めている間は、タップした音がループで鳴り続けます。</p><p class="micro">写真をタップすると実録音が鳴り、もう一度タップで止まります。いくつでも重ねられます。長押しか i で音量・ループ・録音情報。写真は学名が一致する種だけに付け、写真のない音は同じ型の図で表します。</p></details></section>
+<section id="tileSection" class="step" aria-labelledby="tileTitle"><div class="stepHead"><span class="stepNo" aria-hidden="true">01</span><h2 class="stepTitle" id="tileTitle">音を選ぶ</h2><span class="micro stepMeta" id="tileCount" role="status"></span></div><p class="lead">写真をタップすると鳴ります。<span class="leadSub">See it. Tap it. Hear it.</span></p><div id="firstGuide" class="firstGuide" role="note" aria-labelledby="firstGuideTitle" hidden><p class="firstGuideTitle" id="firstGuideTitle">はじめての方へ</p><ol class="firstGuideSteps"><li>写真をタップすると、その生き物の実録音が鳴ります（もう一度タップで止まります）。</li><li>「▶ 自律演奏をはじめる」を押すと、選んだ音が休みを挟みながら鳴き続けます。</li><li>写真の長押しか i で、音量と録音の情報（録音地・ライセンス）を見られます。</li></ol><button type="button" id="firstGuideClose" class="firstGuideClose">わかった</button></div><script id="ae-guide">/* 初回ガイド（バックログ A・9。2026-11-16 自動実行）：初めての訪問だけ3つの操作を示す。閉じると端末に記憶（ae-guide-done）。保存できない環境では毎回出るだけで、動作には影響しない。 */(()=>{const g=document.getElementById('firstGuide');if(!g)return;let done=false;try{done=localStorage.getItem('ae-guide-done')==='1'}catch(e){}if(!done&&!/[?&]live=/.test(location.search))g.hidden=false;document.getElementById('firstGuideClose').addEventListener('click',()=>{g.hidden=true;try{localStorage.setItem('ae-guide-done','1')}catch(e){}const p=document.getElementById('play');if(p)p.focus()})})();</script><div class="quickStart" id="quickStart"><div class="qsHead">すぐ鳴る組み合わせ</div><div class="qsRow"><button type="button" class="qsCard" data-scene="japan" style="--qa:var(--qa0)"><b>日本の生き物</b><span>ウグイス・カエル・蝉</span></button><button type="button" class="qsCard" data-scene="birds" style="--qa:var(--qa1)"><b>鳥のいる風景</b><span>鳥のさえずりを中心に</span></button><button type="button" class="qsCard" data-scene="summer" style="--qa:var(--qa2)"><b>夏の蝉</b><span>蝉の声の午後</span></button><button type="button" class="qsCard" data-scene="autumn" style="--qa:var(--qa0)"><b>秋の虫</b><span>夜の虫の声</span></button><button type="button" class="qsCard" data-scene="allInsects" style="--qa:var(--qa1)"><b>虫をたっぷり</b><span>虫の声をたくさん重ねる</span></button><button type="button" class="qsCard" data-scene="water" style="--qa:var(--qa2)"><b>岩場・引き潮</b><span>水辺の実録音</span></button></div></div><div class="tileBar"><button id="play" class="autoBtn" aria-pressed="false">▶ 自律演奏をはじめる</button><button id="tileAddUser" type="button">＋ 自分の音</button><button id="axiomVision" type="button" hidden aria-label="映像アプリ（AXIOM VISION）を開いて接続">◎ 映像</button><button id="axlPreviewBtn" type="button" hidden aria-pressed="false" aria-label="この画面のまま、映像を小窓でプレビュー">◎ プレビュー</button></div><div class="soundFind" role="search"><label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 5 5"/></svg><input type="search" id="soundQuery" maxlength="100" enterkeyhint="search" autocomplete="off" aria-controls="tileGrid ambGrid" spellcheck="false"></label><button id="savedOnly" type="button" aria-pressed="false" aria-controls="tileGrid ambGrid"><span aria-hidden="true">★</span><span id="savedN">0</span></button></div><div id="liveSounds" role="group" aria-labelledby="liveLabel" hidden><span id="liveLabel"></span><div id="liveList"></div></div><p id="soundResults" role="status" hidden></p><button id="clearSoundFilters" type="button" hidden></button><div class="soundTabs" role="tablist" aria-label="音の種類"><button id="tabCreatures" type="button" role="tab" aria-selected="true"><span>生き物</span><span class="foundN" id="foundCreatures"></span><span id="tabCreaturesN" class="tabN"></span></button><button id="tabAmbience" type="button" role="tab" aria-selected="false"><span>環境音</span><small>川・雨・波・風</small><span class="foundN" id="foundAmbience"></span><span id="tabAmbienceN" class="tabN"></span></button></div><div id="creaturePane"><div class="tileFilters" id="tileFilters" role="group" aria-label="絞り込み"></div><div class="tileGrid" id="tileGrid"></div></div><div id="ambSection" class="ambSection" hidden><div class="ambHead"><h3 class="ambTitle">環境音</h3><span class="micro">雨・川・波・風・森</span></div><div id="ambGrid" class="ambGrid" role="group" aria-label="環境音"></div></div><input id="tileUserFile" type="file" accept="audio/*,video/*,.wav,.aif,.aiff,.mp3,.m4a,.flac,.mp4,.mov,.m4v,.webm,.mkv" multiple hidden aria-label="自分の音声・動画ファイルを選択"><input id="tileUserImage" type="file" accept="image/*" hidden aria-label="画像を選択"><p class="micro" id="tileStatus" role="status" aria-live="polite"></p><details class="help"><summary>ⓘ 詳しく</summary><p class="micro">「▶ 自律演奏をはじめる」を押すと、選んでいる写真の生き物が、それぞれ休みを挟みながら鳴き、和音もゆっくり流れます。止めている間は、タップした音がループで鳴り続けます。</p><p class="micro">写真をタップすると実録音が鳴り、もう一度タップで止まります。いくつでも重ねられます。長押しか i で音量・ループ・録音情報。写真は学名が一致する種だけに付け、写真のない音は同じ型の図で表します。</p></details></section>
 <dialog id="tileSheet" aria-labelledby="sheetName"><div class="sheetTop"><button id="sheetClose" type="button" class="sheetClose" aria-label="閉じる">×</button></div><div class="sheetPhoto" id="sheetPhoto"></div><p class="micro" id="sheetPhotoCredit"></p><h3 id="sheetName"></h3><p class="sheetLatin" id="sheetLatin" data-i18n-skip></p><div class="sheetBy" id="sheetBy" data-i18n-skip hidden></div><div class="buttons"><button id="sheetPlay" type="button" aria-pressed="false">▶ 再生</button></div><div class="control"><div><label for="sheetVol">音量</label><input id="sheetVol" type="range" min="0" max="100" step="1" value="70"></div><output class="value" id="sheetVolVal">70</output></div><div class="control"><div><label for="sheetPan">定位</label><input id="sheetPan" type="range" min="-100" max="100" step="1" value="0"></div><output class="value" id="sheetPanVal">C</output></div><label class="sheetCheck"><input id="sheetLoop" type="checkbox" checked> ループ（切れ目はクロスフェード）</label><div class="control restRow" id="sheetRestRow"><div><label>休み（鳴き終わってから次まで）</label><div id="sheetRestBox"></div></div></div><div class="buttons" id="sheetUser" hidden><button id="sheetSetImage" type="button">画像を設定</button><button id="sheetRemoveUser" type="button">この音を削除</button></div><dl class="sheetInfo" id="sheetInfo" data-i18n-skip></dl><div class="sheetProof" id="sheetProof" data-i18n-skip hidden></div></dialog>
 <div id="playGroup" class="group"><section id="performance" class="step"><div class="stepHead"><span class="stepNo" aria-hidden="true">02</span><h2 class="stepTitle">演奏する</h2><span class="pill stepMeta" id="poolCount"></span></div><p class="lead">自律演奏の和音と、生き物の鳴く量を整えます。</p><div class="harmony"><div class="micro">CURRENT HARMONY</div><div class="name" id="chord">Cmaj9</div><div class="notes" id="notes">C · E · G · B · D</div><div class="keyRow"><label for="harmKey">キー</label><select id="harmKey" aria-label="キー（調）"><option value="0" selected>C</option><option value="1">D♭</option><option value="2">D</option><option value="3">E♭</option><option value="4">E</option><option value="5">F</option><option value="6">F♯</option><option value="7">G</option><option value="8">A♭</option><option value="9">A</option><option value="10">B♭</option><option value="11">B</option></select><select id="harmMode" aria-label="明るさ（メジャー・マイナー）"><option value="major" selected>メジャー（明るい）</option><option value="minor">マイナー（暗い）</option></select></div><div class="keyRow tuneRow"><label for="tuneRef">基準 A4</label><select id="tuneRef" aria-label="基準周波数（A4）"><option value="432" selected>432 Hz</option><option value="440">440 Hz</option><option value="442">442 Hz</option></select><select id="tuneSystem" aria-label="音律"><option value="ji5" selected>5-limit 純正律</option><option value="12tet">12平均律</option></select><label class="micro tuneSamplesLbl"><input type="checkbox" id="tuneSamples"> 楽器サンプルも合わせる（録音の再生速度を変えます）</label></div><div class="micro tuneHz" id="tuneHz" data-i18n-skip role="status" aria-live="polite"></div><div class="between" style="margin-top:13px"><span class="phase" id="phase">01 / ARRIVAL</span><span class="micro" id="elapsed">00:00</span></div><div class="line"><div id="progress"></div></div><div class="micro" style="text-align:right">30-MINUTE EVOLUTION CYCLE</div></div><div class="liveRow"><div class="liveLabel micro">いま鳴っている実録音</div><div id="liveSpecies" role="status" aria-live="polite">待機中</div></div><div class="buttons three"><button id="change">✧ 和音を変える</button><button id="auto" class="primary">自動作曲 オン</button><button id="quality">音の細かさ：高</button></div><div class="buttons"><button id="reshuffle">↻ 休息のタイミングを変える</button></div><details class="sub"><summary>全体の音量・活動量・同時発音数</summary><div class="mixGrid">
 <label>鳥 <output id="mix-value-birds"></output><input id="mix-birds" type="range" min="0" max="100" aria-label="鳥の混ざり具合"></label>
@@ -2945,7 +2954,7 @@ async function tileStart(id){const s=tst(id);if(s.voice||s.loading)return;
    src.start(t);src.stop(t+d+.05);const n={src,env};v.srcs.add(n);src.onended=()=>{v.srcs.delete(n);try{env.disconnect()}catch(e){}};
    const rs=restLoop(id),next=rs>0?t+d+rs:t+d-fade;if(s.loop)v.timer=setTimeout(()=>spawn(next,false),Math.max(0,(next-ctx.currentTime-.4)*1000));else v.timer=setTimeout(()=>{if(s.voice===v&&!s.loop)tileStop(id)},Math.max(0,(t+d-ctx.currentTime)*1000))};
   spawn(ctx.currentTime+.03,true);if(userSounds.has(id))bufferOrigins.set(id,'import');noteTile(id,noteRecUse);
-  window.sawwUsage?.('audio_started');status(nameOf(id)+' を再生中');}
+  window.sawwUsage?.('audio_started');status('');}
  catch(e){s.loading=false;s.voice=null;status(L('読み込みに失敗しました: ','Loading failed: ')+(e.message||e.name))}
  finally{renderTile(id);renderCount()}}
 function tileStop(id,fast){const s=tileState.get(id);if(!s)return;s.loading=false;const v=s.voice;if(!v){renderTile(id);return}s.voice=null;clearTimeout(v.timer);
@@ -3011,7 +3020,7 @@ function renderDockPanel(force){const box=$('dockPanel'),btn=$('dockList');if(!b
 // 下の再生バー：止める（タイル・自律演奏・トラック・パッド）と、リールへ
 function stopEverything(){tileStopAll();if(playing)pause().catch(()=>{});if(trk.playing)trkStop();if(typeof smpStopAll==='function')try{smpStopAll()}catch(e){}renderDock()}
 function onIds(){return tileIds().filter(isOn)}
-function renderDock(){const d=$('dock');if(!d)return;const on=onIds(),show=on.length>0||autoOn()||trk.playing;if(d.hidden===show)d.hidden=!show;document.body.classList.toggle('docked',show);if(!show){if(dockPanelOpen){dockPanelOpen=false;renderDockPanel()}return}renderDockPanel();const dl=$('dockListN');if(dl)dl.textContent=String(on.length);
+function renderDock(on=onIds()){const d=$('dock');if(!d)return;const show=on.length>0||autoOn()||trk.playing;if(d.hidden===show)d.hidden=!show;document.body.classList.toggle('docked',show);if(!show){if(dockPanelOpen){dockPanelOpen=false;renderDockPanel()}return}renderDockPanel();const dl=$('dockListN');if(dl)dl.textContent=String(on.length);
  const sound=on.filter(isSounding),names=(sound.length?sound:on).slice(-2).map(nameOf);
  const parts=[on.length?on.length+'音を再生中':'自律演奏中'];if(on.length&&autoOn())parts.push('自律演奏');if(names.length)parts.push(names.join(' ＋ '));
  const txt=parts.join(' · ');const el=$('dockText');if(el&&el.dataset.ja!==txt){el.dataset.ja=txt;el.textContent=txt}}
@@ -3090,6 +3099,10 @@ function bindLibrary(){
   if(e.key==='Enter'){updateLibrary();field.blur()}
  });
  $('savedOnly').onclick=()=>{onlySaved=!onlySaved;if(onlySaved)tileFilter='all';updateLibrary()};
+ $('clearSoundFilters').onclick=()=>{
+  clearFilters();
+  field.focus({preventScroll:true});
+ };
  window.addEventListener('storage',e=>{
   if(e.key===savedKey||e.key===null){saved=savedSounds();buildTiles()}
  });
@@ -3124,6 +3137,43 @@ function makeStar(id){
  };
  return button;
 }
+function clearFilters(){
+ setBy(null);
+ if(location.hash.startsWith('#by='))history.replaceState(null,'',location.pathname+location.search);
+}
+// Mirror the current mix only when a search, filter or other tab can obscure it.
+// Reuse the actual stop handler. Polling must never steal focus or reset a swipe.
+let liveKey='',visibleTiles=new Set();
+function renderLiveSounds(ids){
+ const row=$('liveSounds'),list=$('liveList');
+ const focused=list.contains(document.activeElement)?[...list.children].indexOf(document.activeElement):-1;
+ const filtered=words.length||onlySaved||tileBy||tileFilter!=='all';
+ const visible=id=>visibleTiles.has(id)&&(groupOf(id)==='ambience')===(soundTab==='ambience');
+ row.hidden=!ids.length||(!filtered&&ids.every(visible));
+ if(row.hidden){
+  if(liveKey){liveKey='';list.replaceChildren()}
+  if(focused>=0)$('savedOnly').focus({preventScroll:true});
+  return;
+ }
+ const key=JSON.stringify([document.documentElement.lang,autoOn(),ids]);
+ if(key===liveKey)return;
+ liveKey=key;
+ $('liveLabel').textContent=autoOn()?libraryLabel('選択中','Selected'):libraryLabel('再生中','Playing');
+ const offset=list.scrollLeft;
+ list.replaceChildren(...ids.map(id=>{
+  const name=nameOf(id);
+  const label=lang()==='ja'||userSounds.has(id)?name:window.__i18n?.x(name)||name;
+  const action=libraryLabel('停止','Stop')+'　'+label;
+  const button=el('button',{type:'button','data-id':id,title:action,'aria-label':action},el('span',{text:label}));
+  button.onclick=()=>{
+   removeSound(id);
+   if(tileFilter==='playing')buildTiles();
+  };
+  return button;
+ }));
+ list.scrollLeft=offset;
+ if(focused>=0)list.children[Math.min(focused,ids.length-1)].focus({preventScroll:true});
+}
 function libraryResults(nc,na){
  const active=onlySaved||words.length>0;
  const field=$('soundQuery'),fav=$('savedOnly'),hint=$('soundResults');
@@ -3133,8 +3183,8 @@ function libraryResults(nc,na){
  fav.title=libraryLabel('お気に入り','Favorites');
  fav.setAttribute('aria-label',fav.title+' ('+saved.size+')');
  $('savedN').textContent=String(saved.size);
- $('foundCreatures').textContent=active?String(nc):'';
- $('foundAmbience').textContent=active?String(na):'';
+ $('foundCreatures').textContent=active?String(nc)+L('件',''):'';
+ $('foundAmbience').textContent=active?String(na)+L('件',''):'';
  if(active){
   if(!nc&&na)soundTab='ambience';
   if(!na&&nc)soundTab='creatures';
@@ -3143,6 +3193,9 @@ function libraryResults(nc,na){
  hint.textContent=none?libraryLabel('写真の☆を押すと、ここからすぐに鳴らせます。','Tap the star on a sound to keep it here.'):
   active&&!nc&&!na?libraryLabel('該当する音がありません。検索語や絞り込みを変えてください。','No sounds found. Try another search or filter.'):'';
  hint.hidden=!hint.textContent;
+ const clear=$('clearSoundFilters');
+ clear.hidden=hint.hidden;
+ clear.textContent=libraryLabel('絞り込みを解除','Clear filters');
 }
 function matches(id){if(!libraryMatch(id))return false;if(tileBy&&authorOf(id)!==tileBy)return false;const g=groupOf(id);if(tileFilter==='all')return true;if(g==='ambience'&&CREATURE_FILTERS.includes(tileFilter))return true;if(tileFilter==='user')return g==='user';if(tileFilter==='playing')return isOn(id);if(tileFilter==='photo')return !!photoFor(id);
  if(tileFilter==='japan'){const r=recordings.find(x=>x.id===id),m=wildMeta[id]||{};return !!r&&(r.japanRecording===true||(m.recordedRegions||[]).includes('japan')||m.japanNative===true)}
@@ -3160,17 +3213,19 @@ function makeTile(id,uid){const g=groupOf(id),p=photoFor(id),r=recordings.find(x
   const tile=el('div',{class:'tile'+(g==='ambience'?' amb':''),'data-id':id,'data-group':g},play,info,makeStar(id));bindTile(tile,id);return tile}
 function buildTiles(){renderFilters();const grid=$('tileGrid'),amb=$('ambGrid');if(!grid)return;grid.textContent='';if(amb)amb.textContent='';
  const all=tileIds().filter(matches),ids=all.filter(id=>groupOf(id)!=='ambience'),ambIds=all.filter(id=>groupOf(id)==='ambience'),cols=Math.max(1,(getComputedStyle(grid).gridTemplateColumns||'').split(' ').filter(Boolean).length||2),page=Math.ceil(TILE_PAGE/cols)*cols,cut=tileShowAll?ids.length:Math.min(ids.length,page);/* 列数に合わせて行をそろえる（2列なら12枚、5列なら15枚） */
- let uid=0;for(const id of ids.slice(0,cut)){uid++;grid.append(makeTile(id,uid));renderTile(id)}
- if(amb){for(const id of ambIds){uid++;amb.append(makeTile(id,uid));renderTile(id)}}libraryResults(ids.length,ambIds.length);renderTabs(ids.length,ambIds.length)
+ const shown=ids.slice(0,cut);
+ visibleTiles=new Set([...shown,...ambIds]);
+ let uid=0;for(const id of shown){uid++;grid.append(makeTile(id,uid));renderTile(id)}
+ if(amb){for(const id of ambIds){uid++;amb.append(makeTile(id,uid));renderTile(id)}}libraryResults(ids.length,ambIds.length);
  if(!grid.children.length&&$('soundResults').hidden)grid.append(el('p',{class:'micro',text:tileFilter==='user'?L('まだありません。「＋ 自分の音を追加」から読み込めます。','Nothing yet. Add one with “＋ Add my sound”.'):L('該当する音がありません。','No sounds match.')}));
  if(amb&&!amb.children.length&&$('soundResults').hidden)amb.append(el('p',{class:'micro',text:L('該当する音がありません。','No sounds match.')}));
  if(ids.length>page){const more=el('button',{type:'button',class:'tileMore','aria-expanded':String(tileShowAll),text:tileShowAll?L('少なく表示','Show fewer'):L('すべて表示（'+ids.length+'）','Show all ('+ids.length+')')});
   more.addEventListener('click',()=>{tileShowAll=!tileShowAll;buildTiles();if(!tileShowAll)$('tileSection').scrollIntoView({block:'start'})});grid.append(more)}
  renderCount();renderRightsDim();markRecLocks();renderRecNote()}
-function renderTabs(nc,na){const a=$('tabCreatures'),b=$('tabAmbience');if(!a)return;const on=soundTab==='ambience';a.setAttribute('aria-selected',String(!on));b.setAttribute('aria-selected',String(on));
- $('creaturePane').hidden=on;$('ambSection').hidden=!on;const pc=onIds().filter(id=>groupOf(id)!=='ambience').length,pa=onIds().filter(id=>groupOf(id)==='ambience').length;
+function renderTabs(ids){const a=$('tabCreatures'),b=$('tabAmbience');if(!a)return;const on=soundTab==='ambience';a.setAttribute('aria-selected',String(!on));b.setAttribute('aria-selected',String(on));
+ $('creaturePane').hidden=on;$('ambSection').hidden=!on;const pa=ids.filter(id=>groupOf(id)==='ambience').length,pc=ids.length-pa;
  const ca=$('tabCreaturesN'),cb=$('tabAmbienceN');if(ca)ca.textContent=pc?L(pc+'音',pc+' on'):'';if(cb)cb.textContent=pa?L(pa+'音',pa+' on'):''}
-function setTab(t){soundTab=t;renderTabs()}
+function setTab(t){soundTab=t;renderCount()}
 function bindTile(tile,id){const play=tile.querySelector('.tilePlay'),info=tile.querySelector('.tileInfo');let timer=0,long=false,sx=0,sy=0;
  play.addEventListener('pointerdown',e=>{long=false;sx=e.clientX;sy=e.clientY;clearTimeout(timer);timer=setTimeout(()=>{long=true;openSheet(id)},520)});
  play.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-sx,e.clientY-sy)>12)clearTimeout(timer)});
@@ -3185,7 +3240,16 @@ function renderTile(id){const s=tileState.get(id);for(const tile of document.que
   b.setAttribute('aria-label',nameOf(id))}
  if(sheetId===id)renderSheet()}
 function renderAllTiles(){for(const id of tileIds())renderTile(id);renderCount()}
-function renderCount(){renderDock();renderTabs();const c=$('tileCount');if(c){const n=onIds().length;c.textContent=n?L(n+'音を再生中',n+' playing'):L(recordings.length+'録音',recordings.length+' recordings')}const tr=$('tileToReel');if(tr)tr.disabled=!onIds().length&&!autoOn()}
+function renderCount(){
+ const ids=onIds(),n=ids.length;
+ renderDock(ids);renderTabs(ids);renderLiveSounds(ids);
+ const c=$('tileCount'),tr=$('tileToReel');
+ if(c){
+  const text=n?L(n+'音を再生中',n+' playing'):L(recordings.length+'録音',recordings.length+' recordings');
+  if(c.dataset.count!==text){c.dataset.count=text;c.textContent=text}
+ }
+ if(tr)tr.disabled=!n&&!autoOn();
+}
 function renderRightsDim(){for(const tile of document.querySelectorAll('.tile')){const id=tile.dataset.id;const blocked=!userSounds.has(id)&&!rightsAllowed(id);if(tile.classList.contains('blocked')!==blocked)tile.classList.toggle('blocked',blocked)}}
 // 再生中のタイルに小さな波形（周波数の棒）を描く
 let paintAt=0;function paintTiles(now){requestAnimationFrame(paintTiles);if(now-paintAt<40)return;paintAt=now;
@@ -3299,7 +3363,7 @@ async function importFiles(files){if(!files||!files.length)return;await smpEnsur
 const FILTERS_SHOWN=k=>!['photo','playing'].includes(k)&&(k!=='user'||userSounds.size>0);
 function renderFilters(){const box=$('tileFilters');if(!box)return;box.textContent='';if(!FILTERS_SHOWN(tileFilter))tileFilter='all';
  if(tileBy){const a=tileBy,c=el('button',{type:'button',class:'byChip','aria-pressed':'true','data-i18n-skip':'',title:L('録音者の絞り込みを外す','Clear the recordist filter'),'aria-label':L('録音者 '+a+' の絞り込みを外す','Clear recordist filter: '+a),text:L('録音：','Rec: ')+a+' ×'});
-  c.addEventListener('click',()=>{setBy(null);if(location.hash.startsWith('#by='))history.replaceState(null,'',location.pathname+location.search)});
+  c.addEventListener('click',clearFilters);
   const k=el('button',{type:'button',class:'byLink',text:L('🔗 この人の音のリンク','🔗 Link to these sounds')});
   k.addEventListener('click',async()=>{const u=byLink(a);let done=false;try{await navigator.clipboard.writeText(u);done=true}catch(e){}k.textContent=done?L('✓ コピーしました','✓ Copied'):u});
   box.append(c,k)}for(const [k,ja,en] of FILTERS.filter(([k])=>FILTERS_SHOWN(k))){const b=el('button',{type:'button','aria-pressed':String(tileFilter===k),text:L(ja,en),'data-f':k});b.addEventListener('click',()=>{tileFilter=k;tileShowAll=false;renderFilters();buildTiles()});box.append(b)}}

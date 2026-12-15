@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 (async () => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME || undefined,
-    args: ['--autoplay-policy=no-user-gesture-required', '--disable-webgl']
+    args: ['--autoplay-policy=no-user-gesture-required', '--disable-webgl', '--mute-audio']
   });
   try {
     const page = await browser.newPage({
@@ -34,7 +34,31 @@ const assert = require('node:assert/strict');
     assert.equal(await page.locator('#tabAmbience').getAttribute('aria-selected'), 'true');
     assert.deepEqual(await page.evaluate(() => __studioDebug.playing()), ['higurashi']);
     await tile('rain-field').locator('.soundStar').tap();
-    await page.evaluate(() => __studioDebug.stopAll());
+    const stop = id => page.locator('#liveList button[data-id="' + id + '"]');
+    await library('クロウタドリ', 'blackbird');
+    await tile('blackbird').locator('.tilePlay').tap();
+    await page.waitForFunction(() => __studioDebug.playing().length === 2);
+    assert.equal(await page.locator('#liveList button').count(), 2);
+    assert.match(await stop('higurashi').getAttribute('aria-label'), /停止.*ヒグラシ/);
+    assert((await stop('blackbird').boundingBox()).height >= 44);
+    await page.locator('#tabAmbience').tap();
+    await saved.tap();
+    await query.fill('nonexistent');
+    await page.locator('#clearSoundFilters').waitFor({state:'visible'});
+    assert.deepEqual(await page.evaluate(() => __studioDebug.playing()), ['higurashi', 'blackbird']);
+    await stop('blackbird').tap();
+    assert.deepEqual(await page.evaluate(() => __studioDebug.playing()), ['higurashi']);
+    assert.equal(await query.inputValue(),'nonexistent');
+    await page.locator('#clearSoundFilters').tap();
+    assert.equal(await query.inputValue(),'');
+    assert.equal(await saved.getAttribute('aria-pressed'),'false');
+    assert.deepEqual(await page.evaluate(() => __studioDebug.playing()), ['higurashi']);
+    await library('rain-field','rain-field');
+    await stop('higurashi').focus();
+    await page.keyboard.press('Enter');
+    assert.deepEqual(await page.evaluate(() => __studioDebug.playing()), []);
+    assert(await page.locator('#liveSounds').isHidden());
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'savedOnly');
     await query.press('Escape');
     await saved.tap();
     assert.equal(await page.locator('.tile').count(), 2);

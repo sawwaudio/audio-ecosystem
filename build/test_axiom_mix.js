@@ -12,8 +12,17 @@ const assert = require('node:assert/strict');
     await p.route('https://**/*',r=>r.abort());
     await p.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
     const result=await p.evaluate(async()=>{
-      const wait=ms=>new Promise(r=>setTimeout(r,ms));
       const [sender,other]=await Promise.all([sawwAxiomLink.ensure(),sawwAxiomLink.ensure()]);
+      // Audio can advance slower than wall time on a busy CI host. Include the
+      // complete analyser window after each fader ramp before checking silence.
+      async function wait(ms){
+        const until=sender.ctx.currentTime+ms/1000;
+        const deadline=performance.now()+15000;
+        while(sender.ctx.currentTime<until){
+          if(performance.now()>deadline)throw Error('Audio clock did not advance');
+          await new Promise(r=>setTimeout(r,25));
+        }
+      }
       const source=sender.sources.find(s=>s.id===0xffff);
       const tap=sender.ctx.createAnalyser();
       tap.fftSize=8192;

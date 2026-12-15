@@ -111,3 +111,18 @@ html.dawOpen{overflow:hidden}
 .daw .dawSegs{display:flex;gap:4px;align-items:center;margin:2px 0 6px}.daw .dawSegs .dawBtn{min-height:34px;min-width:40px;padding:0 8px}.daw .dawSegs .dawBtn[aria-pressed="true"]{background:#e6c27a;color:#141812;border-color:#e6c27a}.dawSegs .micro{margin-right:4px}
 @media (max-width:820px){.dawSessGrid{grid-template-columns:40px repeat(var(--nt),minmax(92px,1fr))}.daw .dawCell,.daw .dawSScene{min-height:54px}.dawSessHint{display:none}.dawSessBar .dawBtn{min-height:36px;font-size:12.5px}}
 @media (max-width:820px){.daw.sessOn .dawImport{display:none}.daw.sessOn .dawInspector{max-height:30vh}.daw.sessOn .dawInsGrid{gap:0 12px}}
+/* Arrangement loop controls */
+.daw .dawSelection{align-items:center;gap:8px}
+.daw .dawSelectionInfo{flex:1;min-width:0}
+.daw .dawSelectionInfo>*{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.daw .dawSelectionInfo span,.daw #dawLoopRange{font:11.5px/1.5 ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+.daw .dawSelectionInfo span{color:#b4bfb8}
+.daw .dawSelection .dawBtn{min-height:44px;white-space:nowrap}
+.daw #dawLoopSelection[aria-pressed=true]{color:#141a17;background:#e6c27a}
+.daw .dawStatus{display:flex;align-items:center;gap:8px}
+.daw #dawLoopRange{color:#e6c27a;white-space:nowrap;margin-left:auto}
+@media(max-width:820px){
+ .daw .dawSelection{gap:5px}
+ .daw .dawSelection .dawBtn{padding:0 9px;font-size:12px}
+ .daw .dawSelectionInfo span{font-size:10px}
+}

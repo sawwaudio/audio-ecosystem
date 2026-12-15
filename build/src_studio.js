@@ -287,7 +287,7 @@ function trkStatus(t){const s=$('trkStatus');if(s)s.textContent=t}
 let recModule=null;
 async function recNode(){if(!recModule){const code="class R extends AudioWorkletProcessor{process(i){const x=i[0];if(x&&x.length)this.port.postMessage(x.map(c=>c.slice(0)));return true}}registerProcessor('saww-rec',R)";recModule=ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code],{type:'text/javascript'})))}await recModule;return new AudioWorkletNode(ctx,'saww-rec',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]})}
 async function trkRecord(kind){if(trk.rec){return trkRecStop()}await smpEnsureCtx();if(!ctx.audioWorklet){trkStatus(L('この環境は録音（AudioWorklet）に対応していません。','This environment does not support recording (AudioWorklet).'));return}
- let stream=null,srcNode;try{if(kind==='mic'){stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});srcNode=ctx.createMediaStreamSource(stream)}else srcNode=master._output}
+ let stream=null,srcNode;try{if(kind==='mic'){stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});srcNode=ctx.createMediaStreamSource(stream)}else srcNode=master._monitor}
  catch(e){trkStatus(L('マイクを使えません: ','Microphone unavailable: ')+(e.message||e.name));return}
  const node=await recNode(),sink=G(0),chunks=[];let frames=0;node.port.onmessage=e=>{if(!trk.rec)return;chunks.push(e.data);frames+=e.data[0].length;if(frames>ctx.sampleRate*300)trkRecStop()};
  srcNode.connect(node);node.connect(sink);sink.connect(ctx.destination);const credits=new Set();
@@ -359,7 +359,7 @@ function reelList(){const out=[],seen=new Set();for(const id of playingIds().rev
 const A={freq:null,wave:null,L:null,R:null,split:null,aL:null,aR:null,ring:new Float32Array(72),spec:null,ridge:[],onsets:0,flux:0,prev:null,lastOn:-9,t0:performance.now(),last:performance.now(),hist:[],peakHz:0,cent:0,rmsDb:-120};
 function analyse(){if(!analyser||!ctx)return false;const N=analyser.frequencyBinCount;if(!A.freq||A.freq.length!==N){A.freq=new Uint8Array(N);A.prev=new Uint8Array(N)}if(!A.wave||A.wave.length!==analyser.fftSize)A.wave=new Float32Array(analyser.fftSize);
  analyser.getByteFrequencyData(A.freq);analyser.getFloatTimeDomainData(A.wave);
- if(!A.split&&master&&master._output){A.split=ctx.createChannelSplitter(2);A.aL=ctx.createAnalyser();A.aR=ctx.createAnalyser();A.aL.fftSize=A.aR.fftSize=1024;master._output.connect(A.split);A.split.connect(A.aL,0);A.split.connect(A.aR,1);A.L=new Float32Array(1024);A.R=new Float32Array(1024)}
+ if(!A.split&&master&&master._output){A.split=ctx.createChannelSplitter(2);A.aL=ctx.createAnalyser();A.aR=ctx.createAnalyser();A.aL.fftSize=A.aR.fftSize=1024;master._monitor.connect(A.split);A.split.connect(A.aL,0);A.split.connect(A.aR,1);A.L=new Float32Array(1024);A.R=new Float32Array(1024)}
  if(A.aL){A.aL.getFloatTimeDomainData(A.L);A.aR.getFloatTimeDomainData(A.R)}
  const ny=ctx.sampleRate/2;let mx=0,mi=0,fs=0,ws=0,fl=0;for(let i=2;i<N;i++){const v=A.freq[i];if(v>mx){mx=v;mi=i}fs+=i*v;ws+=v;const d=v-A.prev[i];if(d>0)fl+=d}A.prev.set(A.freq);
  A.peakHz=mi/N*ny;A.cent=ws?fs/ws/N*ny:0;fl/=N*255;const t=(performance.now()-A.t0)/1000;if(fl>A.flux*1.7+.004&&t-A.lastOn>.22&&A.flux>0){A.onsets++;A.lastOn=t}A.flux+=(fl-A.flux)*.08;

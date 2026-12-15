@@ -75,7 +75,7 @@ async function reelStart(sec,opts={}){
  // 対象外の声（モードを切り替えた直後にフェードアウト中のもの）が消えるまで待ってから録画を始める（最大3秒）。
  const blockedVoice=()=>[...activeBio.keys(),...[...fieldVoices].map(v=>v.id)].some(id=>!rightsAllowed(id));
  for(let i=0;i<30&&blockedVoice();i++)await new Promise(r=>setTimeout(r,100));
- const dest=ctx.createMediaStreamDestination();master._output.connect(dest);
+ const dest=ctx.createMediaStreamDestination();master._monitor.connect(dest);
  reelSpec=null;reelDraw();
  const stream=new MediaStream([...cv.captureStream(REEL_FPS).getVideoTracks(),...dest.stream.getAudioTracks()]);
  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:opts.videoBitsPerSecond||8000000,audioBitsPerSecond:192000});
@@ -88,7 +88,7 @@ async function reelStart(sec,opts={}){
 function reelStop(){const st=reelState;if(!st||!st.active)return;st.active=false;st.finalizing=true;clearTimeout(st.timer);cancelAnimationFrame(st.raf);
  st.duration=(performance.now()-st.startedAt)/1000;$('reelStatus').textContent='ENCODING…';try{st.rec.stop()}catch(e){reelFinalize()}}
 function reelFinalize(){const st=reelState;if(!st||!st.finalizing)return;st.finalizing=false;
- try{st.stream.getTracks().forEach(t=>t.stop())}catch(e){}try{master._output.disconnect(st.dest)}catch(e){}
+ try{st.stream.getTracks().forEach(t=>t.stop())}catch(e){}try{master._monitor.disconnect(st.dest)}catch(e){}
  try{const type=st.mime.split(';')[0],ext={'video/mp4':'mp4','video/x-matroska':'mkv'}[type]||'webm',blob=new Blob(st.chunks,{type});if(!blob.size)throw Error('録画データがありません');
   const now=new Date(),stamp=now.toISOString().replace(/[:.]/g,'-'),name='audio_ecosystem_reel_'+stamp+'.'+ext,entries=attributionEntries([...st.used.values()]),caption=reelCaption(entries);
   const text=['リール動画 / Reel video: '+name+' ('+REEL_W+'×'+REEL_H+', '+st.duration.toFixed(1)+' s, '+type+')','',...caption,'',attributionText(entries,{date:now})].join('\r\n');

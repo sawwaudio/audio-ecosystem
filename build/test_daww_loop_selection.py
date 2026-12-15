@@ -37,6 +37,18 @@ def check(page):
         await __daw.add({...c.src}, 1, 3);
         __daw.select([c.id]);
     }""")
+    layout = '__daw.state().clips.map(c => [c.id, c.tr, c.start, c.len])'
+    original = page.evaluate(layout)
+    # Inspect Web Audio times, independent of UI paint rate or wall-clock load.
+    page.evaluate("""() => {
+        window.starts = [];
+        const start = AudioBufferSourceNode.prototype.start;
+        AudioBufferSourceNode.prototype.start = function(...args) {
+            if (this.buffer && Math.abs(this.buffer.duration - .45) < .0001)
+                window.starts.push(args[0]);
+            return start.apply(this, args);
+        };
+    }""")
     button = page.locator('#dawLoopSelection')
     assert button.bounding_box()['height'] >= 44
     button.tap()
@@ -45,7 +57,10 @@ def check(page):
     assert abs(state['loop']['b'] - 1.75) < .001
     assert not any(c['loop'] for c in state['clips'])
     assert page.locator('#dawLoopRange').inner_text() == '⟲ 0:00.60 – 0:01.05'
-    page.wait_for_timeout(1500)
+    page.wait_for_function('starts.length >= 6 && __daw.sess().now > starts[5]', timeout=10000)
+    starts = page.evaluate('starts.slice(0,6)')
+    assert all(abs(t - starts[0] - i * .45) < .0001 for i, t in enumerate(starts)), starts
+    print('PASS five fractional loop wraps', [round(t - starts[0], 4) for t in starts])
     assert page.evaluate('__daw.active() && __daw.pos() >= 1 && __daw.pos() < 1.75')
     page.wait_for_function('__daw.trackLevel(0) > .001', timeout=4000)
     button.tap()
@@ -56,6 +71,7 @@ def check(page):
     page.locator('#dawCanvas').tap(position={'x': 49, 'y': 61})
     page.locator('#dawRedo').tap()
     assert not page.evaluate('__daw.state().loop.on')
+    assert page.evaluate(layout) == original
     print('PASS loop playback, fractional end, release, undo and redo')
 
     page.locator('#dawMultiPick').tap()
@@ -98,6 +114,7 @@ def check(page):
     page.reload()
     page.wait_for_selector('#dawLoopRange')
     assert page.evaluate('__daw.state().loop') == {'on': True, 'a': 2, 'b': 6}
+    assert page.evaluate(layout) == original
     assert not errors, errors
     print('PASS keyboard, live seek, ruler drag, persistence')
 
@@ -105,7 +122,7 @@ def check(page):
 if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'),
-                                     args=['--autoplay-policy=no-user-gesture-required'])
+                                     args=['--autoplay-policy=no-user-gesture-required','--mute-audio'])
         try:
             check(browser.new_page(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True))
         finally:

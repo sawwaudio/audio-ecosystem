@@ -13,6 +13,9 @@ const LANGS=['ja','en','es','pt','de','fr','ko','zh'],LANG_NAMES={ja:'日本語'
 let XL={};try{XL=JSON.parse(document.getElementById('ae-i18n-x').textContent)}catch(e){XL={}}
 function pickLang(v){v=String(v||'').toLowerCase();if(LANGS.includes(v))return v;const p=v.split(/[-_]/)[0];return LANGS.includes(p)?p:null}
 const EXACT={
+// v0.99 DAWW
+'複数選択':'Multi-select','重ねて聴くクリップを押して選択・解除':'Tap clips to add or remove them from the selection','選択区間を全トラックで繰り返し再生（Shift + L）':'Loop the selected range across all tracks (Shift + L)','⟲ ループ解除':'⟲ Loop off','⟲ 選択をループ':'⟲ Loop selection','⟲ 素材を反復':'⟲ Repeat sample','ループ中の書き出しはこの範囲のみ':'Only the loop range is exported',
+
 // v1.25
 'SAE と SSA で作った音を、並べて曲にする':'Arrange what you make in SAE and SSA into a track','音を形にする映像アプリ':'A visual app that gives sound a form',
 

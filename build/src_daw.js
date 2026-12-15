@@ -5,7 +5,7 @@
    ・トラック：名前・色・音量・定位・ミュート・ソロ・録音待機・メーター。
    ・保存：この端末の IndexedDB（'saww-daw'）に自動保存。プロジェクトは複数（新規・名前・複製・削除は2回押し）。元に戻す／やり直し（100手）。
    ・書き出し：WAV（24bit）＋使った録音のクレジット（.txt）。書き出しの権限（exportGate 'audio'）と、いまの商用モードで使えない録音の除外に従う。
-   ・操作：スペース 再生／停止、R 録音、L ループ、M ミュート、S 分割、⌘D 複製、Delete、⌘Z／⇧⌘Z、+／− 拡大縮小、矢印で移動、ピンチ・⌘＋ホイールで拡大。
+   ・操作：スペース 再生／停止、R 録音、L ループ、Shift+L 選択区間をループ、M ミュート、S 分割、⌘D 複製、Delete、⌘Z／⇧⌘Z、+／− 拡大縮小、矢印で移動、ピンチ・⌘＋ホイールで拡大。
    ・音の通り道：DAWW → 安全のためのコンプ → master._output（リミッターの後。ルーパーと同じ）。録音は master._limTrim から（DAWW の音は入らない）。
    v1.17 DAWW と統合（オーナー 2026-12-11「SAE の DAWW と DAWW は一緒。良いところだけ強化して融合・統合」）：この DAWW が DAWW 本体。
    ・DAWW のエンジン（daww/sdk/saww-core.js、正本は sawwaudio/daww の next/src）を必要な時だけ読む：
@@ -17,6 +17,7 @@
 const $=id=>document.getElementById(id);
 const E=(t,a,...k)=>{const n=document.createElement(t);if(a)for(const [x,v] of Object.entries(a)){if(v==null||v===false)continue;if(x==='class')n.className=v;else if(x==='text')n.textContent=v;else if(x.startsWith('on'))n.addEventListener(x.slice(2),v);else n.setAttribute(x,v===true?'':v)}for(const c of k)if(c!=null)n.append(c);return n};
 const LL=(j,e)=>typeof L==='function'?L(j,e):j;
+const LX=(j,e)=>{try{return window.__i18n&&__i18n.get()!=='ja'?e:j}catch(er){return j}};/* つないだ文（辞書で訳せない）用 */
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const COLORS=['#e8b45a','#7cc4a4','#78a8e8','#d98aa8','#b49ae6','#e8946a','#9cc46a','#6ac4d0','#e6d26a','#c4a080','#8ab0c4','#d0a0e0','#a0d0a0','#e0b0a0','#a0b8e8','#d8c0a0'];
 const SNAPS=[[0,'オフ'],[4,'1小節'],[2,'1/2'],[1,'1/4'],[.5,'1/8'],[.25,'1/16']];
@@ -93,9 +94,14 @@ async function storeAudio(buf,name,prov){const id='a'+newId();const ch=[...Array
 function touch(push=true){if(push){hist.push(snap());if(hist.length>100)hist.shift();fut=[]}dirty=true;clearTimeout(saveT);saveT=setTimeout(save,700);updateUndo()}
 const snap=()=>JSON.stringify({...P,playhead:undefined});
 async function save(){if(!dirty)return;dirty=false;try{P.saved=Date.now();await idb('projects','put',P.id,JSON.parse(JSON.stringify(P)));localStorage.setItem('saww.daw.last',P.id);setStatus(LL('保存しました','Saved'))}catch(e){setStatus(LL('保存できませんでした','Could not save'))}}
-function undo(){if(!hist.length)return;fut.push(JSON.stringify(P));const s=JSON.parse(hist.pop());const ph=P.playhead;P=Object.assign(s,{playhead:ph});after()}
-function redo(){if(!fut.length)return;hist.push(JSON.stringify(P));const s=JSON.parse(fut.pop());const ph=P.playhead;P=Object.assign(s,{playhead:ph});after()}
-function after(){warpAll();sel=new Set([...sel].filter(id=>P.clips.some(c=>c.id===id)));dirty=true;clearTimeout(saveT);saveT=setTimeout(save,700);updateUndo();renderAll();if(playingNow())resched()}
+function restoreEdit(snapshot){
+ const b=posB();P=JSON.parse(snapshot);
+ P.playhead=P.loop.on&&b>=P.loop.b?P.loop.a:b;
+ after(P.playhead)
+}
+function undo(){if(!hist.length)return;fut.push(snap());restoreEdit(hist.pop())}
+function redo(){if(!fut.length)return;hist.push(snap());restoreEdit(fut.pop())}
+function after(fromB){warpAll();sel=new Set([...sel].filter(id=>P.clips.some(c=>c.id===id)));dirty=true;clearTimeout(saveT);saveT=setTimeout(save,700);updateUndo();renderAll();if(playingNow())resched(fromB)}
 // ───────── 音の仕組み ─────────
 let bus=null,comp=null,tn=new Map(),playingNow=()=>!!run,run=null,metroBuf=null;
 function ensureAudio(){if(!ctx)setup();try{if(ctx.state!=='running')ctx.resume()}catch(e){}if(bus)return;
@@ -137,6 +143,37 @@ async function fxSync(t,n){const pd=PD();if(!pd)return;const sig=fxSig(t);
 function mixUpdate(){if(!bus)return;const solo=P.tracks.some(t=>t.solo);for(const t of P.tracks){const n=trackNode(t),on=!t.mute&&(!solo||t.solo);fxSync(t,n);const T=ctx.currentTime,pv=autoPts(t,'vol'),pp=autoPts(t,'pan');n.m.gain.setTargetAtTime(on?1:0,T,.02);
   if(!(run&&pv))n.av.gain.setTargetAtTime(AP.vol.map(pv?autoAt(pv,P.playhead):t.vol),T,.02);if(!(run&&pp))n.p.pan.setTargetAtTime(pp?autoAt(pp,P.playhead):t.pan,T,.02)}}
 const clipEndB=c=>c.start+s2b(c.len);
+// Loop the arrangement interval, independent of each clip's own sample-repeat flag.
+let multiPick=false;
+function selectedRange(cs){
+ let a=Infinity,b=0;for(const c of cs){a=Math.min(a,c.start);b=Math.max(b,clipEndB(c))}
+ return {a,b}
+}
+function sameRange({a,b}){return P.loop.on&&Math.abs(P.loop.a-a)<1e-7&&Math.abs(P.loop.b-b)<1e-7}
+function loopStamp(b){
+ const n=Math.round(b2s(b)*100);
+ return Math.floor(n/6000)+':'+String(Math.floor(n/100)%60).padStart(2,'0')+'.'+String(n%100).padStart(2,'0')
+}
+function loopLabel({a,b}){return loopStamp(a)+' – '+loopStamp(b)}
+function changeLoop(range,play=false){
+ // Read the running position BEFORE changing the mapping. Disabling a loop after
+ // several passes must continue from the audible position, not the elapsed time.
+ const b=posB(),position=play||(range.on&&b>=range.b)?range.a:b;
+ touch();P.loop=range;P.playhead=position;after(position);
+ if(play){if(!run)start();scrollToPlayhead(false)}
+}
+function toggleLoop(){changeLoop({...P.loop,on:!P.loop.on})}
+function loopSelection(){
+ if(sessOn||rec||!sel.size)return;
+ const range=selectedRange(P.clips.filter(c=>sel.has(c.id)));
+ if(!Number.isFinite(range.a)||!Number.isFinite(range.b)||range.b<=range.a)return;
+ const focused=document.activeElement===$('dawLoopSelection');
+ multiPick=false;
+ if(sameRange(range))toggleLoop();
+ else changeLoop({...range,on:true},true);
+ if(focused)$('dawLoopSelection')?.focus({preventScroll:true})
+}
+function seekBeat(b){P.playhead=Math.max(0,b);if(run)resched(P.playhead);draw()}
 function songEndB(){let e=0;for(const c of P.clips)e=Math.max(e,clipEndB(c));return e}
 // 1つのクリップを、タイムラインの u 秒目から d 秒ぶん、ctx の時刻 when に鳴らす
 function playClip(c,when,u,d,dest,cx){const s=c.src,k=keyOf(s),b0=bufs.get(k);if(!b0||d<=0.005)return null;if(!srcRights(s))return null;if(s.t==='notes')return playNotes(c,when,u,d,dest,cx);const X=cx||ctx;
@@ -153,8 +190,13 @@ function revOff(b){const r=new AudioBuffer({numberOfChannels:b.numberOfChannels,
 function start(fromB){sHalt();ensureAudio();wake();mixUpdate();for(const c of P.clips)loadSrc(c.src).catch(()=>{});
  const t0=ctx.currentTime+.08;run={t0,b0:fromB==null?P.playhead:fromB,done:new Set(),live:[],until:t0,timer:0,iter:0};tick();run.timer=setInterval(tick,25);draw();transportUI()}
 function stop(){if(!run)return;clearInterval(run.timer);const t=ctx.currentTime;for(const v of run.live){try{v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.012);v.src.stop(t+.08)}catch(e){}}P.playhead=posB();run=null;autoCancel(t);mixUpdate();if(rec)recStop();transportUI();draw()}
-function resched(){if(!run)return;const b=posB();const t=ctx.currentTime;for(const v of run.live){try{v.g.gain.setTargetAtTime(0,t,.01);v.src.stop(t+.06)}catch(e){}}autoCancel(t);run.live=[];run.done.clear();run.t0=t+.05;run.b0=b;run.until=run.t0;run.iter=0;mixUpdate()}
-function mapB(t){if(!run)return P.playhead;let b=run.b0+s2b(t-run.t0);const L0=P.loop;if(L0.on&&L0.b>L0.a&&run.b0<L0.b&&b>=L0.b)b=L0.a+((b-L0.b)%(L0.b-L0.a));return b}
+function resched(b=posB()){if(!run)return;const t=ctx.currentTime;for(const v of run.live){try{v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.01);v.src.stop(t+.06)}catch(e){}}autoCancel(t);run.live=[];run.done.clear();run.t0=t+.05;run.b0=b;run.until=run.t0;run.iter=0;mixUpdate()}
+function mapB(t){if(!run)return P.playhead;let b=run.b0+s2b(t-run.t0);const L0=P.loop;
+ // Rounding at fractional clip ends can otherwise leave tick() on the same boundary.
+ if(L0.on&&L0.b>L0.a&&run.b0<L0.b&&b>=L0.b-1e-8){
+  const span=L0.b-L0.a,rem=(b-L0.b)%span;b=L0.a+(rem<1e-8||span-rem<1e-8?0:rem)
+ }
+ return b}
 const posB=()=>run?mapB(Math.max(run.t0,ctx.currentTime)):P.playhead;
 function tick(){if(!run)return;const now=ctx.currentTime,hor=now+.3;if(run.until>=hor)return;const L0=P.loop,looping=L0.on&&L0.b>L0.a&&run.b0<L0.b;
  let ta=run.until;while(ta<hor-1e-6){const xa=mapB(ta),segEnd=looping&&xa<L0.b?L0.b:Infinity,reach=ta+b2s(segEnd-xa),tb=Math.min(hor,reach),xb=xa+s2b(tb-ta),iter=run.iter;
@@ -162,7 +204,7 @@ function tick(){if(!run)return;const now=ctx.currentTime,hor=now+.3;if(run.until
    if(!bufs.has(keyOf(c.src))){loadSrc(c.src).catch(()=>{});continue}if(c.warp&&!warpGet(c)){warpPrep(c).catch(()=>{});continue}run.done.add(key);const from=Math.max(cs,xa),to=Math.min(ce,segEnd),when=ta+b2s(from-xa);
    const v=playClip(c,when,b2s(from-cs),b2s(to-from),trackNode(tr).g);if(v)run.live.push(v)}
   if(P.metro){for(let bt=Math.ceil(xa-1e-9);bt<xb-1e-9;bt++)metroClick(ta+b2s(bt-xa),bt%P.sig===0)}
-  autoSched(ta,tb,xa,xb);if(segEnd!==Infinity&&reach<=hor+1e-9)run.iter++;ta=tb}
+  autoSched(ta,tb,xa,xb);if(segEnd!==Infinity&&reach<=hor+1e-9){run.iter++;run.done.clear()}ta=tb}
  run.until=hor;if(run.live.length>400)run.live.splice(0,run.live.length-400)}
 async function metroLoad(){if(metroBuf)return;try{const m=instrumentSamples.filter(x=>x.kind==='xylophone').sort((a,b)=>b.midi-a.midi)[0]||instrumentSamples.find(x=>x.kind==='glockenspiel');if(m)metroBuf=await instrumentBuffer(m)}catch(e){}}
 function metroClick(when,down){if(!metroBuf){metroLoad();return}const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=metroBuf;s.playbackRate.value=down?1:.75;g.gain.setValueAtTime(down?.32:.2,when);g.gain.setTargetAtTime(0,when+.05,.03);s.connect(g);g.connect(bus);s.start(when,0,.25)}
@@ -219,7 +261,7 @@ async function importBlob(blob,name){ensureAudio();const to=ctx.sampleRate,prov=
   b=ctx.createBuffer(ch.length,Math.max(1,ch[0].length),to);ch.forEach((d,i)=>b.copyToChannel(Float32Array.from(d),i))}
  else{b=await ctx.decodeAudioData(await blob.arrayBuffer());if(b.duration>600)throw Error('long');prov.decoded='browser'}
  const id=await storeAudio(b,name,prov);names.set('take:'+id,name);return {id,prov}}
-function provText(p){if(!p)return '';const o=[];if(p.material)o.push((p.material.from&&p.material.from.app||'?')+(p.material.verified?' ✓':' ✕'));if(p.converted)o.push(p.converted.from/1000+'→'+p.converted.to/1000+' kHz');else if(p.decoded)o.push(LL('ブラウザ復号','browser-decoded'));else if(p.src)o.push(LL('無変換','bit-exact'));return o.join(' · ')}
+function provText(p){if(!p)return '';const o=[];if(p.material)o.push((p.material.from&&p.material.from.app||'?')+(p.material.verified?' ✓':' ✕'));if(p.converted)o.push(p.converted.from/1000+'→'+p.converted.to/1000+' kHz');else if(p.decoded)o.push(LX('ブラウザ復号','browser-decoded'));else if(p.src)o.push(LX('無変換','bit-exact'));return o.join(' · ')}
 // 受け取り：同じサイトの IndexedDB 'saww-materials'（SSA・他のアプリの「DAWW へ送る」）。検証の結果はおぼえておく
 let inboxCache=[];const inboxCheck=new Map(),inboxTake=new Map();let inboxSub=null;
 async function refreshInbox(){try{const C=await loadCore();if(!inboxSub)inboxSub=C.onMaterial(()=>refreshInbox());const all=await C.listMaterials();inboxCache=all;
@@ -257,7 +299,7 @@ function build(){if(root)return;
   E('button',{type:'button',class:'dawBtn',id:'dawHome','aria-label':'先頭へ',text:'⏮',onclick:()=>{const was=!!run;stop();P.playhead=P.loop.on?P.loop.a:0;scrollToPlayhead(true);if(was)start();draw()}}),
   E('button',{type:'button',class:'dawBtn dawPlay',id:'dawPlay','aria-label':'再生',text:'▶',onclick:()=>run?stop():start()}),
   E('button',{type:'button',class:'dawBtn dawRec',id:'dawRec','aria-label':'録音',text:'●',onclick:()=>rec?recStop():recStart()}),
-  E('button',{type:'button',class:'dawBtn',id:'dawLoop','aria-label':'ループ','aria-pressed':'false',text:'⟲',onclick:()=>{touch();P.loop.on=!P.loop.on;after()}}),
+  E('button',{type:'button',class:'dawBtn',id:'dawLoop','aria-label':'ループ','aria-pressed':'false',text:'⟲',onclick:toggleLoop}),
   E('button',{type:'button',class:'dawBtn',id:'dawMetro','aria-label':'メトロノーム','aria-pressed':'false',text:'♩',onclick:()=>{P.metro=!P.metro;if(P.metro)metroLoad();transportUI();touch(false)}}));
  const pos=E('div',{class:'dawPos'},E('output',{id:'dawPosBar','data-i18n-skip':true,text:'1.1.1'}),E('output',{id:'dawPosTime','data-i18n-skip':true,text:'0:00.0'}));
  const bpm=E('label',{class:'dawBpm'},E('input',{id:'dawBpm',type:'number',min:'30',max:'240',step:'0.5','aria-label':'BPM',onchange:e=>{const v=clamp(Number(e.target.value)||100,30,240);touch();for(const c of P.clips)if(c.warp||c.src.t==='notes'){c.len*=P.bpm/v;if(c.src.t==='notes')c.off=(c.off||0)*P.bpm/v}/* 打ち込みも拍のまま *//* v1.21 ワープしたクリップは拍の長さのまま */P.bpm=v;after();e.target.value=v}}),E('span',{class:'micro',text:'BPM'}));
@@ -279,7 +321,9 @@ function build(){if(root)return;
  arr.append(E('div',{class:'dawCorner'},addT),E('div',{class:'dawRulerPad'}),heads,tl);
  // 下：選んだクリップ
  const ins=E('div',{class:'dawInspector',id:'dawInspector'});
- const status=E('p',{class:'dawStatus micro',id:'dawStatus',role:'status','aria-live':'polite'});
+ const status=E('div',{class:'dawStatus micro'},
+  E('span',{id:'dawStatus',role:'status','aria-live':'polite'}),
+  E('output',{id:'dawLoopRange',hidden:true}));
  const sess=E('div',{class:'dawSess',id:'dawSess'});
  root.append(top,E('div',{class:'dawBody'},br,arr,sess),ins,status);document.body.append(root);
  cx2=cv.getContext('2d');bindCanvas();new ResizeObserver(()=>{resize();draw()}).observe(tl);
@@ -417,13 +461,21 @@ function pianoRoll(c){const k=c.src.id,[rlo,rhi]=kindRange(k);let v=prView.get(c
  const box=E('div',{class:'dawPR'},bar,wrap,E('p',{class:'micro',text:LL('空いた所を押すと音符、音符を押すと消えます。ドラッグで動かし、右端で長さを変えます。左の鍵盤を押すと音を確かめられます','Tap an empty cell for a note, tap a note to remove it. Drag to move, drag its right end to resize. Tap the keys on the left to listen')}));
  requestAnimationFrame(()=>{paintPR();wrap.scrollLeft=v.sl});prRepaint=paintPR;return box}
 let prRepaint=null;
-function renderInspector(){const box=$('dawInspector');if(!box)return;box.textContent='';if(sessOn){sessInspector(box);return}const cs=P.clips.filter(c=>sel.has(c.id));
+function renderInspector(){const box=$('dawInspector');if(!box)return;box.textContent='';if(!sel.size||sessOn)multiPick=false;if(sessOn){sessInspector(box);return}const cs=P.clips.filter(c=>sel.has(c.id));
  if(!cs.length&&fxTrack&&renderFx(box))return;if(cs.length&&fxTrack){fxTrack=null;renderHeads()}if(autoTrack&&renderAuto(box))return;
  if(!cs.length){box.append(E('p',{class:'micro',text:P.clips.length?'クリップを押すと、ここで音量・フェード・ピッチなどを変えられます。':'左の一覧から音をタイムラインへ。● で、いま鳴っている SAE の音を録れます。'}));return}
  const c=cs[0];
  const mk=(lab,get,set,min,max,step,show)=>{const o=E('output',{'data-i18n-skip':true,text:show(get())});const i=E('input',{type:'range',min:String(min),max:String(max),step:String(step),value:String(get()),'aria-label':lab,oninput:e=>{for(const x of cs)set(x,Number(e.target.value));o.textContent=show(get());draw()},onchange:()=>{touch();if(run)resched()}});return E('label',{class:'dawNum'},E('span',{text:lab}),i,o)};
  const add=(...a)=>box.append(...a.filter(x=>x!=null));/* null は入れない（box.append は null を文字にしてしまう） */
- add(E('div',{class:'dawInsHead'},E('strong',{text:srcName(c.src)+(cs.length>1?'（＋'+(cs.length-1)+'）':''),'data-i18n-skip':true}),E('span',{class:'micro','data-i18n-skip':true,text:(Math.floor(c.start/P.sig)+1)+'.'+(Math.floor(c.start%P.sig)+1)+' · '+c.len.toFixed(2)+' s'})),
+ const range=selectedRange(cs),active=sameRange(range);
+ const name=cs.length===1?srcName(c.src):cs.length+LX(' クリップ',' clips');
+ add(E('div',{class:'dawInsHead dawSelection'},
+   E('div',{class:'dawSelectionInfo','data-i18n-skip':true},E('strong',{text:name,title:name}),E('span',{text:loopLabel(range)+' · '+b2s(range.b-range.a).toFixed(2)+' s'})),
+   P.clips.length>1?E('button',{type:'button',class:'dawBtn dawWide',id:'dawMultiPick','aria-pressed':String(multiPick),
+    text:LL('複数選択','Multi-select'),onclick:e=>{multiPick=!multiPick;e.currentTarget.setAttribute('aria-pressed',String(multiPick));if(multiPick)setStatus(LL('重ねて聴くクリップを押して選択・解除','Tap clips to add or remove them from the selection'))}}):null,
+   E('button',{type:'button',class:'dawBtn dawWide',id:'dawLoopSelection','aria-pressed':String(active),disabled:!!rec,
+    'aria-keyshortcuts':'Shift+L',title:LL('選択区間を全トラックで繰り返し再生（Shift + L）','Loop the selected range across all tracks (Shift + L)'),
+    text:active?LL('⟲ ループ解除','⟲ Loop off'):LL('⟲ 選択をループ','⟲ Loop selection'),onclick:loopSelection})),
   c.src.t==='notes'&&cs.length===1?pianoRoll(c):null,
   E('div',{class:'dawInsGrid'},
    mk('音量',()=>Math.round((c.gain??1)*100),(x,v)=>x.gain=v/100,0,200,1,v=>v+'%'),
@@ -434,7 +486,7 @@ function renderInspector(){const box=$('dawInspector');if(!box)return;box.textCo
    E('button',{type:'button',class:'dawBtn dawWide',id:'dawWarpFit',text:LL('小節に合わせる','Fit to bars'),title:LL('素材の長さがちょうど 1・2・4・8… 小節になるテンポにします','Pick the source tempo that makes it exactly 1, 2, 4, 8… bars'),onclick:()=>warpFit(cs)}),
    E('span',{class:'micro',text:LL('素材の 1 拍が、この DAWW の 1 拍になります。ピッチを変えてもテンポはそのまま','One source beat becomes one beat here. Pitch changes keep the tempo')})):null,
   E('div',{class:'dawInsBtns'},
-   c.src.t==='notes'?null:E('button',{type:'button',class:'dawBtn dawWide','aria-pressed':String(!!c.loop),text:'⟲ ループ',onclick:()=>{touch();for(const x of cs)x.loop=!c.loop;after()}}),
+   c.src.t==='notes'?null:E('button',{type:'button',class:'dawBtn dawWide','aria-pressed':String(!!c.loop),text:LL('⟲ 素材を反復','⟲ Repeat sample'),onclick:()=>{const on=!c.loop;touch();for(const x of cs)if(x.src.t!=='notes')x.loop=on;after()}}),
    c.src.t==='notes'?null:E('button',{type:'button',class:'dawBtn dawWide','aria-pressed':String(!!c.rev),text:'⇄ 逆再生',onclick:()=>{touch();for(const x of cs)x.rev=!c.rev;after()}}),
    c.src.t==='notes'?null:E('button',{type:'button',class:'dawBtn dawWide dawWarpBtn','aria-pressed':String(!!c.warp),text:'⏱ テンポに合わせる',title:LL('音の高さを変えずに、BPM に合わせて伸び縮み','Stretch to the BPM without changing pitch'),onclick:()=>{touch();for(const x of cs){if(x.warp)delete x.warp;else x.warp={bpm:P.bpm}}after()}}),
    E('button',{type:'button',class:'dawBtn dawWide',text:'✂ 分割',onclick:split}),E('button',{type:'button',class:'dawBtn dawWide',text:'⧉ 複製',onclick:dup}),cs.length===1?E('button',{type:'button',class:'dawBtn dawWide',id:'dawToSess',text:LL('▦ セッションへ','▦ To session'),title:LL('このクリップを、セッションのこのトラックの空いたマスへ','Copy this clip into a free session slot on its track'),onclick:()=>clipToSess(c)}):null,c.src.t==='notes'?null:E('button',{type:'button',class:'dawBtn dawWide',text:'→ サンプラー',title:'このクリップの区間をサンプラーのパッドへ',onclick:()=>clipToSampler(c)}),E('button',{type:'button',class:'dawBtn dawWide dawDanger',text:'削除',onclick:del})))}
@@ -443,6 +495,9 @@ async function warpFit(cs){touch();for(const c of cs){if(!c.warp)continue;let b;
  let bars=Math.pow(2,Math.round(Math.log2(Math.max(1e-3,dur*P.bpm/60/P.sig))));let v=bars*P.sig*60/dur;while(v>300&&bars>1){bars/=2;v/=2}while(v<30){bars*=2;v*=2}
  v=Math.round(v*1000)/1000;c.warp.bpm=v;if(!c.loop)c.len=bars*P.sig*60/P.bpm}after();setStatus(LL('小節に合わせました','Fitted to bars'))}
 function transportUI(){if(!root)return;$('dawPlay').textContent=run?'■':'▶';$('dawPlay').setAttribute('aria-label',run?LL('停止','Stop'):LL('再生','Play'));$('dawPlay').classList.toggle('on',!!run);$('dawRec').classList.toggle('on',!!rec);$('dawRec').setAttribute('aria-pressed',String(!!rec));
+ const range=$('dawLoopRange');range.hidden=!P.loop.on;range.textContent=P.loop.on?'⟲ '+loopLabel(P.loop):'';
+ range.title=LL('ループ中の書き出しはこの範囲のみ','Only the loop range is exported');
+ if($('dawLoopSelection'))$('dawLoopSelection').disabled=!!rec;
  $('dawLoop').setAttribute('aria-pressed',String(P.loop.on));$('dawMetro').setAttribute('aria-pressed',String(!!P.metro));$('dawBpm').value=P.bpm;$('dawSnap').value=String(P.snap)}
 function updateUndo(){if(!root)return;$('dawUndo').disabled=!hist.length;$('dawRedo').disabled=!fut.length}
 function setStatus(m){const s=$('dawStatus');if(!s)return;s.textContent=m;clearTimeout(msgT);msgT=setTimeout(()=>{if(s.textContent===m)s.textContent=''},6000)}
@@ -468,7 +523,8 @@ function paint(){const c=cx2;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H
  for(let b=Math.floor(b0/step)*step;b<=b1;b+=step){const x=Math.round(xOfB(b))+.5;const bar=b%P.sig===0;c.fillStyle=bar?'rgba(255,255,255,.12)':'rgba(255,255,255,.05)';c.fillRect(x,RULER_H,1,H)}
  if(sub)for(let b=b0;b<=b1;b+=sub){if(Math.abs(b-Math.round(b))<1e-6)continue;const x=Math.round(xOfB(b))+.5;c.fillStyle='rgba(255,255,255,.025)';c.fillRect(x,RULER_H,1,H)}
  // ループ範囲
- if(P.loop.b>P.loop.a){const x0=xOfB(P.loop.a),x1=xOfB(P.loop.b);c.fillStyle=P.loop.on?'rgba(230,194,122,.07)':'rgba(255,255,255,.03)';c.fillRect(x0,RULER_H,x1-x0,H)}
+ const region=drag?.range||P.loop;
+ if(region.b>region.a){const x0=xOfB(region.a),x1=xOfB(region.b);c.fillStyle=region.on?'rgba(230,194,122,.07)':'rgba(255,255,255,.03)';c.fillRect(x0,RULER_H,x1-x0,H)}
  // クリップ
  for(const cl of P.clips){const ti=P.tracks.findIndex(t=>t.id===cl.tr);if(ti<0)continue;const t=P.tracks[ti];const x=xOfB(cl.start),w=b2s(s2b(cl.len))*pps(),y=RULER_H+ti*TRACK_H-scrollY+3,h=TRACK_H-7;if(x>W||x+w<0||y>H||y+h<RULER_H)continue;drawClip(c,cl,t,x,y,w,h,sel.has(cl.id))}
  // v1.20 オートメーションの線（編集中のトラックは濃く、ほかは音量の線を薄く）
@@ -478,7 +534,7 @@ function paint(){const c=cx2;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H
   if(ed&&pts)for(const q of pts){const x=xOfB(q[0]);if(x<-6||x>W+6)continue;c.beginPath();c.arc(x,Y(q[1]),FINE?4.5:6,0,7);c.fillStyle=t.color;c.fill();c.strokeStyle='#f4f1e8';c.lineWidth=1.5;c.stroke()}}
  // ルーラー
  c.fillStyle='#0d1210';c.fillRect(0,0,W,RULER_H);c.fillStyle='rgba(255,255,255,.08)';c.fillRect(0,RULER_H-1,W,1);
- if(P.loop.b>P.loop.a){const x0=xOfB(P.loop.a),x1=xOfB(P.loop.b);c.fillStyle=P.loop.on?'#e6c27a':'rgba(230,194,122,.35)';c.fillRect(x0,2,x1-x0,6);c.fillRect(x0,2,2,10);c.fillRect(x1-2,2,2,10)}
+ if(region.b>region.a){const x0=xOfB(region.a),x1=xOfB(region.b);c.fillStyle=region.on?'#e6c27a':'rgba(230,194,122,.35)';c.fillRect(x0,2,x1-x0,6);c.fillRect(x0,2,2,10);c.fillRect(x1-2,2,2,10)}
  c.font='600 11px system-ui,-apple-system,sans-serif';c.textBaseline='middle';const lstep=Math.max(P.sig,Math.pow(2,Math.ceil(Math.log2(48/ppb/P.sig)))*P.sig);
  for(let b=Math.floor(b0/lstep)*lstep;b<=b1;b+=lstep){const x=Math.round(xOfB(b));c.fillStyle='rgba(255,255,255,.55)';c.fillText(String(b/P.sig+1),x+4,RULER_H/2+4);c.fillStyle='rgba(255,255,255,.25)';c.fillRect(x,RULER_H-9,1,9)}
  // 再生位置
@@ -525,29 +581,33 @@ function bindCanvas(){
  cv.addEventListener('pointerdown',e=>{cv.focus({preventScroll:true});ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),p:pps()};drag=null;return}
   const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,h=hit(x,y);cv.setPointerCapture(e.pointerId);
   if(placing&&h.zone!=='ruler'){const s=placing;placing=null;renderBrowser();dropAt(s,x,y);return}
-  if(h.zone==='ruler'){if(y<12||e.shiftKey){drag={k:'loop',x0:x,b0:snapB(bOfX(x))};}else{P.playhead=Math.max(0,snapB(bOfX(x)));if(run){stop();start()}drag={k:'seek'}}draw();return}
+  if(h.zone==='ruler'){if(y<12||e.shiftKey){drag={k:'loop',x0:x,b0:Math.max(0,snapB(bOfX(x)))};}else{seekBeat(snapB(bOfX(x)));drag={k:'seek'}}draw();return}
   if(autoTrack&&(h.zone==='clip'||h.zone==='lane')&&P.tracks[h.ti]&&P.tracks[h.ti].id===autoTrack){autoDown(P.tracks[h.ti],h.ti,x,y);return}
-  if(h.zone==='clip'){const c=h.c;if(e.shiftKey){sel.has(c.id)?sel.delete(c.id):sel.add(c.id)}else if(!sel.has(c.id))sel=new Set([c.id]);renderInspector();
-   if(e.altKey&&h.part==='body'){touch();const copies=P.clips.filter(x=>sel.has(x.id)).map(x=>({...x,src:{...x.src},notes:x.notes&&x.notes.map(n=>n.slice()),id:newId()}));P.clips.push(...copies);sel=new Set(copies.map(x=>x.id));}
-   else touch();drag={k:h.part,x0:x,y0:y,orig:P.clips.filter(x=>sel.has(x.id)).map(x=>({id:x.id,start:x.start,len:x.len,off:x.off,fi:x.fi,fo:x.fo,tr:x.tr})),ti0:h.ti,moved:false};draw();return}
-  sel.clear();renderInspector();if(h.zone==='lane'){P.playhead=Math.max(0,snapB(bOfX(x)));if(run){stop();start()}}drag={k:'pan',x0:e.clientX,y0:e.clientY,sx:scrollX,sy:scrollY};draw()});
+  if(h.zone==='clip'){const c=h.c;if(multiPick){sel.has(c.id)?sel.delete(c.id):sel.add(c.id);renderInspector();draw();return}
+   if(e.shiftKey){sel.has(c.id)?sel.delete(c.id):sel.add(c.id)}else if(!sel.has(c.id))sel=new Set([c.id]);renderInspector();
+   const copied=e.altKey&&h.part==='body';if(copied){touch();const copies=P.clips.filter(x=>sel.has(x.id)).map(x=>({...x,src:{...x.src},notes:x.notes&&x.notes.map(n=>n.slice()),id:newId()}));P.clips.push(...copies);sel=new Set(copies.map(x=>x.id));}
+   drag={k:h.part,x0:x,y0:y,orig:P.clips.filter(x=>sel.has(x.id)).map(x=>({id:x.id,start:x.start,len:x.len,off:x.off,fi:x.fi,fo:x.fo,tr:x.tr})),ti0:h.ti,moved:copied};draw();return}
+  sel.clear();renderInspector();if(h.zone==='lane')seekBeat(snapB(bOfX(x)));drag={k:'pan',x0:e.clientX,y0:e.clientY,sx:scrollX,sy:scrollY};draw()});
  cv.addEventListener('pointermove',e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),r=cv.getBoundingClientRect();zoomBy(clamp(pinch.p*d/pinch.d,MIN_PX,MAX_PX)/pps(),(a.x+b.x)/2-r.left);return}
   const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(!drag){const h=hit(x,y);cv.style.cursor=h.zone==='clip'?(h.part==='l'||h.part==='r'?'ew-resize':h.part==='fi'||h.part==='fo'?'crosshair':'grab'):h.zone==='ruler'?'pointer':'default';return}
   if(drag.k==='auto'){const d=drag;if(Math.hypot(x-d.x0,y-d.y0)>4)d.moved=true;if(!d.moved)return;d.p[0]=Math.max(0,snapB(bOfX(x)));d.p[1]=autoVal(d.ti,y,d.k2);d.pts.sort((a,b)=>a[0]-b[0]);autoResync();draw();return}
-  if(drag.k==='seek'){P.playhead=Math.max(0,snapB(bOfX(x)));draw();return}
-  if(drag.k==='loop'){const b=snapB(bOfX(x));P.loop.a=Math.max(0,Math.min(drag.b0,b));P.loop.b=Math.max(drag.b0,b);if(P.loop.b-P.loop.a>=.25)P.loop.on=true;draw();return}
+  if(drag.k==='seek'){seekBeat(snapB(bOfX(x)));return}
+  if(drag.k==='loop'){const b=Math.max(0,snapB(bOfX(x)));
+   drag.range=Math.abs(drag.b0-b)>=.25?{on:true,a:Math.min(drag.b0,b),b:Math.max(drag.b0,b)}:null;draw();return}
   if(drag.k==='pan'){scrollX=Math.max(0,drag.sx-(e.clientX-drag.x0));const maxY=Math.max(0,P.tracks.length*TRACK_H+RULER_H-H+20);scrollY=clamp(drag.sy-(e.clientY-drag.y0),0,maxY);heads.style.transform='translateY('+(-scrollY)+'px)';draw();return}
-  const db=s2b((x-drag.x0)/pps());drag.moved=true;const dTr=Math.floor((y+scrollY-RULER_H)/TRACK_H)-drag.ti0;
+  // Tapping to select must not clear the redo stack or save an empty edit.
+  if(!drag.moved){if(Math.hypot(x-drag.x0,y-drag.y0)<(FINE?1:4))return;touch();drag.moved=true}
+  const db=s2b((x-drag.x0)/pps());const dTr=Math.floor((y+scrollY-RULER_H)/TRACK_H)-drag.ti0;
   for(const o of drag.orig){const c=P.clips.find(x=>x.id===o.id);if(!c)continue;const b=bufs.get(keyOf(c.src)),sd=b?b.duration:o.len+o.off,rr=clipRate(c);
    if(drag.k==='body'){c.start=Math.max(0,snapB(o.start+db));const oi=P.tracks.findIndex(t=>t.id===o.tr),ni=clamp(oi+dTr,0,P.tracks.length-1);c.tr=P.tracks[ni].id}
    else if(drag.k==='r'){const nb=snapB(o.start+s2b(o.len)+db);let nl=Math.max(.05,b2s(nb-o.start));if(!c.loop&&c.src.t!=='notes')nl=Math.min(nl,(sd-(c.off||0))/rr);c.len=nl}
    else if(drag.k==='l'){let ns=snapB(o.start+db);ns=Math.min(ns,o.start+s2b(o.len)-s2b(.05));const dS=b2s(ns-o.start);let noff=(o.off||0)+dS*rr;if(noff<0){ns=o.start-s2b((o.off||0)/rr);noff=0}if(!c.loop&&c.src.t!=='notes'&&noff>sd-.01)continue;c.start=Math.max(0,ns);c.off=noff;c.len=o.len-b2s(c.start-o.start)}
    else if(drag.k==='fi')c.fi=clamp(o.fi+(x-drag.x0)/pps(),0,c.len/2);else if(drag.k==='fo')c.fo=clamp(o.fo-(x-drag.x0)/pps(),0,c.len/2)}
   draw()});
- const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!drag)return;const d=drag;drag=null;if(d.k==='auto'){if(!d.moved&&!d.added){d.pts.splice(d.pts.indexOf(d.p),1);if(!d.pts.length)delete d.t.auto[d.k2]}after();return}if(['body','l','r','fi','fo'].includes(d.k)){if(!d.moved&&hist.length)hist.pop();else{after()}}else if(d.k==='loop'){touch();after()}renderInspector();draw()};
+ const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!drag)return;const d=drag;drag=null;if(d.k==='auto'){if(!d.moved&&!d.added){d.pts.splice(d.pts.indexOf(d.p),1);if(!d.pts.length)delete d.t.auto[d.k2]}after();return}if(['body','l','r','fi','fo'].includes(d.k)){if(d.moved)after()}else if(d.k==='loop'&&d.range&&e.type==='pointerup'){changeLoop(d.range);return}renderInspector();draw()};
  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
- cv.addEventListener('dblclick',e=>{const r=cv.getBoundingClientRect(),h=hit(e.clientX-r.left,e.clientY-r.top);if(h.zone==='clip'){P.playhead=bOfX(e.clientX-r.left);split()}});
+ cv.addEventListener('dblclick',e=>{const r=cv.getBoundingClientRect(),h=hit(e.clientX-r.left,e.clientY-r.top);if(h.zone==='clip'&&!multiPick){P.playhead=bOfX(e.clientX-r.left);split()}});
  cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();if(e.ctrlKey||e.metaKey){zoomBy(Math.exp(-e.deltaY*.01),e.clientX-r.left);return}
   if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))scrollX=Math.max(0,scrollX+(e.deltaX||e.deltaY));else{const maxY=Math.max(0,P.tracks.length*TRACK_H+RULER_H-H+20);scrollY=clamp(scrollY+e.deltaY,0,maxY);heads.style.transform='translateY('+(-scrollY)+'px)'}draw()},{passive:false})}
 function split(){const b=posB();const cs=P.clips.filter(c=>(sel.size?sel.has(c.id):true)&&c.start<b&&clipEndB(c)>b);if(!cs.length)return;touch();for(const c of cs){const cut=b2s(b-c.start),rr=clipRate(c);const n={...c,src:{...c.src},notes:c.notes&&c.notes.map(n=>n.slice()),id:newId(),start:b,len:c.len-cut,off:c.loop?c.off:(c.off||0)+cut*rr,fi:.005};c.len=cut;c.fo=.005;P.clips.push(n)}after()}
@@ -561,14 +621,13 @@ function keys(e){if(e.target.closest('input,select,textarea')&&e.key!=='Escape')
  else if(mod&&k==='v'){if(!clipboard.length)return;touch();const b0=Math.min(...clipboard.map(c=>c.start)),ph=posB();const n=clipboard.map(c=>({...c,src:{...c.src},notes:c.notes&&c.notes.map(n=>n.slice()),id:newId(),start:ph+(c.start-b0)}));P.clips.push(...n);sel=new Set(n.map(c=>c.id));after()}
  else if(mod&&k==='a'){e.preventDefault();sel=new Set(P.clips.map(c=>c.id));renderInspector();draw()}
  else if(k==='Delete'||k==='Backspace'){e.preventDefault();del()}else if(k==='s'||k==='S'){if(!mod)split()}else if(k==='r'||k==='R'){if(!mod)rec?recStop():recStart()}
- else if(k==='l'||k==='L'){touch();P.loop.on=!P.loop.on;after()}else if(k==='m'||k==='M'){const t=P.tracks.find(t=>P.clips.some(c=>sel.has(c.id)&&c.tr===t.id))||P.tracks.find(t=>t.arm);if(t){t.mute=!t.mute;mixUpdate();renderHeads();touch(false)}}
- else if(k==='+'||k==='='){zoomBy(1.4)}else if(k==='-'||k==='_'){zoomBy(1/1.4)}else if(k==='Home'){P.playhead=0;scrollX=0;draw()}
+ else if(!mod&&(k==='l'||k==='L')){if(e.repeat)return;e.shiftKey?loopSelection():toggleLoop()}else if(k==='m'||k==='M'){const t=P.tracks.find(t=>P.clips.some(c=>sel.has(c.id)&&c.tr===t.id))||P.tracks.find(t=>t.arm);if(t){t.mute=!t.mute;mixUpdate();renderHeads();touch(false)}}
+ else if(k==='+'||k==='='){zoomBy(1.4)}else if(k==='-'||k==='_'){zoomBy(1/1.4)}else if(k==='Home'){e.preventDefault();seekBeat(P.loop.on?P.loop.a:0);scrollToPlayhead(true)}
  else if((k==='ArrowLeft'||k==='ArrowRight')&&sel.size){e.preventDefault();touch();const d=(k==='ArrowLeft'?-1:1)*(P.snap||.25)*(e.shiftKey?P.sig:1);for(const c of P.clips)if(sel.has(c.id))c.start=Math.max(0,c.start+d);after()}
  else if((k==='ArrowUp'||k==='ArrowDown')&&sel.size){e.preventDefault();touch();const d=k==='ArrowUp'?-1:1;for(const c of P.clips)if(sel.has(c.id)){const i=P.tracks.findIndex(t=>t.id===c.tr);c.tr=P.tracks[clamp(i+d,0,P.tracks.length-1)].id}after()}}
 // ───────── v1.24 セッションビュー（マスを押して鳴らす。列＝トラック、行＝シーン。押すと次の小節の頭から、決めた小節数で繰り返す）─────────
 // 鳴らす部品はアレンジと同じ（playClip → トラックの g → エフェクト → パン → 音量 → ミュート）。アレンジの再生とは同時に鳴らさない（片方を始めると、もう片方は止まる）。
 // 「● アレンジに録る」：鳴らしたマスを、鳴らした小節の位置のままアレンジのクリップとして書き込む（止めた時にまとめて 1 回の「元に戻す」）。
-const LX=(j,e)=>{try{return window.__i18n&&__i18n.get()!=='ja'?e:j}catch(er){return j}};/* つないだ文（辞書で訳せない）用 */
 const SBARS=[1,2,4,8,16],SMAXN=32;let sessOn=false,sessSel=null,S=null,sRecArm=false;
 const sd=()=>P.sess||(P.sess={n:8,cells:{}});
 const cKey=(t,i)=>t+':'+i,cellLen=c=>b2s(c.bars*P.sig);
@@ -590,14 +649,15 @@ function sKill(v,at){const g=v.g.gain,now=ctx.currentTime;try{if(v.at>=at-1e-4){
 // トラック t を時刻 at で止める（そこまでは鳴らし続ける）
 function sCut(t,at){const o=S&&S.tr[t];if(!o)return;delete S.tr[t];o.end=Math.min(o.end,at);for(const v of o.v)sKill(v,at);
  if(S.rec)for(const r of o.recs){if(r._T>=at-1e-6){const i=S.rec.clips.indexOf(r);if(i>=0)S.rec.clips.splice(i,1)}else r.len=Math.min(r.len,at-r._T)}
- if(o.next<o.end)S.drain.push(o)}
+ // 次の発音をすでに予約済みでも、聞こえているマスは切り替え時刻まで残す。
+ if(o.start<o.end&&o.end>ctx.currentTime)S.drain.push(o)}
 function sTick(){if(!S)return;const now=ctx.currentTime,hor=now+.3;
  for(const st of Object.values(S.tr).concat(S.drain)){const c=sd().cells[st.key],tr=P.tracks.find(x=>x.id===st.t);if(!c||!tr){if(S.tr[st.t]===st)sCut(st.t,now);else st.end=Math.min(st.end,now);continue}
   while(st.next<hor&&st.next<st.end-1e-4){const L=cellLen(c),cy=sCyc(c,L),T=st.next;st.next+=L;
    if(!bufs.has(keyOf(c.src))){loadSrc(c.src).catch(()=>{});continue}if(c.warp&&!warpGet(cy)){warpPrep(cy).catch(()=>{});continue}
    const d=Math.min(L,st.end-T),u=Math.max(0,now-T);if(d-u<=.01)continue;const v=playClip(cy,T+u,u,d-u,trackNode(tr).g);if(v){v.at=T;st.v.push(v);if(st.v.length>48)st.v.shift()}
    if(S.rec&&sBeat(T)>=S.rec.sb0-1e-6){const r=JSON.parse(JSON.stringify(cy));delete r.bars;Object.assign(r,{id:newId(),tr:st.t,start:S.rec.b0+sBeat(T)-S.rec.sb0,len:Math.min(d,sAvail(c,L)),_T:T});S.rec.clips.push(r);st.recs.push(r);if(st.recs.length>8)st.recs.shift()}}}
- S.drain=S.drain.filter(st=>st.end>now&&st.next<st.end-1e-4);
+ S.drain=S.drain.filter(st=>st.end>now);
  if(!Object.keys(S.tr).length&&!S.drain.length){sRecEnd();clearInterval(S.timer);S=null}sUI()}
 function sStop(t){if(!S||!S.tr[t])return;sCut(t,sNextBar());sUI()}
 function sStopAll(){if(!S)return;const at=sNextBar();for(const t of Object.keys(S.tr))sCut(t,at);sUI()}
@@ -638,7 +698,7 @@ function renderSess(){const box=$('dawSess');if(!box||!sessOn)return;box.textCon
  for(const t of P.tracks)g.append(E('button',{type:'button',class:'dawSStop','data-tr':t.id,'aria-label':LL('このトラックを止める','Stop this track'),text:'■',onclick:()=>sStop(t.id)}));
  box.append(bar,E('div',{class:'dawSessWrap'},g));sUI()}
 function sUI(){if(!root||!sessOn)return;const box=$('dawSess');if(!box)return;const now=ctx?ctx.currentTime:0,act={},q={},on=new Set();
- if(S){for(const st of S.drain)if(now<st.end){act[st.key]=st;on.add(st.t)}for(const st of Object.values(S.tr)){if(now>=st.start){act[st.key]=st;on.add(st.t)}else q[st.key]=st}}
+ if(S){for(const st of S.drain)if(now>=st.start&&now<st.end){act[st.key]=st;on.add(st.t)}for(const st of Object.values(S.tr)){if(now>=st.start){act[st.key]=st;on.add(st.t)}else q[st.key]=st}}
  for(const b of box.querySelectorAll('.dawCell')){const k=b.dataset.key,a=act[k],c=sd().cells[k];b.classList.toggle('on',!!a);b.classList.toggle('q',!!q[k]);if(a&&c){const L=cellLen(c);b.style.setProperty('--p',(((now-a.start)%L+L)%L/L).toFixed(3))}}
  for(const b of box.querySelectorAll('.dawSStop'))b.classList.toggle('on',on.has(b.dataset.tr));const rb=$('dawSessRec');if(rb)rb.setAttribute('aria-pressed',String(sRecOn()))}
 function sessInspector(box){const k=sessSel,c=k&&sd().cells[k];

@@ -30,14 +30,21 @@ with sync_playwright() as p:
   pg.wait_for_timeout(700);pg.evaluate("__daw.sessLaunch(1,0)");pg.wait_for_function("__daw.sess().tracks.length===2",timeout=10000);s1=pg.evaluate("__daw.sess()")
   st=[x for x in s1['tracks'] if x['key'].endswith(':0') and x['t']!=s0['tracks'][0]['t']][0];ph=(st['start']-s1['t0'])/2.0
   ok('next launch waits for the next bar (120 BPM 4/4 = 2 s grid)',abs(ph-round(ph))<1e-6 and st['start']>s1['now'],(ph,st['start']-s1['now']))
-  pg.wait_for_timeout(int((st['start']-s1['now'])*1000)+300)
+  # 混雑時には音声クロックと実時間がずれるので、実際の小節頭を待つ。
+  def after_bar(start):
+    pg.wait_for_function('at=>__daw.sess().now >= at+.15',arg=start,timeout=12000)
+  after_bar(st['start'])
   on=pg.evaluate("()=>[...document.querySelectorAll('.dawCell.on')].map(b=>b.dataset.key)")
   ok('playing slots light up',len(on)==2,on)
   lv=max(pg.evaluate("()=>new Promise(r=>{let m=0,n=0;const f=()=>{m=Math.max(m,__daw.trackLevel(0),__daw.trackLevel(1));if(++n<40)setTimeout(f,25);else r(m)};f()})") for _ in range(2))
   ok('launched slots really sound through their tracks',lv>1e-3,lv)
   # 同じトラックの別のマス：前のマスは次の小節で止まる（1トラック1マス）
-  pg.evaluate("__daw.sessLaunch(0,1)");pg.wait_for_timeout(100);q=pg.evaluate("()=>({s:__daw.sess(),q:[...document.querySelectorAll('.dawCell.q')].length})")
-  pg.wait_for_timeout(2300);s2=pg.evaluate("__daw.sess()")
+  q=pg.evaluate("""async()=>{await __daw.sessLaunch(0,1);return {
+    s:__daw.sess(),q:document.querySelectorAll('.dawCell.q').length,
+    on:[...document.querySelectorAll('.dawCell.on')].map(b=>b.dataset.key)}}""")
+  ok('queued replacement keeps the playing slot lit until the bar', s0['tracks'][0]['key'] in q['on'] and q['q']==1, q['on'])
+  after_bar(next(x['start'] for x in q['s']['tracks'] if x['key'].endswith(':1')))
+  s2=pg.evaluate("__daw.sess()")
   t0id=s0['tracks'][0]['t'];keys=[x['key'] for x in s2['tracks'] if x['t']==t0id]
   ok('same track: the new slot is queued, then replaces the old one at the bar',q['q']==1 and keys==[t0id+':1'] and len(s2['tracks'])==2,(q['q'],keys))
   # シーン 3：両方のトラックのマス 3 が同じ小節の頭で始まる
@@ -45,14 +52,14 @@ with sync_playwright() as p:
   ks=sorted(x['key'].split(':')[1] for x in s3['tracks']);starts={round(x['start'],6) for x in s3['tracks']}
   ok('scene ▶ launches the whole row on one bar',ks==['2','2'] and len(starts)==1,(ks,starts))
   # アレンジに録る
-  pg.wait_for_timeout(2300);pg.locator('#dawSessRec').tap();pg.wait_for_timeout(4400);pg.locator('#dawSessRec').tap();pg.wait_for_timeout(200)
+  after_bar(s3['tracks'][0]['start']);pg.locator('#dawSessRec').tap();after_bar(pg.evaluate('__daw.sess().now')+4);pg.locator('#dawSessRec').tap();pg.wait_for_timeout(200)
   cl=pg.evaluate("()=>__daw.state().clips.map(c=>({s:c.start,tr:c.tr,len:c.len}))")
   ok('● records launched slots into the arrangement on the bar grid',len(cl)>=2 and all(abs(c['s']/4-round(c['s']/4))<1e-6 for c in cl) and len({c['tr'] for c in cl})==2,cl)
   pg.evaluate("__daw.undo()");ok('the recording is one undo step',pg.evaluate("__daw.state().clips.length")==0)
   if SHOT:
     pg.evaluate("()=>{document.querySelector('.dawCell[data-key$=\":2\"]').click()}");pg.wait_for_timeout(1200);pg.screenshot(path=SHOT)
   # 全部止める：次の小節で全部止まり、時計も止まる
-  pg.locator('#dawSessStop').tap();pg.wait_for_timeout(2600);ok('■ stop all stops at the bar and the clock ends',not pg.evaluate("__daw.sess().running"))
+  pg.locator('#dawSessStop').tap();pg.wait_for_function('!__daw.sess().running',timeout=12000);ok('■ stop all stops at the bar and the clock ends',not pg.evaluate("__daw.sess().running"))
   # アレンジのクリップを「▦ セッションへ」、マスを「→ アレンジへ」
   pg.evaluate("__daw.redo()");pg.locator('#dawSessBtn').tap();pg.wait_for_timeout(200)
   pg.evaluate("()=>__daw.select([__daw.state().clips[0].id])");pg.wait_for_timeout(100);n0=len(pg.evaluate("__daw.sess().data.cells"))

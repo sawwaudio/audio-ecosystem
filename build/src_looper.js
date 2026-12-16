@@ -25,17 +25,36 @@ function reversed(c,b){const r=c.createBuffer(b.numberOfChannels,b.length,b.samp
 function capStart(kind,ch){capJob={kind,ch,parts:[],fwd0:kind==='dub'?phase(ch):0};cap.port.postMessage({on:true})}
 function capStop(){return new Promise(res=>{const job=capJob;capWait=()=>{capJob=null;res(job)};cap.port.postMessage({on:false});setTimeout(()=>{if(capWait){const w=capWait;capWait=null;w()}},400)})}
 function joinParts(parts,maxFrames){let n=0;for(const p of parts)n+=p.l.length;n=Math.min(n,maxFrames);const l=new Float32Array(n),r=new Float32Array(n);let o=0;for(const p of parts){if(o>=n)break;const k=Math.min(p.l.length,n-o);l.set(p.l.subarray(0,k),o);r.set(p.r.subarray(0,k),o);o+=k}return {l,r,n}}
-async function rec(i){const ch=chs[i];if(!(await ensure())){say('先に ▶ 自律演奏を始めてください（いま鳴っている音を録ります）。');return}const c=ctxOk();wake();
+// Cancel delayed starts on transport stop. Finish a take without auto-playing it.
+let stopGeneration=0;
+function halt(){
+ ++stopGeneration;
+ for(const ch of chs){
+  if(ch.state==='play'){stopSrc(ch);ch.state='stop'}
+  else if(ch.state==='rec'||ch.state==='dub'){
+   stopSrc(ch);
+   if(!capWait)rec(ch.i,true);
+  }
+ }
+ render()
+}
+async function rec(i,finishOnly=false){
+ const generation=stopGeneration;
+ if(capWait)return;
+ const ch=chs[i];if(!(await ensure())){say('先に ▶ 自律演奏を始めてください（いま鳴っている音を録ります）。');return}const c=ctxOk();wake();
+ if(capWait||generation!==stopGeneration)return;
  if(capJob&&capJob.ch!==ch){say('ほかのチャンネルが録音中です。');return}
  if(ch.state==='empty'){capStart('new',ch);ch.state='rec'}
  else if(ch.state==='rec'){const job=await capStop();const {l,r,n}=joinParts(job.parts,MAXS*c.sampleRate);if(n<c.sampleRate*.1){ch.state='empty';say('短すぎるので録り直してください。');render();return}
-  const b=c.createBuffer(2,n,c.sampleRate);b.copyToChannel(l,0);b.copyToChannel(r,1);ch.buf=b;ch.rbuf=null;ch.undo=null;ch.state='play';startSrc(ch,0)}
+  const b=c.createBuffer(2,n,c.sampleRate);b.copyToChannel(l,0);b.copyToChannel(r,1);ch.buf=b;ch.rbuf=null;ch.undo=null;if(finishOnly||generation!==stopGeneration)ch.state='stop';
+  else{ch.state='play';startSrc(ch,0)}}
  else if(ch.state==='play'||ch.state==='stop'){if(ch.state==='stop')startSrc(ch,ch.off0||0);capStart('dub',ch);ch.state='dub'}
  else if(ch.state==='dub'){const job=await capStop();const {l,r,n}=joinParts(job.parts,MAXS*4*c.sampleRate);const old=ch.buf,L=old.length,b=c.createBuffer(2,L,old.sampleRate);
   const ol=old.getChannelData(0),or=old.getChannelData(1),nl=b.getChannelData(0),nr=b.getChannelData(1);nl.set(ol);nr.set(or);let at=Math.floor(job.fwd0*old.sampleRate);
   // 重ねた音は、押した時のループの位置から足していく（逆再生・速さを変えている時は、聞こえた位置に合わせて足す）
   const step=ch.rev?-ch.speed:ch.speed;for(let j=0;j<n;j++){const p=((Math.floor(at+j*step)%L)+L)%L;nl[p]+=l[j];nr[p]+=r[j]}
-  const fwd=phase(ch);ch.undo=old;ch.buf=b;ch.rbuf=null;ch.state='play';startSrc(ch,fwd)}
+  const fwd=phase(ch);ch.undo=old;ch.buf=b;ch.rbuf=null;if(finishOnly||generation!==stopGeneration)ch.state='stop';
+  else{ch.state='play';startSrc(ch,fwd)}}
  render()}
 function play(i){const ch=chs[i];if(!ch.buf)return;wake();if(ch.state==='play'||ch.state==='dub'){if(ch.state==='dub'){rec(i);return}stopSrc(ch);ch.state='stop'}else{startSrc(ch,ch.off0||0);ch.state='play'}render()}
 function undo(i){const ch=chs[i];if(!ch.undo||capJob)return;const fwd=phase(ch),was=ch.state;[ch.buf,ch.undo]=[ch.undo,ch.buf];ch.rbuf=null;if(was==='play')startSrc(ch,fwd);render()}
@@ -49,9 +68,9 @@ const tx=async(mode,fn)=>{const d=await db();return new Promise((res,rej)=>{cons
 const pad=n=>String(n).padStart(2,'0');
 async function save(i){const ch=chs[i];if(!ch.buf)return;const d=new Date(),name='LOOP '+pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' · CH'+(i+1);
  try{await tx('readwrite',s=>s.put({id:'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,created:d.toISOString(),sr:ch.buf.sampleRate,len:ch.buf.length,l:ch.buf.getChannelData(0).slice(0),r:ch.buf.getChannelData(1).slice(0)}));say('この端末に保存しました。');await list()}catch(e){say('保存できませんでした（端末の空き容量を確かめてください）。')}}
-async function loadInto(id,i){if(!(await ensure())){say('先に ▶ 自律演奏を始めてください。');return}const c=ctxOk();wake();try{const rec=await tx('readonly',s=>s.get(id));if(!rec)return;const ch=chs[i];clear(i);const b=c.createBuffer(2,rec.len,rec.sr);b.copyToChannel(rec.l,0);b.copyToChannel(rec.r,1);ch.buf=b;ch.state='play';startSrc(ch,0);render()}catch(e){say('読み込めませんでした。')}}
+async function loadInto(id,i){const generation=stopGeneration;if(!(await ensure())){say('先に ▶ 自律演奏を始めてください。');return}const c=ctxOk();wake();try{const rec=await tx('readonly',s=>s.get(id));if(!rec||generation!==stopGeneration)return;const ch=chs[i];clear(i);const b=c.createBuffer(2,rec.len,rec.sr);b.copyToChannel(rec.l,0);b.copyToChannel(rec.r,1);ch.buf=b;ch.state='play';startSrc(ch,0);render()}catch(e){say('読み込めませんでした。')}}
 // アカウント（☁）との受け渡し用
-async function loadPCM(i,l,r,sr){if(!(await ensure())){say('先に ▶ 自律演奏を始めてください。');return false}const c=ctxOk();wake();const ch=chs[i];clear(i);const b=c.createBuffer(2,l.length,sr);b.copyToChannel(l,0);b.copyToChannel(r,1);ch.buf=b;ch.state='play';startSrc(ch,0);render();return true}
+async function loadPCM(i,l,r,sr){const generation=stopGeneration;if(!(await ensure())){say('先に ▶ 自律演奏を始めてください。');return false}if(generation!==stopGeneration)return false;const c=ctxOk();wake();const ch=chs[i];clear(i);const b=c.createBuffer(2,l.length,sr);b.copyToChannel(l,0);b.copyToChannel(r,1);ch.buf=b;ch.state='play';startSrc(ch,0);render();return true}
 async function del(id){try{await tx('readwrite',s=>s.delete(id));await list()}catch(e){}}
 let saved=[];async function list(){try{saved=(await tx('readonly',s=>s.getAll()))||[];saved.sort((a,b)=>b.created<a.created?-1:1)}catch(e){saved=[]}renderLib();return saved.map(x=>({id:x.id,name:x.name,sec:+(x.len/x.sr).toFixed(2)}))}
 async function wav(i){const ch=chs[i];if(!ch.buf)return;if(window.exportGate&&!(await window.exportGate('audio',say)))return;const b=ch.buf,n=b.length,l=b.getChannelData(0),r=b.getChannelData(1),inter=new Float32Array(n*2);for(let j=0;j<n;j++){inter[2*j]=l[j];inter[2*j+1]=r[j]}
@@ -82,5 +101,5 @@ function renderLib(){const box=$('lpLib');if(!box)return;box.textContent='';if(!
   const ld=el('button',null,'読み込む');ld.type='button';ld.onclick=()=>loadInto(s.id,+sel.value);const dl=el('button','lpDel','削除');dl.type='button';dl.onclick=()=>{if(dl.dataset.sure){del(s.id)}else{dl.dataset.sure='1';dl.textContent='本当に削除';setTimeout(()=>{if(dl.isConnected){delete dl.dataset.sure;dl.textContent='削除'}},4000)}};row.append(sel,ld,dl);box.append(row)}}
 document.addEventListener('saww:lang',()=>setTimeout(()=>{render();renderLib()},0));
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
-window.__looper={loadPCM,pcm:i=>{const b=chs[i].buf;return b?{l:b.getChannelData(0),r:b.getChannelData(1),sr:b.sampleRate}:null},firstEmpty:()=>chs.findIndex(c=>c.state==='empty'),active,rec,play,undo,clear,setSpeed,setRev,setVol,save,loadInto,del,list,wav,ensure,state:()=>chs.map(c=>({state:c.state,len:+len(c).toFixed(3),speed:c.speed,rev:c.rev,undo:!!c.undo,phase:+phase(c).toFixed(3)})),buffer:i=>chs[i].buf};
+window.__looper={halt,loadPCM,pcm:i=>{const b=chs[i].buf;return b?{l:b.getChannelData(0),r:b.getChannelData(1),sr:b.sampleRate}:null},firstEmpty:()=>chs.findIndex(c=>c.state==='empty'),active,rec,play,undo,clear,setSpeed,setRev,setVol,save,loadInto,del,list,wav,ensure,state:()=>chs.map(c=>({state:c.state,len:+len(c).toFixed(3),speed:c.speed,rev:c.rev,undo:!!c.undo,phase:+phase(c).toFixed(3)})),buffer:i=>chs[i].buf};
 })();

@@ -6668,4 +6668,30 @@ if('IntersectionObserver' in window&&secs.length){const vis=new Map();const io=n
 })();</script><script id="ae-v118-js">(()=>{const $=i=>document.getElementById(i);const cards=[...document.querySelectorAll('.qsCard')];
 cards.forEach(c=>c.addEventListener('click',async()=>{const sel=$('sceneSelect'),ap=$('applyScene');if(!sel||!ap)return;sel.value=c.dataset.scene;sel.dispatchEvent(new Event('change',{bubbles:true}));ap.click();cards.forEach(x=>x.setAttribute('aria-pressed',x===c?'true':'false'));
  await new Promise(r=>setTimeout(r,450));const p=$('play');if(p&&p.getAttribute('aria-pressed')!=='true')p.click()}));
-cards.forEach(x=>x.setAttribute('aria-pressed','false'));})();</script><script id="ae-products-js">(()=>{const f=()=>{let en=false;try{en=!!(window.__i18n&&__i18n.get()!=='ja')}catch(e){}for(const a of document.querySelectorAll('#footProducts a')){const u=new URL(a.href);u.pathname=u.pathname.replace(/^\/(en\/)?/,en?'/en/':'/');a.href=u.href}};document.addEventListener('saww:lang',()=>setTimeout(f,0));if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',f);else f()})()</script></body></html>
+cards.forEach(x=>x.setAttribute('aria-pressed','false'));})();</script><script id="ae-products-js">(()=>{const f=()=>{let en=false;try{en=!!(window.__i18n&&__i18n.get()!=='ja')}catch(e){}for(const a of document.querySelectorAll('#footProducts a')){const u=new URL(a.href);u.pathname=u.pathname.replace(/^\/(en\/)?/,en?'/en/':'/');a.href=u.href}};document.addEventListener('saww:lang',()=>setTimeout(f,0));if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',f);else f()})()</script>
+<script id="daww-tab-icon">
+(() => {
+  // Change the tab while editing. Home screen links still launch the host app.
+  const root = document.documentElement;
+  const hostIcons = Array.from(document.head.querySelectorAll('link[rel="icon"]'));
+  const editor = document.createElement('link');
+  editor.rel = 'icon';
+  editor.type = 'image/svg+xml';
+  editor.sizes = 'any';
+  editor.href = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><title>DAWW</title><g transform="translate(30 30)"><rect x="-30" y="-30" width="160" height="160" rx="36" fill="#ff6044"/><g transform="translate(4 0)"><path fill="#111412" d="M0 0H45A50 50 0 0 1 45 100H0V74H44A24 24 0 0 0 44 26H0ZM0 38H34V62H0Z"/></g></g></svg>');
+  function syncIcon() {
+    const editing = root.classList.contains('dawOpen');
+    if (editing === editor.isConnected) return;
+    if (editing) {
+      hostIcons.forEach(icon => icon.remove());
+      document.head.append(editor);
+    } else {
+      editor.remove();
+      document.head.append(...hostIcons);
+    }
+  }
+  new MutationObserver(syncIcon).observe(root, {attributes: true, attributeFilter: ['class']});
+  syncIcon();
+})();
+</script>
+</body></html>

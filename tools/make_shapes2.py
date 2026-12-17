@@ -173,6 +173,28 @@ class Phase:
         s.buf *= 0.62; lay = np.zeros((H, W, 3), np.uint8); cv2.polylines(lay, [pts], False, hsv(0.52 + 0.03 * t, 0.85, 1), 2, cv2.LINE_AA)
         s.buf = np.maximum(s.buf, lay.astype(np.float32) * (0.55 + 0.45 * min(1.2, s.rn[f]))); return glow(np.clip(s.buf, 0, 255).astype(np.uint8), 1.3)
 
+class ModePick:
+    """声の高さ→形の選び方（2026-12-18 オーナー「音変わってるのに塩の形変わってないことが多い」）
+    前は「同じ候補が 9 コマ続いたら替える」だったので、高さが揺れる鳴き声では候補が毎回替わって数え直しになり、形がほとんど替わらなかった。
+    いまは：直近 5 コマの高さの中央値を、録音のいちばんよく出る高さからの半音の差にして、半音 1 つ＝形 1 つずらす。
+    いまの形から 0.6 半音以上離れ、いまの形を 0.25 秒以上見せていたら替える（ちらつき防止）。"""
+    def __init__(s, modes, fm, keyfn, mid_key):
+        # 見た目がほぼ同じ形（固有値が近いもの）はまとめる
+        ms = sorted(modes, key=keyfn); u = []
+        for q in ms:
+            if not u or abs(keyfn(q) - keyfn(u[-1])) > 1e-6: u.append(q)
+        s.modes = u; s.fm = fm; s.base = min(range(len(u)), key=lambda i: abs(keyfn(u[i]) - mid_key)); s.hist = []; s.cur = None; s.cur_st = None; s.since = 99.0; s.changes = 0
+    def update(s, f0, voiced, dt):
+        s.since += dt
+        if not voiced: return s.cur, False
+        s.hist = (s.hist + [f0])[-5:]; fs = float(np.median(s.hist)); st = 12 * np.log2(max(30.0, fs) / s.fm)
+        if s.cur is None or (abs(st - s.cur_st) >= 0.6 and s.since >= 0.25):
+            i = int(np.clip(s.base + round(st), 0, len(s.modes) - 1)); nm = s.modes[i]; ch = nm != s.cur
+            s.cur, s.cur_st, s.since = nm, st, 0.0
+            if ch: s.changes += 1
+            return s.cur, ch
+        return s.cur, False
+
 class Salt:
     """クラドニ図形：正方形の板（縁は自由）の振動の形 z=cos(nπx)cos(mπy) ± cos(mπx)cos(nπy)。塩は揺れの大きい所で跳ね、節（z=0）に集まる"""
     G = 300
@@ -186,7 +208,7 @@ class Salt:
         s.S = 860 if not a.square else 900; s.ox = (W - s.S) // 2; s.oy = (H - s.S) // 2 if a.square else 590
         yy, xx = np.mgrid[0:s.S, 0:s.S]; r = np.hypot(xx - s.S * 0.35, yy - s.S * 0.3) / s.S
         s.plate = np.clip(np.stack([34 - 14 * r, 36 - 14 * r, 40 - 14 * r], -1), 8, 60).astype(np.float32)  # 暗い金属の板
-        s.fshow = fm
+        s.fshow = fm; s.pick = ModePick(s.modes, fm, lambda q: q[0], 110); s.kick = 0
     def field(s, mode):
         if mode not in s.cache:
             _, n, m, sg = mode; z = np.cos(n * np.pi * s.U) * np.cos(m * np.pi * s.V) + sg * np.cos(m * np.pi * s.U) * np.cos(n * np.pi * s.V)
@@ -198,15 +220,12 @@ class Salt:
         s.step(f); return s.render(f)
     def step(s, f):
         voiced = s.rn[f] > 0.22 and s.conf[f] > 5
-        if voiced:
-            md = s.nearest(s.f0[f])
-            if s.cur is None: s.cur = md
-            elif md != s.cur:
-                if md == s.cand: s.cnt += 1
-                else: s.cand, s.cnt = md, 1
-                if s.cnt >= 9: s.cur, s.cnt = md, 0; s.fshow = s.f0[f]
+        md, ch = s.pick.update(float(s.f0[f]), voiced, 1 / FPS)
+        if md is not None: s.cur = md
+        if ch: s.kick = 14; s.fshow = float(np.median(s.pick.hist))  # 形が替わったら、しばらく強く揺らして塩を新しい節へ
         if s.cur is not None:
             az, gx, gy = s.field(s.cur); amp = min(1.3, s.rn[f]) if voiced else 0.04 * min(1, s.rn[f] * 4)
+            if s.kick > 0: amp = max(amp, 0.9); s.kick -= 1
             for _ in range(5):
                 ix = np.clip((s.p[:, 0] * (s.G - 1)).astype(np.int32), 0, s.G - 1); iy = np.clip((s.p[:, 1] * (s.G - 1)).astype(np.int32), 0, s.G - 1)
                 z = az[iy, ix]; step = 0.016 * amp * z
@@ -346,6 +365,7 @@ class Water:
         c = np.linspace(-1, 1, s.G); X, Y = np.meshgrid(c, c); s.R = np.hypot(X, Y); s.TH = np.arctan2(Y, X); s.mask = s.R <= 1
         s.cache = {}; s.cur = None; s.prev = None; s.mix = 1.0; s.cand = None; s.cnt = 0; s.ph = 0.0; s.amp = 0.0
         s.S = 880 if not a.square else 920; s.ox = (W - s.S) // 2; s.oy = (H - s.S) // 2 if a.square else 580
+        s.pick = ModePick(s.modes, fm, lambda q: q[0], 24.0)
     def field(s, md):
         if md not in s.cache:
             kz, n, k = md; s.cache[md] = (jv(n, kz * s.R) * np.cos(n * s.TH) * s.mask, jv(n, kz * s.R) * np.cos(n * (s.TH + np.pi / (2 * max(1, n)))) * s.mask)
@@ -353,14 +373,10 @@ class Water:
     def nearest(s, f): k = (f / s.fbase) ** (2 / 3); return min(s.modes, key=lambda q: abs(q[0] - k))
     def frame(s, f, t):
         voiced = s.rn[f] > 0.22 and s.conf[f] > 5
-        if voiced:
-            md = s.nearest(s.f0[f])
-            if s.cur is None: s.cur = md
-            elif md != s.cur:
-                if md == s.cand: s.cnt += 1
-                else: s.cand, s.cnt = md, 1
-                if s.cnt >= 4: s.prev, s.cur, s.mix, s.cnt = s.cur, md, 0.0, 0
-        s.amp = s.amp * 0.85 + (min(1.2, s.rn[f]) if voiced else 0.0) * 0.15; s.ph += 2 * np.pi * 1.6 / FPS; s.mix = min(1.0, s.mix + 0.12)
+        md, ch = s.pick.update(float(s.f0[f]), voiced, 1 / FPS)
+        if s.cur is None and md is not None: s.cur = md
+        elif ch: s.prev, s.cur, s.mix = s.cur, md, 0.0
+        s.amp = s.amp * 0.85 + (min(1.2, s.rn[f]) if voiced else 0.0) * 0.15; s.ph += 2 * np.pi * 1.6 / FPS; s.mix = min(1.0, s.mix + 0.2)
         hgt = np.zeros((s.G, s.G))
         if s.cur is not None:
             A, B = s.field(s.cur); hgt = (A * np.cos(s.ph) + 0.35 * B * np.sin(s.ph)) * s.mix
@@ -446,6 +462,7 @@ def make(style, rid):
     else:
         cap = f"[YouTube Shorts title]\n{hook}【本物の録音】 #Shorts\n\n[Caption]\n{hook}\n{how_j}\n\n{ne}{(' — ' + pe) if pe else ''}. Real field recording.\n\n▶ この音をアプリで鳴らす（無料）: https://{URL}/\n\n— Recording credit / 録音クレジット —\n{cr}\nChanges / 加工: excerpt (start {st:.1f} s), loudness adjusted, visual added / 抜粋・音量の調整・映像の追加\n\n#音の形 #自然の音 #フィールドレコーディング #フラクタル #クラドニ図形 #サイマティクス #shorts #naturesounds #saww\n"
     if not a.square: open(os.path.join(od, 'caption.txt'), 'w', encoding='utf-8').write(cap)
+    if hasattr(vis, 'pick'): print('mode_changes', vis.pick.changes, 'modes', len(vis.pick.modes), flush=True)
     print('made', mp4, flush=True); return mp4
 
 for job in [x for x in a.make.split(',') if x]:

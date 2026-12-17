@@ -1,7 +1,7 @@
 {
  "id": "./",
- "name": "saww audio ecosystem",
- "short_name": "SAWW",
+ "name": "SAE",
+ "short_name": "SAE",
  "description": "本物の自然の録音を、楽器のように鳴らす。鳥・虫・水・森の音と実録音の楽器を重ね、ペダル・ルーパー・DAWW で曲にする。",
  "lang": "ja",
  "dir": "ltr",
@@ -75,7 +75,7 @@
    "url": "./?open=daw&source=pwa",
    "icons": [
     {
-     "src": "assets/app/icon-192.png",
+     "src": "assets/daww/icon-192.png",
      "sizes": "192x192"
     }
    ]

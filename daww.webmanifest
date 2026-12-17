@@ -1,0 +1,26 @@
+{
+  "name": "DAWW",
+  "short_name": "DAWW",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "assets/daww/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "assets/daww/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    },
+    {
+      "src": "assets/daww/maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./?open=daw",
+  "start_url": "./?open=daw",
+  "scope": "./"
+}

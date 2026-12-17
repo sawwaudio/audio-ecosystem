@@ -328,7 +328,7 @@ const EXACT={
 '公式サイトを開く':'Open the official site',
 '公式サイト':'Official site',
 'サイト':'Site',
-'saww 公式サイト':'saww official site',
+'saw｜嗅覚':'saw | Scent',
 'organic（有機）':'organic','光る流れ':'Glowing flow',
 'particles（粒子）':'particles',
 'geometry（幾何）':'geometry',

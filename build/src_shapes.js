@@ -39,10 +39,15 @@ function shpSaltField(S,md){const key=md.join(',');let f=S.cache.get(key);if(f)r
  for(let y=0;y<G;y++)for(let x=0;x<G;x++){const u=x/(G-1),q=y/(G-1),z=Math.abs(Math.cos(n*Math.PI*u)*Math.cos(m*Math.PI*q)+s*Math.cos(m*Math.PI*u)*Math.cos(n*Math.PI*q));az[y*G+x]=z;if(z>mx)mx=z}
  for(let i=0;i<G*G;i++)az[i]/=mx;for(let y=0;y<G;y++)for(let x=0;x<G;x++){const i=y*G+x;gx[i]=(az[y*G+Math.min(G-1,x+1)]-az[y*G+Math.max(0,x-1)])*G/2;gy[i]=(az[Math.min(G-1,y+1)*G+x]-az[Math.max(0,y-1)*G+x])*G/2}
  f={az,gx,gy};if(S.cache.size>40)S.cache.clear();S.cache.set(key,f);return f}
-function shpPickMode(S,list,target,t,hold){let best=list[0],bd=1e9;for(const q of list){const d=Math.abs(q[0]-target);if(d<bd){bd=d;best=q}}
- if(!S.cur){S.cur=best;return}if(best===S.cur||Math.abs(target-S.cur[0])<S.cur[0]*.15){S.cand=null;return}if(best!==S.cand){S.cand=best;S.candT=t;return}if(t-S.candT>hold){S.cur=best;S.cand=null;S.hz=SHP.f}}
-function shpSaltUpdate(v){const S=SHP.salt||(SHP.salt=shpSaltInit()),H=SHP;if(H.on&&H.fr){shpPickMode(S,S.modes,110*H.f/H.fr,v.t,.6);if(!S.hz)S.hz=H.f}
- if(S.cur){const F=shpSaltField(S,S.cur),G=S.G,p=S.p,amp=H.on?Math.min(1.3,H.amp+.15):.03*H.amp,k=Math.sqrt(Math.min(2,Math.max(.3,v.dt*30)));
+// 声の高さ→形（v1.19・2026-12-18 オーナー「音変わってるのに塩の形変わってないことが多い」）
+// 前は「同じ候補がしばらく続いたら替える＋15% 以内は替えない」で、揺れる鳴き声では候補が毎回替わり、形がほとんど替わらなかった。
+// いまは：直近 5 コマの高さの中央値を、基準の高さ（H.fr）からの半音の差にして、半音 1 つ＝形 1 つずらす。
+// いまの形から 0.6 半音以上離れ、いまの形を hold 秒以上見せていたら替える（ちらつき防止）。動画（make_shapes2 の ModePick）と同じ決め方。
+function shpPickMode(S,list,midKey,t,hold){const H=SHP;if(!S.ul){const u=[];[...list].sort((a,b)=>a[0]-b[0]).forEach(q=>{if(!u.length||Math.abs(q[0]-u[u.length-1][0])>1e-6)u.push(q)});S.ul=u;let bi=0,bd=1e9;u.forEach((q,i)=>{const d=Math.abs(q[0]-midKey);if(d<bd){bd=d;bi=i}});S.base=bi;S.hist=[]}
+ S.hist.push(H.f);if(S.hist.length>5)S.hist.shift();const fs=[...S.hist].sort((a,b)=>a-b)[S.hist.length>>1],st=12*Math.log2(Math.max(30,fs)/H.fr);
+ if(!S.cur||(Math.abs(st-S.curSt)>=.6&&t-(S.since||0)>=hold)){const i=Math.max(0,Math.min(S.ul.length-1,S.base+Math.round(st))),nm=S.ul[i];if(nm!==S.cur){S.cur=nm;S.hz=fs;S.kick=t}S.curSt=st;S.since=t}}
+function shpSaltUpdate(v){const S=SHP.salt||(SHP.salt=shpSaltInit()),H=SHP;if(H.on&&H.fr){shpPickMode(S,S.modes,110,v.t,.25);if(!S.hz)S.hz=H.f}
+ if(S.cur){const F=shpSaltField(S,S.cur),G=S.G,p=S.p,amp=Math.max(H.on?Math.min(1.3,H.amp+.15):.03*H.amp,S.kick&&v.t-S.kick<.5?.9:0),k=Math.sqrt(Math.min(2,Math.max(.3,v.dt*30)));
   for(let it=0;it<4;it++)for(let i=0;i<S.N;i++){let x=p[2*i],y=p[2*i+1];const ix=Math.min(G-1,Math.max(0,(x*(G-1))|0)),iy=Math.min(G-1,Math.max(0,(y*(G-1))|0)),j=iy*G+ix,z=F.az[j],st=.02*amp*z*k;
    x+=shpRand()*st-.00018*amp*F.gx[j];y+=shpRand()*st-.00018*amp*F.gy[j];x=Math.abs(x);y=Math.abs(y);x=1-Math.abs(1-x);y=1-Math.abs(1-y);p[2*i]=x;p[2*i+1]=y}}return S}
 // 塩の粒を S.cv に描く。bg=[r,g,b]（板の色）、fg=[r,g,b]（塩の色）、k＝濃さ
@@ -110,7 +115,7 @@ function shpWaterField(S,md){const key=md[1]+','+md[2];let f=S.cache.get(key);if
  const radial=new Float32Array(256);for(let i=0;i<256;i++)radial[i]=shpBessel(n,kz*i/255);
  for(let i=0;i<G*G;i++){const r=S.Rr[i];if(r>1)continue;const J=radial[Math.min(255,Math.round(r*255))];a[i]=J*Math.cos(n*S.Th[i]);b[i]=J*Math.cos(n*(S.Th[i]+off))}
  f={a,b};if(S.cache.size>30)S.cache.clear();S.cache.set(key,f);return f}
-function shpWater(c,v){const S=SHP.water||(SHP.water=shpWaterInit()),H=SHP,G=S.G;const before=S.cur;if(H.on&&H.fr)shpPickMode(S,S.modes,24*Math.pow(H.f/H.fr,2/3),v.t,.25);if(S.cur!==before&&before){S.prev=before;S.mix=0}
+function shpWater(c,v){const S=SHP.water||(SHP.water=shpWaterInit()),H=SHP,G=S.G;const before=S.cur;if(H.on&&H.fr)shpPickMode(S,S.modes,24,v.t,.25);if(S.cur!==before&&before){S.prev=before;S.mix=0}
  S.amp+=((H.on?Math.min(1.2,H.amp+.1):0)-S.amp)*.15;S.ph+=2*Math.PI*1.6*Math.min(.1,v.dt);S.mix=Math.min(1,S.mix+.08);const h=S.h;h.fill(0);
  if(S.cur){const F=shpWaterField(S,S.cur),cp=Math.cos(S.ph),sp=.35*Math.sin(S.ph),m=S.mix*(.15+S.amp);for(let i=0;i<G*G;i++)h[i]=(F.a[i]*cp+F.b[i]*sp)*m;
   if(S.prev&&S.mix<1){const P=shpWaterField(S,S.prev),m2=(1-S.mix)*(.15+S.amp);for(let i=0;i<G*G;i++)h[i]+=P.a[i]*cp*m2}}

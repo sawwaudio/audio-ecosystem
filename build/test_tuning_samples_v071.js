@@ -3,7 +3,7 @@
 // 440Hz・平均律ではオンでも従来と同じ速度／実際のハープの再生速度／記憶・プリセット（旧形式はオフ）・英語・辞書の同一性・390px・エラー0。
 // 個々の楽器サンプルの実際の音高（本当に 440Hz・平均律か）は未計測。耳での確認は未検証。
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
-const cx=await b.newContext({viewport:{width:390,height:900},acceptDownloads:true});const pg=await cx.newPage();await require('./photo_fixture')(pg);
+const cx=await b.newContext({viewport:{width:390,height:900},acceptDownloads:true});const pg=await cx.newPage();await require('./photo_fixture')(pg);/* v1.28: キー・調律は PR #16 から閉じた折りたたみ（#tuningFold）の中。操作の前に、要素を囲む details を開く */for(const m of ['selectOption','click','fill','check','uncheck']){const f=pg[m].bind(pg);pg[m]=async(s,...a)=>{if(typeof s==='string')await pg.evaluate(s=>{try{let d=document.querySelector(s)?.closest('details');while(d){d.open=true;d=d.parentElement?.closest('details')}}catch(e){}},s).catch(()=>{});return f(s,...a)}}
 const errs=[];pg.on('pageerror',e=>errs.push('PAGEERR '+e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('CONSOLE '+m.text())});
 const R={},fail=[];const ok=(k,c)=>{R[k]=c;if(!c)fail.push(k)};const W=t=>pg.waitForTimeout(t);const near=(a,b)=>Math.abs(a-b)<=1e-12*Math.max(1,Math.abs(b));
 await pg.goto('http://localhost:8765/index.html');await pg.evaluate(()=>{try{localStorage.removeItem('saww.tuning');localStorage.removeItem('saww.key');localStorage.removeItem('ae-lang')}catch(e){}});await pg.reload();await W(900);

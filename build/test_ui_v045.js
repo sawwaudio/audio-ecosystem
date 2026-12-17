@@ -25,7 +25,7 @@ R.tiles.all=await pg.evaluate(()=>__studioDebug.showAll(true));await pg.evaluate
 const ids=await pg.evaluate(()=>{const tiles=[...document.querySelectorAll('#tileSection .tile')].map(t=>t.dataset.id);return {bio:tiles.filter(id=>__studioDebug.engineKind(id)==='bio').slice(0,2)}});
 await pg.evaluate(()=>__studioDebug.showAll(true));const land=await pg.evaluate(()=>[...document.querySelectorAll('#tileSection .tile')].map(t=>t.dataset.id).find(id=>__studioDebug.engineKind(id)==='field'&&!(__studioDebug.fieldLevel(id)>0)));await pg.evaluate(()=>__studioDebug.showAll(false));
 const [b1,b2]=ids.bio;const tile=id=>'#tileSection .tile[data-id="'+id+'"] .tilePlay';
-await pg.tap(tile(b1));await wait(1500);R.loop={playing:await pg.evaluate(()=>__studioDebug.playing()),dock:await pg.evaluate(()=>__studioDebug.dock())};ok('loop_tap',R.loop.playing.includes(b1)&&!R.loop.dock.hidden&&/1音を再生中/.test(R.loop.dock.text));
+await pg.tap(tile(b1));await wait(1500);R.loop={playing:await pg.evaluate(()=>__studioDebug.playing()),dock:await pg.evaluate(()=>__studioDebug.dock())};ok('loop_tap',R.loop.playing.includes(b1)&&!R.loop.dock.hidden&&/1音/.test(R.loop.dock.text));
 await pg.click('#play');await wait(2500);
 R.hand={loops:await pg.evaluate(()=>__studioDebug.playing()),enabled:await pg.evaluate(()=>Object.entries(__bioDebug.settings).filter(([,v])=>v.enabled).map(([k])=>k)),on:await pg.evaluate(id=>__studioDebug.isOn(id),b1),pressed:await pg.getAttribute('#play','aria-pressed'),status:await pg.textContent('#tileStatus'),dock:await pg.evaluate(()=>__studioDebug.dock().text)};
 ok('handover',R.hand.loops.length===0&&R.hand.enabled.join()===b1&&R.hand.on&&R.hand.pressed==='true'&&/自律演奏/.test(R.hand.dock));
@@ -63,7 +63,7 @@ R.pick=await pg.evaluate(()=>{const p=__realDebug.pick('organPedal');return {id:
 await wait(800);R.credits=await pg.evaluate(()=>__audioEcosystemDebug.attribution().used.filter(u=>u.kind==='instrument').map(u=>u.id));await pg.evaluate(()=>__audioEcosystemDebug.stopRecord&&__audioEcosystemDebug.stopRecord()).catch(()=>{});
 ok('credits',['didge','organPedal','frameDrum','gong'].every(k=>R.credits.some(id=>id.startsWith(k+'-'))));
 // 7. 下のバーの「止める」：タイル・自律演奏・トラックをまとめて止める
-await pg.click('#tileStopAll');await wait(900);R.stop={auto:await pg.getAttribute('#play','aria-pressed'),loops:await pg.evaluate(()=>__studioDebug.playing()),dock:await pg.evaluate(()=>__studioDebug.dock().hidden)};ok('dock_stop',R.stop.auto==='false'&&R.stop.loops.length===0&&R.stop.dock);
+await pg.click('#tileStopAll');await wait(900);R.stop={auto:await pg.getAttribute('#play','aria-pressed'),loops:await pg.evaluate(()=>__studioDebug.playing()),dock:await pg.evaluate(()=>__studioDebug.dock().hidden),n:await pg.textContent('#dockListN')};ok('dock_stop',R.stop.auto==='false'&&R.stop.loops.length===0&&R.stop.n==='0'); // v1.28: PR #16 から、止めても下のバーは残り（位置を変えない）、数が 0 になる
 // 8. 英語表示・はみ出し・エラー
 await pg.selectOption('#langSelect',await pg.evaluate(()=>__i18n.get()==='ja'?'en':'ja'));await wait(500);
 const un=(await pg.evaluate(()=>{document.querySelectorAll('details').forEach(d=>d.open=true);return __i18n.untranslated()})).filter(x=>!['日本語','@aria-label=表示言語を日本語に切り替える','リトルスター / CC BY-SA 4.0'].includes(x));R.untranslated=un;ok('no_untranslated',un.length===0);

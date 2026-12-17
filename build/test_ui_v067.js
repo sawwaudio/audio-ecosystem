@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');(async()=>{
 const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
 const R={},fail=[];const ok=(k,c)=>{R[k]=!!c;if(!c)fail.push(k)};const errs=[];
-const cx=await b.newContext({viewport:{width:390,height:844}});const pg=await cx.newPage();await require('./photo_fixture')(pg);
+const cx=await b.newContext({viewport:{width:390,height:844}});const pg=await cx.newPage();await require('./photo_fixture')(pg);/* v1.28: キー・調律は PR #16 から閉じた折りたたみ（#tuningFold）の中。操作の前に、要素を囲む details を開く */for(const m of ['selectOption','click','fill','check','uncheck']){const f=pg[m].bind(pg);pg[m]=async(s,...a)=>{if(typeof s==='string')await pg.evaluate(s=>{try{let d=document.querySelector(s)?.closest('details');while(d){d.open=true;d=d.parentElement?.closest('details')}}catch(e){}},s).catch(()=>{});return f(s,...a)}}
 pg.on('pageerror',e=>errs.push('PAGEERR '+e.message));pg.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errs.push('CONSOLE '+m.text())});
 await pg.goto('http://localhost:8765/index.html');await pg.evaluate(()=>{try{localStorage.clear()}catch(e){}});await pg.reload();await pg.waitForTimeout(1200);
 const st=()=>pg.evaluate(()=>({chord:document.getElementById('chord').textContent,notes:document.getElementById('notes').textContent,key:document.getElementById('harmKey').value,mode:document.getElementById('harmMode').value}));

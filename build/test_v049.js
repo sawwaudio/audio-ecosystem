@@ -43,7 +43,7 @@ ok('no_touch',await pg.evaluate(()=>{const s=document.getElementById('touchSecti
 // 7. 楽器（実録音）と合成音（シンセ）：低音・旋律・打楽器／持続音・旋律・打撃
 R.panel=await pg.evaluate(()=>{const sec=id=>[...document.querySelectorAll('#'+id+' .layerSub')].map(s=>({t:s.querySelector('.layerSubTitle').textContent,k:[...s.querySelectorAll('input[type=range]')].map(i=>i.id.slice(6))}));
  return {instr:sec('instrBody'),synth:sec('synthBody'),order:document.getElementById('instrPanel').compareDocumentPosition(document.getElementById('synthPanel'))&4,
-  sum:document.querySelector('#synthPanel>summary').textContent,master:!!document.getElementById('param-volume').closest('.masterBlock'),label:document.querySelector('label[for="param-kalimba"]').textContent}});
+  sum:document.querySelector('#synthPanel>summary').textContent,master:!!document.getElementById('param-volume').closest('.masterBlock,#performLevel')/* v1.28: PR #16 で全体の音量は演奏の欄（#performLevel）へ */,label:document.querySelector('label[for="param-kalimba"]').textContent}});
 const flat=a=>a.flatMap(s=>s.k);
 ok('instr_panel',R.panel.instr.map(s=>s.t).join()==='低音,旋律,打楽器'&&['didge','organPedal','timpaniRoll','gong','pianoLow','natureLow'].every(k=>R.panel.instr[0].k.includes(k))
  &&['harp','vibes','kalimba','marimba','tubularBells','glockenspiel'].every(k=>R.panel.instr[1].k.includes(k))&&['frameDrum','cajon','darbuka','slitDrum','conga'].every(k=>R.panel.instr[2].k.includes(k))&&R.panel.label==='カリンバ');

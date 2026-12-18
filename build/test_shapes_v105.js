@@ -22,8 +22,8 @@ for(const s of ['shape-phase','shape-salt','shape-water','shape-fractal']){
  R.st[s]={sync,diff:+diff(a1,a2).toFixed(2),bright:+bright(a2).toFixed(1),ms:+t0.toFixed(1),state:await pg.evaluate(()=>__shapes.state())};
  ok(s+'_sync',sync.sel===s&&sync.style===s&&sync.pressed===s);ok(s+'_moves',R.st[s].diff>(s==='shape-salt'?.02:.3));ok(s+'_visible',R.st[s].bright>4);ok(s+'_cost',R.st[s].ms<40)}
 ok('pitch_heard',R.st['shape-salt'].state.on!==undefined&&R.st['shape-salt'].state.fr>0);
-ok('salt_mode',Array.isArray(R.st['shape-salt'].state.salt)&&R.st['shape-salt'].state.salt.length===4);
-ok('water_mode',Array.isArray(R.st['shape-water'].state.water)&&R.st['shape-water'].state.water.length===3);
+ok('salt_mode',Number.isInteger(R.st['shape-salt'].state.salt)); // v1.29：形は周波数（n²+m² の 1/4 刻み）で決まる
+ok('water_mode',Number.isInteger(R.st['shape-water'].state.water)); // v1.29：形は ka（0.05 刻み）で決まる
 // シミュレーションの表示（キャンバスに描いた文字を fillText で拾う）
 R.labels=await pg.evaluate(()=>{const c=document.getElementById('reelCanvas').getContext('2d');const L=[];const f=c.fillText;c.fillText=function(t,...a){L.push(String(t));return f.call(this,t,...a)};__studioDebug.setTemplate('shape-salt');__shapes.draw();__studioDebug.setTemplate('shape-water');__shapes.draw();__studioDebug.setTemplate('shape-phase');__shapes.draw();c.fillText=f;return L.filter(t=>/シミュレーション|音の形/.test(t))});
 R.labels=[...new Set(R.labels)];ok('sim_labels',R.labels.filter(t=>/シミュレーション/.test(t)).length===2&&R.labels.some(t=>/音の形/.test(t)));

@@ -23,7 +23,7 @@ const overflow=pg=>pg.evaluate(()=>document.documentElement.scrollWidth-innerWid
 // 2. アプリ：足元・お申し込みの前に・英語
 {const cx=await b.newContext({viewport:{width:390,height:844}});const pg=await cx.newPage();watch(pg);await require('./photo_fixture')(pg);
  await pg.goto('http://localhost:8765/index.html');await pg.evaluate(()=>{localStorage.clear()});await pg.reload();await pg.waitForTimeout(1200);
- ok('version',/v1\.0[6-9]|v1\.[1-9]/.test(await pg.title()));
+ ok('version',/v1\.0[6-9]|v1\.[1-9]/.test(await pg.evaluate(()=>document.querySelector('meta[name=app-version]').content)));/* v1.29: 版は meta app-version */
  R.foot=await pg.evaluate(()=>{const a=document.getElementById('footTerms');return a&&{href:a.getAttribute('href'),text:a.textContent,hidden:a.hidden}});ok('foot_link',R.foot&&R.foot.href==='terms.html'&&R.foot.text==='利用規約'&&!R.foot.hidden);
  R.pre=await pg.evaluate(()=>{const t=document.querySelector('#subTerms .subTermsAgree');return t&&{text:t.textContent,href:t.querySelector('a')?.getAttribute('href')}});ok('presale_terms_link',R.pre&&R.pre.href==='terms.html'&&/利用規約に同意したものとします/.test(R.pre.text));
  await pg.selectOption('#langSelect','en');await pg.waitForTimeout(400);

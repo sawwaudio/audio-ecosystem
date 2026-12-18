@@ -10,11 +10,14 @@ const SHP_J0={0:[2.4048,5.5201,8.6537,11.7915,14.9309,18.0711,21.2116,24.3525],1
 function shpJa(){return (document.documentElement.lang||'ja').startsWith('ja')}
 function shpRand(){return (Math.random()+Math.random()+Math.random()-1.5)*2}
 const SA={freq:null,wave:null,peakHz:0,rmsDb:-120};
-function shpListen(){SHP.on=false;SHP.amp=0;if(!analyser||!ctx)return SHP;const N=analyser.frequencyBinCount;if(!SA.freq||SA.freq.length!==N)SA.freq=new Uint8Array(N);if(!SA.wave||SA.wave.length!==analyser.fftSize)SA.wave=new Float32Array(analyser.fftSize);
- analyser.getByteFrequencyData(SA.freq);analyser.getFloatTimeDomainData(SA.wave);const F=SA.freq,i0=Math.max(3,Math.ceil(150/(ctx.sampleRate/2/N)));let mx=0,mi=0,sum=0;for(let i=i0;i<N;i++){sum+=F[i];if(F[i]>mx){mx=F[i];mi=i}}
- let q=0;for(let i=0;i<SA.wave.length;i++)q+=SA.wave[i]*SA.wave[i];SA.rmsDb=20*Math.log10(Math.sqrt(q/SA.wave.length)+1e-9);SA.peakHz=mi/N*ctx.sampleRate/2;
+function shpListen(){SHP.on=false;SHP.amp=0;if(!analyser||!ctx)return SHP;const N=analyser.frequencyBinCount;if(!SA.freq||SA.freq.length!==N){SA.freq=new Uint8Array(N);SA.db=new Float32Array(N)}if(!SA.wave||SA.wave.length!==analyser.fftSize)SA.wave=new Float32Array(analyser.fftSize);
+ analyser.getByteFrequencyData(SA.freq);analyser.getFloatFrequencyData(SA.db);analyser.getFloatTimeDomainData(SA.wave);const F=SA.freq,D=SA.db,bw=ctx.sampleRate/2/N,i0=Math.max(3,Math.ceil(150/bw)),i1=Math.min(N-2,Math.floor(12000/bw));let mx=0,sum=0,mi=i0,md=-1e9;for(let i=i0;i<N;i++){sum+=F[i];if(F[i]>mx)mx=F[i]}for(let i=i0;i<=i1;i++)if(D[i]>md){md=D[i];mi=i}
+ // v1.29（オーナー 2026-12-19「実際に聞こえてる音の周波数と対応してない」）：山の位置を放物線で補間し、半分の高さにも同じくらいの山があれば（倍音を拾った時）半分に直す
+ const a_=D[mi-1],c_=D[mi+1],dd=(a_-2*md+c_)<0?Math.max(-.5,Math.min(.5,.5*(a_-c_)/(a_-2*md+c_))):0;let hz=(mi+dd)*bw;const h2=Math.round(mi/2);if(hz/2>=150&&h2>1&&Math.max(D[h2-1],D[h2],D[h2+1])>md-6)hz/=2;
+ let q=0;for(let i=0;i<SA.wave.length;i++)q+=SA.wave[i]*SA.wave[i];SA.rmsDb=20*Math.log10(Math.sqrt(q/SA.wave.length)+1e-9);SA.peakHz=hz;
  const mean=sum/Math.max(1,N-i0);SHP.amp=Math.max(0,Math.min(1.3,(SA.rmsDb+54)/30));SHP.on=SA.rmsDb>-54&&mx>mean*3&&mx>80&&SA.peakHz>40;
- if(SHP.on){const hz=SA.peakHz;SHP.f=SHP.f?SHP.f*.6+hz*.4:hz;SHP.fr=SHP.fr?Math.exp(Math.log(SHP.fr)*.993+Math.log(hz)*.007):hz}return SHP}
+ // 高さは直近 3 回の中央値だけ（前は前回と混ぜていて遅れた）
+ if(SHP.on){SA.hist=(SA.hist||[]).concat(hz).slice(-3);SHP.f=[...SA.hist].sort((a,b)=>a-b)[SA.hist.length>>1];SHP.fr=SHP.fr?Math.exp(Math.log(SHP.fr)*.993+Math.log(hz)*.007):hz}return SHP}
 function shpBg(c){c.globalCompositeOperation='source-over';c.globalAlpha=1;const g=c.createRadialGradient(REEL_W/2,900,60,REEL_W/2,900,1200);g.addColorStop(0,'#0b1214');g.addColorStop(1,'#020404');c.fillStyle=g;c.fillRect(0,0,REEL_W,REEL_H)}
 function shpLabel(c,txt,y){c.save();c.font='500 26px '+REEL_SANS;c.fillStyle='rgba(230,230,224,.78)';c.textAlign='center';c.fillText(txt,REEL_W/2,y);c.restore()}
 // ── 位相の図 ──
@@ -33,20 +36,28 @@ function shpPhase(c,v){const S=SHP;if(!S.trail){S.trail=document.createElement('
  c.save();c.globalCompositeOperation='lighter';c.imageSmoothingEnabled=true;c.globalAlpha=.85;c.drawImage(S.glow,130,270,820,820);c.globalAlpha=1;c.drawImage(S.trail,130,270,820,820);c.restore();
  if(idle){c.save();c.font='26px '+REEL_SANS;c.fillStyle='rgba(235,230,218,.62)';c.textAlign='center';c.fillText(shpJa()?'見本：音を鳴らすと、その音の線がここに描かれます':'Sample: play a sound and its own line is drawn here',REEL_W/2,1170);c.restore()}}
 // ── 塩の模様（クラドニ図形） ──
-function shpSaltInit(){const N=24000,p=new Float32Array(N*2);for(let i=0;i<N*2;i++)p[i]=Math.random();const m=[];for(let n=1;n<16;n++)for(let k=0;k<n;k++)for(const s of [1,-1])m.push([n*n+k*k,n,k,s]);m.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
- const R=360,cv=document.createElement('canvas');cv.width=cv.height=R;return {N,p,G:256,cache:new Map(),modes:m,cur:null,cand:null,candT:0,R,cv,cx:cv.getContext('2d'),img:cv.getContext('2d').createImageData(R,R),cnt:new Uint16Array(R*R),hz:0}}
-function shpSaltField(S,md){const key=md.join(',');let f=S.cache.get(key);if(f)return f;const G=S.G,az=new Float32Array(G*G),gx=new Float32Array(G*G),gy=new Float32Array(G*G),n=md[1],m=md[2],s=md[3];let mx=1e-9;
- for(let y=0;y<G;y++)for(let x=0;x<G;x++){const u=x/(G-1),q=y/(G-1),z=Math.abs(Math.cos(n*Math.PI*u)*Math.cos(m*Math.PI*q)+s*Math.cos(m*Math.PI*u)*Math.cos(n*Math.PI*q));az[y*G+x]=z;if(z>mx)mx=z}
+// ── 塩の模様：物理どおり（v1.29・オーナー 2026-12-19「物理通りにやってくれ」）。動画の道具 make_shapes2 と同じ
+// 一辺 24 cm・厚さ 1 mm の鋼板（E=200 GPa, ρ=7850, ν=0.3）を、いま聞こえている周波数 f で中央から揺らした時の揺れ（強制振動の応答）。
+// 固有の形 φ=cos(nπx)cos(mπy)±cos(mπx)cos(nπy)、固有振動数 f_nm=C(n²+m²)、C=(π/2)h√(E/12(1−ν²)ρ)/L²≈41.7 Hz。
+// 揺れ w=Σ φ(中央)φ/(f_nm²−f²+i f f_nm/Q)（Q=50）。塩は |w| の小さい所（節）に集まる。中央で動かない形は鳴らない。
+const SHP_SALT_HZ=Math.PI/2*1e-3*Math.sqrt(200e9/(12*(1-.09)*7850))/(.24*.24),SHP_SALT_Q=50;
+function shpSaltInit(){const N=24000,p=new Float32Array(N*2);for(let i=0;i<N*2;i++)p[i]=Math.random();const m=[];
+ for(let n=0;n<=18;n++)for(let k=0;k<=n;k++)for(const s of (n===k?[1]:[1,-1])){if(!n&&!k)continue;const c0=Math.cos(n*Math.PI/2)*Math.cos(k*Math.PI/2)*(1+s);if(Math.abs(c0)>1e-6)m.push([n*n+k*k,n,k,s,c0])}
+ const R=360,cv=document.createElement('canvas');cv.width=cv.height=R;return {N,p,G:256,cache:new Map(),phi:new Map(),modes:m,cur:null,cand:null,n:0,R,cv,cx:cv.getContext('2d'),img:cv.getContext('2d').createImageData(R,R),cnt:new Uint16Array(R*R),hz:0,dom:''}}
+function shpSaltPhi(S,n,m,s){const key=n+','+m+','+s;let f=S.phi.get(key);if(f)return f;const G=S.G;f=new Float32Array(G*G);
+ for(let y=0;y<G;y++){const q=y/(G-1);for(let x=0;x<G;x++){const u=x/(G-1);f[y*G+x]=Math.cos(n*Math.PI*u)*Math.cos(m*Math.PI*q)+s*Math.cos(m*Math.PI*u)*Math.cos(n*Math.PI*q)}}
+ if(S.phi.size>60)S.phi.clear();S.phi.set(key,f);return f}
+// key＝周波数を n²+m² の 1/4 刻みにしたもの
+function shpSaltField(S,key){let f=S.cache.get(key);if(f)return f;const G=S.G,fq=key/4*SHP_SALT_HZ,rs=[];
+ for(const [k2,n,m,s,c0] of S.modes){const fn=k2*SHP_SALT_HZ,re=fn*fn-fq*fq,im=fq*fn/SHP_SALT_Q,d=re*re+im*im;rs.push([c0*re/d,-c0*im/d,n,m,s])}
+ rs.sort((a,b)=>Math.hypot(b[0],b[1])-Math.hypot(a[0],a[1]));const top=rs.slice(0,8).filter(q=>Math.hypot(q[0],q[1])>.04*Math.hypot(rs[0][0],rs[0][1]));
+ const wr=new Float32Array(G*G),wi=new Float32Array(G*G);for(const [ar,ai,n,m,s] of top){const P=shpSaltPhi(S,n,m,s);for(let i=0;i<G*G;i++){wr[i]+=ar*P[i];wi[i]+=ai*P[i]}}
+ const az=new Float32Array(G*G),gx=new Float32Array(G*G),gy=new Float32Array(G*G);let mx=1e-30;for(let i=0;i<G*G;i++){const z=Math.hypot(wr[i],wi[i]);az[i]=z;if(z>mx)mx=z}
  for(let i=0;i<G*G;i++)az[i]/=mx;for(let y=0;y<G;y++)for(let x=0;x<G;x++){const i=y*G+x;gx[i]=(az[y*G+Math.min(G-1,x+1)]-az[y*G+Math.max(0,x-1)])*G/2;gy[i]=(az[Math.min(G-1,y+1)*G+x]-az[Math.max(0,y-1)*G+x])*G/2}
- f={az,gx,gy};if(S.cache.size>40)S.cache.clear();S.cache.set(key,f);return f}
-// 声の高さ→形（v1.19・2026-12-18 オーナー「音変わってるのに塩の形変わってないことが多い」）
-// 前は「同じ候補がしばらく続いたら替える＋15% 以内は替えない」で、揺れる鳴き声では候補が毎回替わり、形がほとんど替わらなかった。
-// いまは：直近 5 コマの高さの中央値を、基準の高さ（H.fr）からの半音の差にして、半音 1 つ＝形 1 つずらす。
-// いまの形から 0.6 半音以上離れ、いまの形を hold 秒以上見せていたら替える（ちらつき防止）。動画（make_shapes2 の ModePick）と同じ決め方。
-function shpPickMode(S,list,midKey,t,hold){const H=SHP;if(!S.ul){const u=[];[...list].sort((a,b)=>a[0]-b[0]).forEach(q=>{if(!u.length||Math.abs(q[0]-u[u.length-1][0])>1e-6)u.push(q)});S.ul=u;let bi=0,bd=1e9;u.forEach((q,i)=>{const d=Math.abs(q[0]-midKey);if(d<bd){bd=d;bi=i}});S.base=bi;S.hist=[]}
- S.hist.push(H.f);if(S.hist.length>5)S.hist.shift();const fs=[...S.hist].sort((a,b)=>a-b)[S.hist.length>>1],st=12*Math.log2(Math.max(30,fs)/H.fr);
- if(!S.cur||(Math.abs(st-S.curSt)>=.6&&t-(S.since||0)>=hold)){const i=Math.max(0,Math.min(S.ul.length-1,S.base+Math.round(st))),nm=S.ul[i];if(nm!==S.cur){S.cur=nm;S.hz=fs;S.kick=t}S.curSt=st;S.since=t}}
-function shpSaltUpdate(v){const S=SHP.salt||(SHP.salt=shpSaltInit()),H=SHP;if(H.on&&H.fr){shpPickMode(S,S.modes,110,v.t,.25);if(!S.hz)S.hz=H.f}
+ f={az,gx,gy,dom:top[0].slice(2).join(',')};if(S.cache.size>40)S.cache.clear();S.cache.set(key,f);return f}
+// 聞こえている高さ → 形：同じ候補が 2 回続き、いまの形を hold 秒以上見せていたら替える
+function shpHzPick(S,key,t,hold){if(key===S.cur){S.n=0;return false}S.n=key===S.cand?S.n+1:1;S.cand=key;if(S.cur==null||(S.n>=2&&t-(S.since||0)>=hold)){S.cur=key;S.since=t;S.n=0;return true}return false}
+function shpSaltUpdate(v){const S=SHP.salt||(SHP.salt=shpSaltInit()),H=SHP;if(H.on&&H.f){S.hz=H.f;if(shpHzPick(S,Math.max(4,Math.round(4*H.f/SHP_SALT_HZ)),v.t,.12)){const F=shpSaltField(S,S.cur);if(F.dom!==S.dom){S.kick=v.t;S.dom=F.dom}}}
  if(S.cur){const F=shpSaltField(S,S.cur),G=S.G,p=S.p,amp=Math.max(H.on?Math.min(1.3,H.amp+.15):.03*H.amp,S.kick&&v.t-S.kick<.5?.9:0),k=Math.sqrt(Math.min(2,Math.max(.3,v.dt*30)));
   for(let it=0;it<4;it++)for(let i=0;i<S.N;i++){let x=p[2*i],y=p[2*i+1];const ix=Math.min(G-1,Math.max(0,(x*(G-1))|0)),iy=Math.min(G-1,Math.max(0,(y*(G-1))|0)),j=iy*G+ix,z=F.az[j],st=.02*amp*z*k;
    x+=shpRand()*st-.00018*amp*F.gx[j];y+=shpRand()*st-.00018*amp*F.gy[j];x=Math.abs(x);y=Math.abs(y);x=1-Math.abs(1-x);y=1-Math.abs(1-y);p[2*i]=x;p[2*i+1]=y}}return S}
@@ -55,7 +66,7 @@ function shpSaltPaint(S,bg,fg,k){const R=S.R,cnt=S.cnt,d=S.img.data;cnt.fill(0);
  for(let i=0;i<R*R;i++){const a=1-Math.exp(-cnt[i]*k),o=i*4;d[o]=bg[0]+(fg[0]-bg[0])*a;d[o+1]=bg[1]+(fg[1]-bg[1])*a;d[o+2]=bg[2]+(fg[2]-bg[2])*a;d[o+3]=255}S.cx.putImageData(S.img,0,0)}
 function shpSalt(c,v){const S=shpSaltUpdate(v);shpSaltPaint(S,[26,28,32],[248,244,232],1.1);
  const X=150,Y=300,W=780;c.save();c.imageSmoothingEnabled=true;c.drawImage(S.cv,X,Y,W,W);c.strokeStyle='rgba(150,152,160,.7)';c.lineWidth=2;c.strokeRect(X-1,Y-1,W+2,W+2);c.fillStyle='#4a4d55';c.beginPath();c.arc(X+W/2,Y+W/2,7,0,6.2832);c.fill();
- if(S.hz){c.font='600 30px '+REEL_MONO;c.fillStyle='rgba(220,220,214,.85)';c.textAlign='right';c.fillText(Math.round(S.hz).toLocaleString('en-US')+' Hz',X+W,Y+W+44)}c.restore();
+ if(S.hz){c.font='600 30px '+REEL_MONO;c.fillStyle='rgba(220,220,214,.85)';c.textAlign='right';c.fillText(Math.round(S.hz).toLocaleString('en-US')+' Hz',X+W,Y+W+44)}c.font='500 24px '+REEL_SANS;c.fillStyle='rgba(200,200,194,.6)';c.textAlign='left';c.fillText(shpJa()?'鋼板 24 cm・厚さ 1 mm':'Steel plate 24 cm · 1 mm',X,Y+W+44);c.restore();
  shpLabel(c,shpJa()?'塩の模様 · 計算で再現（シミュレーション）':'Salt on a vibrating plate · simulation',Y-28)}
 // ── 景色に重ねる（v1.06・オーナー 2026-12-06「この動画の感じ良い」×4本「sae内のリールでも同等のクオリティのリールが書き出せるようにして」）
 // 1枚の景色（自分の画像 → 内蔵の CC0 の景色 → 鳴っている生き物の写真の順）に、いま鳴っている音の高さで計算した塩の模様を、光としてうっすらにじませる。
@@ -106,26 +117,40 @@ function shpScene(c,v){const H=SHP,sc=shpScenePick();const dt=Math.min(.1,v.dt||
  c.font='20px '+REEL_MONO;c.fillStyle='rgba(235,228,214,.8)';const y0=REEL_SAFE.y1-70;
  const L1=(shpJa()?'音：':'Sound: ')+(n?(n.r.jp||n.en||'')+(rec?' — '+rec:''):''),L2=(sc&&sc.credit?(shpJa()?'景色：':'Scene: ')+sc.credit+' · ':'')+(shpJa()?'歪みは音から計算':'Warp computed from the sound');
  c.fillText(reelFit(c,L1,960),60,y0);c.fillText(reelFit(c,L2,960),60,y0+30);c.restore()}
-// ── 水面の模様（サイマティクス） ──
-function shpBessel(n,x){let s=0;const K=40;for(let i=0;i<K;i++){const t=(i+.5)/K*Math.PI;s+=Math.cos(n*t-x*Math.sin(t))}return s/K}
-function shpWaterInit(){const m=[];for(let n=0;n<=10;n++)for(let k=1;k<8;k++)m.push([SHP_J0[n][k],n,k]);m.sort((a,b)=>a[0]-b[0]);const G=180,cv=document.createElement('canvas');cv.width=cv.height=G;
- const Rr=new Float32Array(G*G),Th=new Float32Array(G*G);for(let y=0;y<G;y++)for(let x=0;x<G;x++){const u=x/(G-1)*2-1,q=y/(G-1)*2-1;Rr[y*G+x]=Math.hypot(u,q);Th[y*G+x]=Math.atan2(q,u)}
- return {modes:m,G,cv,cx:cv.getContext('2d'),img:cv.getContext('2d').createImageData(G,G),Rr,Th,cache:new Map(),cur:null,prev:null,mix:1,ph:0,amp:0,norm:0,h:new Float32Array(G*G)}}
-function shpWaterField(S,md){const key=md[1]+','+md[2];let f=S.cache.get(key);if(f)return f;const G=S.G,a=new Float32Array(G*G),b=new Float32Array(G*G),n=md[1],kz=md[0],off=Math.PI/(2*Math.max(1,n));
- const radial=new Float32Array(256);for(let i=0;i<256;i++)radial[i]=shpBessel(n,kz*i/255);
- for(let i=0;i<G*G;i++){const r=S.Rr[i];if(r>1)continue;const J=radial[Math.min(255,Math.round(r*255))];a[i]=J*Math.cos(n*S.Th[i]);b[i]=J*Math.cos(n*(S.Th[i]+off))}
- f={a,b};if(S.cache.size>30)S.cache.clear();S.cache.set(key,f);return f}
-function shpWater(c,v){const S=SHP.water||(SHP.water=shpWaterInit()),H=SHP,G=S.G;const before=S.cur;if(H.on&&H.fr)shpPickMode(S,S.modes,24,v.t,.25);if(S.cur!==before&&before){S.prev=before;S.mix=0}
- S.amp+=((H.on?Math.min(1.2,H.amp+.1):0)-S.amp)*.15;S.ph+=2*Math.PI*1.6*Math.min(.1,v.dt);S.mix=Math.min(1,S.mix+.08);const h=S.h;h.fill(0);
- if(S.cur){const F=shpWaterField(S,S.cur),cp=Math.cos(S.ph),sp=.35*Math.sin(S.ph),m=S.mix*(.15+S.amp);for(let i=0;i<G*G;i++)h[i]=(F.a[i]*cp+F.b[i]*sp)*m;
-  if(S.prev&&S.mix<1){const P=shpWaterField(S,S.prev),m2=(1-S.mix)*(.15+S.amp);for(let i=0;i<G*G;i++)h[i]+=P.a[i]*cp*m2}}
- const d=S.img.data,L=new Float32Array(G*G);let pk=1e-6;const angs=[];for(let k=0;k<12;k++)angs.push([Math.cos(k*Math.PI/6),Math.sin(k*Math.PI/6)]);
- for(let y=1;y<G-1;y++)for(let x=1;x<G-1;x++){const i=y*G+x;if(S.Rr[i]>1)continue;const gx=(h[i+1]-h[i-1])/2,gy=(h[i+G]-h[i-G])/2;let s=0;for(const [ca,sa] of angs){const q=gx*ca+gy*sa;if(q>0)s+=q*q}s=Math.sqrt(s);L[i]=s;if(s>pk)pk=s}
- S.norm=Math.max(pk*.8,S.norm*.97+pk*.03);
- for(let i=0;i<G*G;i++){const o=i*4,r=S.Rr[i];if(r>1){d[o]=d[o+1]=d[o+2]=0;d[o+3]=0;continue}const l=Math.min(1.3,1.25*L[i]/(S.norm||1)),b=.6+.6*(1-r);
-  d[o]=Math.min(255,6*b+170*l);d[o+1]=Math.min(255,18*b+220*l);d[o+2]=Math.min(255,36*b+255*l);d[o+3]=255}S.cx.putImageData(S.img,0,0);
- const X=150,Y=300,W=780;c.save();c.imageSmoothingEnabled=true;c.globalCompositeOperation='lighter';c.filter='blur(14px)';c.globalAlpha=.55;c.drawImage(S.cv,X,Y,W,W);c.filter='none';c.globalAlpha=1;c.globalCompositeOperation='source-over';c.drawImage(S.cv,X,Y,W,W);
- c.strokeStyle='rgba(130,140,150,.8)';c.lineWidth=3;c.beginPath();c.arc(X+W/2,Y+W/2,W/2+3,0,6.2832);c.stroke();c.restore();
+// ── 水面の模様：物理どおり（v1.29）。動画の道具 make_shapes2 と同じ
+// 半径 5 mm・深さ 5 mm の皿の水を、いま聞こえている周波数 f で上下に揺らす。水面の波は f/2 で立つ（ファラデー波）。
+// 波数 k は ω²=(g k+σk³/ρ)tanh(k d)、ω=2π·f/2。ka<15（皿が波長の約 5 倍まで）は皿の固有の形 J_n(j r)cos nθ（J_n'(j)=0）のうち ka にいちばん近い 1 つ。
+// それより細かい波は、粘りの少ない水で知られている正方形の格子＋縁に沿う輪。
+const SHP_JP=[[1.8412,1],[3.0542,2],[3.8317,0],[4.2012,3],[5.3176,4],[5.3314,1],[6.4156,5],[6.7061,2],[7.0156,0],[7.5013,6],[8.0152,3],[8.5363,1],[8.5778,7],[9.2824,4],[9.6474,8],[9.9695,2],[10.1735,0],[10.5199,5],[10.7114,9],[11.3459,3],[11.706,1],[11.7349,6],[11.7709,10],[12.6819,4],[12.8265,11],[12.9324,7],[13.1704,2],[13.3237,0],[13.8788,12],[13.9872,5],[14.1155,8],[14.5858,3],[14.8636,1],[14.9284,13],[15.2682,6],[15.2867,9],[15.9641,4],[15.9754,14],[16.3475,2],[16.4479,10],[16.4706,0]];
+function shpWaterKa(hz){const w=Math.PI*hz,sg=.072,rho=1000,g=9.81,d=.005;let k=Math.cbrt(rho*w*w/sg);for(let i=0;i<30;i++){const th=Math.tanh(k*d),A=g*k+sg*k*k*k/rho,F=A*th-w*w,dF=(g+3*sg*k*k/rho)*th+A*d*(1-th*th);k=Math.max(1,k-F/dF)}return k*.005}
+function shpJ(n,x){if(x>25+n)return Math.sqrt(2/(Math.PI*x))*Math.cos(x-n*Math.PI/2-Math.PI/4);let s=0;const K=96;for(let i=0;i<K;i++){const t=(i+.5)/K*Math.PI;s+=Math.cos(n*t-x*Math.sin(t))}return s/K}
+function shpWaterInit(){const G=240,cv=document.createElement('canvas');cv.width=cv.height=G;
+ const Rr=new Float32Array(G*G),Th=new Float32Array(G*G),U=new Float32Array(G*G),Q=new Float32Array(G*G);for(let y=0;y<G;y++)for(let x=0;x<G;x++){const u=x/(G-1)*2-1,q=y/(G-1)*2-1,i=y*G+x;U[i]=u;Q[i]=q;Rr[i]=Math.hypot(u,q);Th[i]=Math.atan2(q,u)}
+ return {G,cv,cx:cv.getContext('2d'),img:cv.getContext('2d').createImageData(G,G),Rr,Th,U,Q,cache:new Map(),cur:null,prev:null,cand:null,n:0,mix:1,ph:0,amp:0,hz:0}}
+// key＝ka を 0.05 刻みにしたもの
+function shpWaterField(S,key){let f=S.cache.get(key);if(f)return f;const G=S.G,ka=key/20,h=new Float32Array(G*G);
+ if(ka<15){let b=SHP_JP[0];for(const q of SHP_JP)if(Math.abs(q[0]-ka)<Math.abs(b[0]-ka))b=q;const [j,n]=b,rad=new Float32Array(513);for(let i=0;i<=512;i++)rad[i]=shpJ(n,j*i/512);
+  let mx=1e-9;for(let i=0;i<G*G;i++){const r=S.Rr[i];if(r>1)continue;const v=rad[Math.round(r*512)]*Math.cos(n*S.Th[i]);h[i]=v;if(Math.abs(v)>mx)mx=Math.abs(v)}for(let i=0;i<G*G;i++)h[i]/=mx}
+ else{const rad=new Float32Array(513);for(let i=0;i<=512;i++){const r=i/512;rad[i]=shpJ(0,ka*r)*Math.sqrt(Math.max(r,1e-3)*ka/2)}
+  for(let i=0;i<G*G;i++){const r=S.Rr[i];if(r>1)continue;const e=Math.max(0,Math.min(1,(1-r)*ka/(2*Math.PI)));h[i]=(Math.cos(ka*S.U[i])+Math.cos(ka*S.Q[i]))/2*e+.6*rad[Math.round(r*512)]*(1-e)}}
+ if(S.cache.size>30)S.cache.clear();S.cache.set(key,h);return h}
+function shpWater(c,v){const S=SHP.water||(SHP.water=shpWaterInit()),H=SHP,G=S.G;
+ if(H.on&&H.f){S.hz=H.f;const before=S.cur;if(shpHzPick(S,Math.round(20*shpWaterKa(H.f)),v.t,.25)&&before!=null){S.prev=before;S.mix=0}}
+ S.amp+=((H.on?Math.min(1.2,H.amp+.1):0)-S.amp)*.15;S.ph+=2*Math.PI*.7*Math.min(.1,v.dt);S.mix=Math.min(1,S.mix+3.3*Math.min(.1,v.dt||.033));
+ const d=S.img.data;
+ if(S.cur!=null){// 替わる時は混ぜない：前の形が暗くなって消え、次の形が浮かぶ
+  const old=S.prev!=null&&S.mix<.5,F=shpWaterField(S,old?S.prev:S.cur),fade=S.prev!=null&&S.mix<1?Math.abs(1-2*S.mix):1,sc=.8+.2*Math.cos(S.ph),br=(.42+.9*Math.min(1,S.amp*1.6))*(.15+.85*fade);
+  let gmax=1e-9;const gp=new Float32Array(G*G);for(let y=1;y<G-1;y++)for(let x=1;x<G-1;x++){const i=y*G+x,g=Math.hypot(F[i+1]-F[i-1],F[i+G]-F[i-G])/2;gp[i]=g;if(g>gmax)gmax=g}
+  const LV=[[0,.55],[.45,.85],[-.45,.5],[.8,.9]];
+  for(let i=0;i<G*G;i++){const o=i*4,r=S.Rr[i];if(r>1){d[o]=d[o+1]=d[o+2]=d[o+3]=0;continue}const hh=F[i],g=gp[i]+1e-6,calm=Math.min(1,g/(.012*gmax));let L=0;
+   for(const [lv,w] of LV){const q=Math.abs(hh-lv)/g/1.3;L+=w*Math.exp(-q*q)*calm}L=Math.min(1.4,L+.95*Math.pow(Math.max(0,hh),4))*br*sc;const b=.55+.8*(1-r);
+   d[o]=Math.min(255,9*b+200*L);d[o+1]=Math.min(255,13*b+232*L);d[o+2]=Math.min(255,20*b+255*L);d[o+3]=255}}
+ else for(let i=0;i<G*G;i++){const o=i*4,r=S.Rr[i],b=.55+.8*(1-r);d[o]=r>1?0:9*b;d[o+1]=r>1?0:13*b;d[o+2]=r>1?0:20*b;d[o+3]=r>1?0:255}
+ S.cx.putImageData(S.img,0,0);
+ const X=150,Y=300,W=780;c.save();c.imageSmoothingEnabled=true;c.globalCompositeOperation='lighter';c.filter='blur(6px)';c.globalAlpha=.35;c.drawImage(S.cv,X,Y,W,W);c.filter='none';c.globalAlpha=1;c.globalCompositeOperation='source-over';c.drawImage(S.cv,X,Y,W,W);
+ c.strokeStyle='rgba(130,140,150,.8)';c.lineWidth=3;c.beginPath();c.arc(X+W/2,Y+W/2,W/2+3,0,6.2832);c.stroke();
+ if(S.hz){c.font='600 30px '+REEL_MONO;c.fillStyle='rgba(220,220,214,.85)';c.textAlign='right';c.fillText(Math.round(S.hz).toLocaleString('en-US')+' Hz',X+W,Y+W+44)}
+ c.font='500 24px '+REEL_SANS;c.fillStyle='rgba(200,200,194,.6)';c.textAlign='left';c.fillText(shpJa()?'水 · 皿の半径 5 mm':'Water · 5 mm dish',X,Y+W+44);c.restore();
  shpLabel(c,shpJa()?'水面の模様 · 計算で再現（シミュレーション）':'Water surface · simulation',Y-28)}
 
 // ── フラクタル（v1.06・オーナー 2026-12-06「フラクタル面白い」）：ジュリア集合 z→z²+c。c の向きを主な高さで、半径を音の強さで動かす。
@@ -146,5 +171,7 @@ function shpDraw(c,style,v){if(!SHAPE_STYLES.includes(style))return false;shpLis
 for(const s of SHAPE_STYLES){if(!VX_STYLES.includes(s))VX_STYLES.push(s);if(!REEL_STYLES.includes(s))REEL_STYLES.push(s)}
 
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.tplChip[data-tpl="shape-scene"]');if(b&&b.getAttribute('aria-pressed')==='true')shpSceneIdx++},true);// 選んである「景色」をもう一度押すと、内蔵の景色が次に変わる
-window.__shapes={styles:SHAPE_STYLES,draw:()=>reelDraw(),state:()=>({sceneIdx:shpSceneIdx,pick:(()=>{try{const p=shpScenePick();return p?('img'+(p.credit?' credit':'')):'none'}catch(e){return 'err '+e.message}})(),lit:SHP.lit,warp:SHP.wp?{amp:SHP.wp.amp,gl:!!SHP.wgl}:null,scenes:SHP_SCENES.length,f:SHP.f,fr:SHP.fr,on:SHP.on,salt:SHP.salt&&SHP.salt.cur,water:SHP.water&&SHP.water.cur})};
+window.__shapes={styles:SHAPE_STYLES,draw:()=>reelDraw(),state:()=>({sceneIdx:shpSceneIdx,pick:(()=>{try{const p=shpScenePick();return p?('img'+(p.credit?' credit':'')):'none'}catch(e){return 'err '+e.message}})(),lit:SHP.lit,warp:SHP.wp?{amp:SHP.wp.amp,gl:!!SHP.wgl}:null,scenes:SHP_SCENES.length,f:SHP.f,fr:SHP.fr,on:SHP.on,salt:SHP.salt&&SHP.salt.cur,water:SHP.water&&SHP.water.cur}),
+ // v1.29 テスト用：物理の計算
+ phys:{C:SHP_SALT_HZ,ka:shpWaterKa,JP:SHP_JP,saltInit:shpSaltInit,saltField:shpSaltField,saltUpdate:shpSaltUpdate,waterInit:shpWaterInit,waterField:shpWaterField,listen:shpListen,shp:SHP,audio:()=>({ctx:typeof ctx!=='undefined'?ctx:null,analyser:typeof analyser!=='undefined'?analyser:null})}};
 /*</ae-shapes>*/

@@ -56,7 +56,7 @@ const errs=[];const watch=pg=>{pg.on('pageerror',e=>errs.push('PAGEERR '+e.messa
  // 2026-11-16 自動実行：v0.72 で英語が既定の表示になったため、保存の表示は日本語・英語のどちらでも合格にする（以前は日本語の文言だけを見ていて、変更前の main でも失敗していた）。
  ok('sw_cache',R.sw.controlled&&R.sw.cached.includes('takayama-river.mp3')&&R.sw.cached.includes('blackbird.mp3')&&/保存済み：\d+個|Kept on this device: \d+ files/.test(R.sw.status));
  await cx.setOffline(true);await pg.reload();await pg.waitForTimeout(1200);await pg.click('#play');await pg.waitForTimeout(1500);
- R.off={title:await pg.title(),load:await pg.evaluate(async()=>{try{const b=await __bioDebug.loadOne('takayama-river');return 'ok'}catch(e){return 'ng '+e.message}}),
+ R.off={title:await pg.evaluate(()=>(document.querySelector('meta[name=app-version]')||{}).content||document.title)/* v1.29: 版は meta app-version */,load:await pg.evaluate(async()=>{try{const b=await __bioDebug.loadOne('takayama-river');return 'ok'}catch(e){return 'ng '+e.message}}),
   key:await pg.evaluate(()=>(__sourceDebug.log().slice(-1)[0]||{}).key)};
  ok('offline_reload',/v\d+\.\d+/.test(R.off.title)&&R.off.load==='ok'&&R.off.key==='lite');
  await cx.setOffline(false);await pg.reload();await pg.waitForTimeout(1200); // 鳴らしていない状態で消す（鳴っていると読み込んだ音がまた保存される）

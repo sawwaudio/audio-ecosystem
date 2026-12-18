@@ -24,6 +24,7 @@ FB = '/usr/share/fonts/opentype/noto/NotoSansCJK-Black.ttc' if os.path.exists('/
 FR = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
 URL = 'sawwaudio.github.io/audio-ecosystem'
 FPS, SR = 30, 48000
+SALT_HZ, WATER_HZ = 40.0, 15.0  # 板・皿の大きさ（固定。どの録音でも同じ Hz なら同じ形）
 
 # 生き物ごとの言葉と、声の高さを探す帯（Hz）。言葉は台帳（録音地・種）にあることだけ
 SP = {
@@ -93,15 +94,24 @@ def loudnorm(x, wav, I=-14):
     os.remove(raw); return decode(wav)
 
 def pitch_track(m, band, n):
-    """1コマごとの主な高さ（Hz）・その確かさ・音量"""
-    hop = SR // FPS; N = 8192; win = np.hanning(N); pad = np.concatenate([np.zeros(N), m, np.zeros(N)]); fq = np.fft.rfftfreq(N, 1 / SR)
-    sel = (fq >= band[0]) & (fq <= band[1]); f0 = np.zeros(n); conf = np.zeros(n); rms = np.zeros(n)
+    """1コマごとの主な高さ（Hz）・その確かさ・音量。
+    12/19（オーナー「実際に聞こえてる音の周波数と対応してない」）：前は 8192 点（0.17 秒）の窓＋前後 5 コマの中央値で、速い鳴き声では高さがずれて遅れた。
+    いまは 2048 点（43 ms）の窓をそのコマの時刻に合わせ、山の位置を放物線で補間。半分の高さにも同じくらいの山があれば（倍音を拾った時）半分に直す。なめらかにするのは前後 1 コマだけ。"""
+    hop = SR // FPS; N = 2048; win = np.hanning(N); pad = np.concatenate([np.zeros(N), m, np.zeros(N)]); fq = np.fft.rfftfreq(N, 1 / SR); df = fq[1]
+    sel = np.where((fq >= band[0]) & (fq <= band[1]))[0]; f0 = np.zeros(n); conf = np.zeros(n); rms = np.zeros(n)
     for f in range(n):
-        c = N + f * hop; fr = pad[c - N // 2:c + N // 2]; rms[f] = np.sqrt((fr[N // 4:3 * N // 4] ** 2).mean())
-        sp = np.abs(np.fft.rfft(fr * win))[sel]; k = int(np.argmax(sp)); f0[f] = fq[sel][k]; conf[f] = sp[k] / (np.median(sp) + 1e-9)
+        c = N + f * hop; fr = pad[c - N // 2:c + N // 2]; rms[f] = np.sqrt((fr ** 2).mean())
+        spf = np.abs(np.fft.rfft(fr * win)); sp = spf[sel]; k = int(np.argmax(sp)); kk = sel[k]
+        if 0 < kk < len(spf) - 1:
+            a_, b_, c_ = np.log(spf[kk - 1] + 1e-12), np.log(spf[kk] + 1e-12), np.log(spf[kk + 1] + 1e-12); d = 0.5 * (a_ - c_) / (a_ - 2 * b_ + c_ + 1e-12)
+        else: d = 0.0
+        hz = (kk + float(np.clip(d, -0.5, 0.5))) * df
+        h2 = int(round(kk / 2))
+        if hz / 2 >= band[0] and h2 > 1 and spf[h2 - 1:h2 + 2].max() > 0.5 * spf[kk]: hz /= 2  # 倍音を拾った時は基音へ
+        f0[f] = hz; conf[f] = sp[k] / (np.median(sp) + 1e-9)
     rn = rms / (np.percentile(rms, 97) + 1e-9)
     f0s = f0.copy()
-    for f in range(n): lo, hi = max(0, f - 2), min(n, f + 3); f0s[f] = np.median(f0[lo:hi])
+    for f in range(1, n - 1): f0s[f] = np.median(f0[f - 1:f + 2])
     return f0s, conf, rn
 
 def pick_start(x2, band, sec):
@@ -173,6 +183,22 @@ class Phase:
         s.buf *= 0.62; lay = np.zeros((H, W, 3), np.uint8); cv2.polylines(lay, [pts], False, hsv(0.52 + 0.03 * t, 0.85, 1), 2, cv2.LINE_AA)
         s.buf = np.maximum(s.buf, lay.astype(np.float32) * (0.55 + 0.45 * min(1.2, s.rn[f]))); return glow(np.clip(s.buf, 0, 255).astype(np.uint8), 1.3)
 
+class HzPick:
+    """聞こえている高さ → 形（12/19）。板・皿の大きさは固定（どの録音でも同じ Hz なら同じ形。高いほど細かい）。
+    key(Hz) にいちばん近い形を選ぶ。同じ候補が 2 コマ続き、いまの形を hold 秒以上見せていたら替える。"""
+    def __init__(s, modes, keyfn, hzkey, hold):
+        s.modes = sorted(modes, key=keyfn); s.keys = np.array([keyfn(q) for q in s.modes]); s.hzkey = hzkey; s.hold = hold
+        s.cur = None; s.cand = None; s.n = 0; s.since = 99.0; s.changes = 0; s.hist = [0.0]
+    def update(s, f0, voiced, dt):
+        s.since += dt
+        if not voiced: s.n = 0; return s.cur, False
+        s.hist = [f0]; q = s.modes[int(np.argmin(np.abs(s.keys - s.hzkey(f0))))]
+        if q == s.cur: s.n = 0; return s.cur, False
+        s.n = s.n + 1 if q == s.cand else 1; s.cand = q
+        if s.cur is None or (s.n >= 2 and s.since >= s.hold):
+            s.cur, s.since, s.n = q, 0.0, 0; s.changes += 1; return s.cur, True
+        return s.cur, False
+
 class ModePick:
     """声の高さ→形の選び方（2026-12-18 オーナー「音変わってるのに塩の形変わってないことが多い」）
     前は「同じ候補が 9 コマ続いたら替える」だったので、高さが揺れる鳴き声では候補が毎回替わって数え直しになり、形がほとんど替わらなかった。
@@ -200,7 +226,7 @@ class Salt:
     G = 300
     def __init__(s, y, f0, conf, rn):
         s.f0, s.conf, s.rn = f0, conf, rn; rng = np.random.default_rng(3); s.rng = rng
-        s.modes = sorted([(n * n + m * m, n, m, 1) for n in range(2, 13) for m in range(0, n) if n - m >= 1])  # 12/19：反対称（sg=-1）は x=y にいつも斜めの節が残るので外す
+        s.modes = sorted([(n * n + m * m, n, m, 1) for n in range(2, 17) for m in range(0, n) if n - m >= 1])  # 12/19：反対称（sg=-1）は x=y にいつも斜めの節が残るので外す
         voiced = (rn > 0.25) & (conf > 6); fm = float(np.median(f0[voiced])) if voiced.sum() > 5 else float(np.median(f0))
         s.fbase = fm / 48.0  # 板の大きさ：いちばんよく出る高さが n²+m²≈48 の模様になる（12/19：110 は線が細かすぎた）
         s.N = 130000; s.p = rng.random((s.N, 2)); s.cache = {}; s.cur = None; s.cand = None; s.cnt = 0
@@ -208,7 +234,7 @@ class Salt:
         s.S = 860 if not a.square else 900; s.ox = (W - s.S) // 2; s.oy = (H - s.S) // 2 if a.square else 590
         yy, xx = np.mgrid[0:s.S, 0:s.S]; r = np.hypot(xx - s.S * 0.35, yy - s.S * 0.3) / s.S
         s.plate = np.clip(np.stack([34 - 14 * r, 36 - 14 * r, 40 - 14 * r], -1), 8, 60).astype(np.float32)  # 暗い金属の板
-        s.fshow = fm; s.pick = ModePick(s.modes, fm, lambda q: q[0], 48); s.kick = 0
+        s.fshow = fm; s.pick = HzPick(s.modes, lambda q: q[0], lambda hz: hz / SALT_HZ, 0.12); s.kick = 0  # 板は固定：n²+m² = 周波数 ÷ 40 Hz
         # 12/19：板に細いヘアライン（磨いた金属）と斜めの光、塩粒の明るさのばらつき
         hl = cv2.GaussianBlur(rng.normal(0, 1, (s.S, 1)).repeat(s.S, 1).astype(np.float32), (0, 0), 0.7) * 1.2
         s.plate = np.clip(s.plate + hl[..., None] + (18 * np.exp(-((xx + yy - s.S * 0.6) / (s.S * 0.35)) ** 2))[..., None], 6, 80).astype(np.float32)
@@ -226,7 +252,8 @@ class Salt:
         voiced = s.rn[f] > 0.22 and s.conf[f] > 5
         md, ch = s.pick.update(float(s.f0[f]), voiced, 1 / FPS)
         if md is not None: s.cur = md
-        if ch: s.kick = 16; s.fshow = float(np.median(s.pick.hist))  # 形が替わったら、しばらく強く揺らして塩を新しい節へ
+        if ch: s.kick = 16
+        if voiced: s.fshow = float(s.f0[f])  # 表示の Hz はいま聞こえている高さ  # 形が替わったら、しばらく強く揺らして塩を新しい節へ
         if s.cur is not None:
             az, gx, gy = s.field(s.cur); amp = min(1.3, s.rn[f]) if voiced else 0.04 * min(1, s.rn[f] * 4)
             if s.kick > 0: amp = max(amp, 0.6 + 0.08 * s.kick); s.kick -= 1  # 替わった直後は強く跳ね、0.5 秒で落ち着く
@@ -371,13 +398,14 @@ class Water:
     def __init__(s, y, f0, conf, rn):
         s.f0, s.conf, s.rn = f0, conf, rn
         sy = [4, 6, 8, 10, 12]
-        s.modes = sorted([(kk + 0.19 * j, S, kk) for kk in range(6, 30) for j, S in enumerate(sy)])
+        s.modes = sorted([(kk + 0.19 * j, S, kk) for kk in range(4, 45) for j, S in enumerate(sy)])
         voiced = (rn > 0.25) & (conf > 6); fm = float(np.median(f0[voiced])) if voiced.sum() > 5 else float(np.median(f0))
         c = np.linspace(-1, 1, s.G); s.X, s.Y = np.meshgrid(c, c); s.R = np.hypot(s.X, s.Y); s.mask = (s.R <= 1).astype(np.float32)
         s.win = np.clip(1 - (s.R / 0.92) ** 8, 0, 1)
         s.cache = {}; s.cur = None; s.prev = None; s.mix = 1.0; s.ph = 0.0; s.amp = 0.0
         s.S = 880 if not a.square else 920; s.ox = (W - s.S) // 2; s.oy = (H - s.S) // 2 if a.square else 580
-        s.pick = ModePick(s.modes, fm, lambda q: q[0], 14.0); s.pick.hold = 0.6  # 水面は模様が細かいので、替わる間隔を長めに
+        s.pick = HzPick(s.modes, lambda q: q[0], lambda hz: (hz / WATER_HZ) ** (2 / 3), 0.25)  # 皿は固定：波の細かさ k = (周波数 ÷ 15 Hz)^(2/3)
+        s.fshow = fm
         s.base = (np.array([9, 13, 20], np.float32)[None, None] * (0.55 + 0.8 * (1 - s.R[..., None]))) * s.mask[..., None]
     def field(s, md):
         if md not in s.cache:
@@ -408,6 +436,9 @@ class Water:
         col = cv2.resize(col, (s.S, s.S), interpolation=cv2.INTER_AREA)
         fr[s.oy:s.oy + s.S, s.ox:s.ox + s.S] = col
         cv2.circle(fr, (W // 2, s.oy + s.S // 2), s.S // 2 + 3, (120, 130, 140), 3, cv2.LINE_AA)
+        if voiced: s.fshow = float(s.f0[f])
+        if not a.square and s.cur is not None:  # いま聞こえている高さ（塩と同じ位置）
+            cv2.putText(fr, f'{int(round(s.fshow)):,} Hz', (s.ox + s.S - 210, s.oy + s.S + 52), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (200, 200, 200), 2, cv2.LINE_AA)
         return glow(fr, 0.7)
 
 class Print:

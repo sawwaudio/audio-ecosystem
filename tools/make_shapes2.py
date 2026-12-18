@@ -17,14 +17,29 @@
 import os, sys, re, json, math, argparse, subprocess, colorsys
 import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
-from scipy.special import jv, jn_zeros
+from scipy.special import jv, jn_zeros, jnp_zeros
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'reels')); import encode as ENC
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FB = '/usr/share/fonts/opentype/noto/NotoSansCJK-Black.ttc' if os.path.exists('/usr/share/fonts/opentype/noto/NotoSansCJK-Black.ttc') else '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
 FR = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
 URL = 'sawwaudio.github.io/audio-ecosystem'
 FPS, SR = 30, 48000
-SALT_HZ, WATER_HZ = 40.0, 15.0  # 板・皿の大きさ（固定。どの録音でも同じ Hz なら同じ形）
+# 物理（12/19 オーナー「物理通りにやってくれ」）。どの録音でも同じ Hz なら同じ形
+# 塩：一辺 24 cm・厚さ 1 mm の鋼板（E=200 GPa, ρ=7850, ν=0.3）。曲げ波の板の固有振動数 f_nm = C·(n²+m²)、C = (π/2)·h·√(E/12(1−ν²)ρ) / L² ≈ 41.7 Hz
+PLATE_L, PLATE_H, STEEL_E, STEEL_RHO, STEEL_NU = 0.24, 1e-3, 200e9, 7850.0, 0.3
+SALT_HZ = math.pi / 2 * PLATE_H * math.sqrt(STEEL_E / (12 * (1 - STEEL_NU ** 2) * STEEL_RHO)) / PLATE_L ** 2
+SALT_Q = 50.0  # 板の Q（減衰）。共鳴の幅 f/Q
+# 水面：半径 5 mm・深さ 5 mm の皿の水（σ=0.072 N/m, ρ=1000）。皿を f で上下に揺らすと、水面の波は f/2 で立つ（ファラデー波）。
+# 波数 k は表面張力と重力の波の式 ω² = (g k + σ k³/ρ)·tanh(k d)、ω = 2π·f/2 から。皿の縁では水が出入りしないので、形は J_n(k r)cos(nθ) で J_n'(k a) = 0
+DISH_A, DISH_D, WATER_SIG, WATER_RHO, GRAV = 0.005, 0.005, 0.072, 1000.0, 9.81
+WATER_Q = 30.0
+def water_ka(hz):
+    w = 2 * math.pi * hz / 2; k = (WATER_RHO * w * w / WATER_SIG) ** (1 / 3)
+    for _ in range(30):  # ニュートン法
+        th = math.tanh(k * DISH_D); F = (GRAV * k + WATER_SIG * k ** 3 / WATER_RHO) * th - w * w
+        dF = (GRAV + 3 * WATER_SIG * k * k / WATER_RHO) * th + (GRAV * k + WATER_SIG * k ** 3 / WATER_RHO) * DISH_D * (1 - th * th)
+        k = max(1.0, k - F / dF)
+    return k * DISH_A
 
 # 生き物ごとの言葉と、声の高さを探す帯（Hz）。言葉は台帳（録音地・種）にあることだけ
 SP = {
@@ -59,10 +74,10 @@ VERB = {  # 描き方ごとの問いかけ（日本語・英語）と説明
            'One still photo. The light pattern is a computer simulation of where salt would gather on a plate vibrating at the pitch of this call (Chladni figures). It brightens when the call is loud and fades when it stops. The audio is not processed. The photo and the recording come from different places.'),
  'phase': ('を\n形にすると', ' —\nwhat it looks like', '形は、この声の波を「いま」と「少し前」の2軸で描いたもの（位相の図）。音は加工していません。',
            'The shape plots this sound wave against itself a moment earlier (a phase portrait). The audio is not processed.'),
- 'salt': ('で\n塩が模様を描くと', ' —\nwhat salt does to it', '金属の板に塩をまき、この声の高さで板が揺れた時に、塩が「揺れない線」に集まる様子を計算で再現したもの（クラドニ図形のシミュレーション。撮影ではありません）。音は加工していません。',
-          'Salt on a metal plate gathers on the lines that don\'t move when the plate vibrates at the pitch of this call. This is a computer simulation of Chladni figures, not footage. The audio is not processed.'),
- 'water': ('で\n水面が揺れると', ' —\non the surface of water', '丸い皿の水面が、この声の高さで揺れた時にできる模様を計算で再現したもの（サイマティクスのシミュレーション。撮影ではありません）。音は加工していません。',
-           'The pattern a dish of water would make when it vibrates at the pitch of this call — a computer simulation (cymatics), not footage. The audio is not processed.'),
+ 'salt': ('で\n塩が模様を描くと', ' —\nwhat salt does to it', '一辺24cm・厚さ1mmの鋼板に塩をまき、この声の高さで板の中央を揺らした時に、塩が「揺れない線」に集まる様子を計算で再現したもの（クラドニ図形のシミュレーション。撮影ではありません）。音は加工していません。',
+          'Salt on a 24 cm, 1 mm steel plate gathers on the lines that don\'t move when the centre of the plate is shaken at the pitch of this call. This is a computer simulation of Chladni figures, not footage. The audio is not processed.'),
+ 'water': ('で\n水面が揺れると', ' —\non the surface of water', '半径5mmの皿の水を、この声の高さで上下に揺らした時に水面に立つ波（波は揺れの半分の周波数）を計算で再現したもの（ファラデー波のシミュレーション。撮影ではありません）。音は加工していません。',
+           'The waves that form on water in a 5 mm-radius dish shaken up and down at the pitch of this call (they ripple at half that frequency) — a computer simulation of Faraday waves, not footage. The audio is not processed.'),
  'print': ('の\n声紋を描くと', ' —\nits voiceprint', '横が時間、縦が声の高さ、明るさが強さ（スペクトログラム）。鳴った所から描かれていきます。音は加工していません。',
            'Time runs left to right, pitch bottom to top, brightness is loudness (a spectrogram). The audio is not processed.'),
 }
@@ -226,7 +241,15 @@ class Salt:
     G = 300
     def __init__(s, y, f0, conf, rn):
         s.f0, s.conf, s.rn = f0, conf, rn; rng = np.random.default_rng(3); s.rng = rng
-        s.modes = sorted([(n * n + m * m, n, m, 1) for n in range(2, 17) for m in range(0, n) if n - m >= 1])  # 12/19：反対称（sg=-1）は x=y にいつも斜めの節が残るので外す
+        # 板の固有の形（自由な縁の近似）φ = cos(nπx)cos(mπy) ± cos(mπx)cos(nπy)。中央で揺らすので、中央で動かない形（反対称など）は鳴らない
+        s.pm = []
+        for n in range(0, 19):
+            for m in range(0, n + 1):
+                for sg in ((1,) if n == m else (1, -1)):
+                    if n == 0 and m == 0: continue
+                    c0 = math.cos(n * math.pi / 2) * math.cos(m * math.pi / 2) * (1 + sg)
+                    if abs(c0) > 1e-6: s.pm.append((n * n + m * m, n, m, sg, c0))
+        s.modes = [(q / 4,) for q in range(4, 4 * 400)]  # 選ぶのは「いまの周波数」（n²+m² の 1/4 刻み）
         voiced = (rn > 0.25) & (conf > 6); fm = float(np.median(f0[voiced])) if voiced.sum() > 5 else float(np.median(f0))
         s.fbase = fm / 48.0  # 板の大きさ：いちばんよく出る高さが n²+m²≈48 の模様になる（12/19：110 は線が細かすぎた）
         s.N = 130000; s.p = rng.random((s.N, 2)); s.cache = {}; s.cur = None; s.cand = None; s.cnt = 0
@@ -234,15 +257,26 @@ class Salt:
         s.S = 860 if not a.square else 900; s.ox = (W - s.S) // 2; s.oy = (H - s.S) // 2 if a.square else 590
         yy, xx = np.mgrid[0:s.S, 0:s.S]; r = np.hypot(xx - s.S * 0.35, yy - s.S * 0.3) / s.S
         s.plate = np.clip(np.stack([34 - 14 * r, 36 - 14 * r, 40 - 14 * r], -1), 8, 60).astype(np.float32)  # 暗い金属の板
-        s.fshow = fm; s.pick = HzPick(s.modes, lambda q: q[0], lambda hz: hz / SALT_HZ, 0.12); s.kick = 0  # 板は固定：n²+m² = 周波数 ÷ 40 Hz
+        s.fshow = fm; s.pick = HzPick(s.modes, lambda q: q[0], lambda hz: hz / SALT_HZ, 0.12); s.kick = 0; s.dom = None  # 板は固定（24 cm・1 mm の鋼板）
         # 12/19：板に細いヘアライン（磨いた金属）と斜めの光、塩粒の明るさのばらつき
         hl = cv2.GaussianBlur(rng.normal(0, 1, (s.S, 1)).repeat(s.S, 1).astype(np.float32), (0, 0), 0.7) * 1.2
         s.plate = np.clip(s.plate + hl[..., None] + (18 * np.exp(-((xx + yy - s.S * 0.6) / (s.S * 0.35)) ** 2))[..., None], 6, 80).astype(np.float32)
         s.gb = (0.75 + 0.5 * rng.random(s.N)).astype(np.float32)
+    def phi(s, n, m, sg):
+        k = ('phi', n, m, sg)
+        if k not in s.cache: s.cache[k] = (np.cos(n * np.pi * s.U) * np.cos(m * np.pi * s.V) + sg * np.cos(m * np.pi * s.U) * np.cos(n * np.pi * s.V)).astype(np.float32)
+        return s.cache[k]
     def field(s, mode):
+        """周波数 f で板の中央を揺らした時の揺れ w = Σ φ(中央)·φ / (f_nm² − f² + i·f·f_nm/Q)。塩は |w| の小さい所（節）に集まる"""
         if mode not in s.cache:
-            _, n, m, sg = mode; z = np.cos(n * np.pi * s.U) * np.cos(m * np.pi * s.V) + sg * np.cos(m * np.pi * s.U) * np.cos(n * np.pi * s.V)
-            az = np.abs(z); az /= az.max() + 1e-9; gy, gx = np.gradient(az); s.cache[mode] = (az.astype(np.float32), gx.astype(np.float32) * s.G, gy.astype(np.float32) * s.G)
+            f = mode[0] * SALT_HZ; resp = []
+            for key, n, m, sg, c0 in s.pm:
+                fn = key * SALT_HZ; resp.append((c0 / complex(fn * fn - f * f, f * fn / SALT_Q), n, m, sg))
+            resp.sort(key=lambda q: -abs(q[0])); top = [q for q in resp[:8] if abs(q[0]) > 0.04 * abs(resp[0][0])]
+            wr = np.zeros_like(s.U, dtype=np.float32); wi = np.zeros_like(wr)
+            for A, n, m, sg in top: P = s.phi(n, m, sg); wr += np.float32(A.real) * P; wi += np.float32(A.imag) * P
+            az = np.hypot(wr, wi); az /= az.max() + 1e-9; gy, gx = np.gradient(az)
+            s.cache[mode] = (az.astype(np.float32), gx.astype(np.float32) * s.G, gy.astype(np.float32) * s.G, top[0][1:])
         return s.cache[mode]
     def nearest(s, f):
         k2 = f / s.fbase; return min(s.modes, key=lambda q: abs(q[0] - k2) + 0.001 * q[1])
@@ -252,10 +286,13 @@ class Salt:
         voiced = s.rn[f] > 0.22 and s.conf[f] > 5
         md, ch = s.pick.update(float(s.f0[f]), voiced, 1 / FPS)
         if md is not None: s.cur = md
-        if ch: s.kick = 16
+        if ch:
+            dm = s.field(s.cur)[3]
+            if dm != s.dom: s.kick = 16  # いちばん強く鳴る固有の形が替わった：塩が跳ねて新しい節へ
+            s.dom = dm
         if voiced: s.fshow = float(s.f0[f])  # 表示の Hz はいま聞こえている高さ  # 形が替わったら、しばらく強く揺らして塩を新しい節へ
         if s.cur is not None:
-            az, gx, gy = s.field(s.cur); amp = min(1.3, s.rn[f]) if voiced else 0.04 * min(1, s.rn[f] * 4)
+            az, gx, gy, _ = s.field(s.cur); amp = min(1.3, s.rn[f]) if voiced else 0.04 * min(1, s.rn[f] * 4)
             if s.kick > 0: amp = max(amp, 0.6 + 0.08 * s.kick); s.kick -= 1  # 替わった直後は強く跳ね、0.5 秒で落ち着く
             for _ in range(5):
                 ix = np.clip((s.p[:, 0] * (s.G - 1)).astype(np.int32), 0, s.G - 1); iy = np.clip((s.p[:, 1] * (s.G - 1)).astype(np.int32), 0, s.G - 1)
@@ -397,23 +434,41 @@ class Water:
     G = 720
     def __init__(s, y, f0, conf, rn):
         s.f0, s.conf, s.rn = f0, conf, rn
-        sy = [4, 6, 8, 10, 12]
-        s.modes = sorted([(kk + 0.19 * j, S, kk) for kk in range(4, 45) for j, S in enumerate(sy)])
+        # 皿の固有の形：J_n(j r/a)cos(nθ)、j は J_n' の零点（縁で水が出入りしない）。ka が 150 までの全部
+        s.dm = []
+        for n in range(0, 150):
+            z = jnp_zeros(n, 60) if n > 0 else jnp_zeros(0, 60)
+            z = [x for x in z if x < 150]
+            if not z: break
+            s.dm += [(float(x), n) for x in z]
+        s.modes = [(q / 20,) for q in range(20 * 2, 20 * 150)]  # 選ぶのは「いまの ka」（0.05 刻み）
         voiced = (rn > 0.25) & (conf > 6); fm = float(np.median(f0[voiced])) if voiced.sum() > 5 else float(np.median(f0))
         c = np.linspace(-1, 1, s.G); s.X, s.Y = np.meshgrid(c, c); s.R = np.hypot(s.X, s.Y); s.mask = (s.R <= 1).astype(np.float32)
         s.win = np.clip(1 - (s.R / 0.92) ** 8, 0, 1)
         s.cache = {}; s.cur = None; s.prev = None; s.mix = 1.0; s.ph = 0.0; s.amp = 0.0
         s.S = 880 if not a.square else 920; s.ox = (W - s.S) // 2; s.oy = (H - s.S) // 2 if a.square else 580
-        s.pick = HzPick(s.modes, lambda q: q[0], lambda hz: (hz / WATER_HZ) ** (2 / 3), 0.25)  # 皿は固定：波の細かさ k = (周波数 ÷ 15 Hz)^(2/3)
+        s.pick = HzPick(s.modes, lambda q: q[0], lambda hz: water_ka(hz), 0.25)  # 皿は固定（半径 5 mm の水）。ka は波の式から
         s.fshow = fm
         s.base = (np.array([9, 13, 20], np.float32)[None, None] * (0.55 + 0.8 * (1 - s.R[..., None]))) * s.mask[..., None]
+    def mode_field(s, j, n):
+        k = ('m', j, n)
+        if k not in s.cache:
+            F = (jv(n, j * s.R) * np.cos(n * np.arctan2(s.Y, s.X)) * s.mask).astype(np.float32); F /= np.abs(F).max() + 1e-9; s.cache[k] = F
+        return s.cache[k]
     def field(s, md):
+        """ファラデー波の模様の決まり方（実験で知られていること）：
+        - 皿が波長に比べて小さい（ka < 15、直径が波長のおよそ 5 倍まで）：皿の固有の形が 1 つ立つ。ka にいちばん近い J_n' の零点の形。
+        - それより細かい波：粘りの少ない水では、波長 2π/k の正方形の格子（2 方向の定在波の重なり）。縁では水面が縁に沿った輪の波になる。"""
         if md not in s.cache:
-            _, S, kk = md; M = S // 2; h = np.zeros_like(s.X)
-            for j in range(M):
-                th = np.pi * j / M; h += np.cos(kk * np.pi * (s.X * np.cos(th) + s.Y * np.sin(th)))
-            h /= M
-            s.cache[md] = ((h * s.win + 0.55 * jv(0, kk * np.pi * s.R) * (1 - s.win) * np.sqrt(np.maximum(s.R, 1e-3))) * s.mask).astype(np.float32)
+            ka = md[0]
+            if ka < 15:
+                j, n = min(s.dm, key=lambda q: abs(q[0] - ka)); h = s.mode_field(j, n)
+            else:
+                sq = (np.cos(ka * s.X) + np.cos(ka * s.Y)) / 2
+                edge = np.clip((1 - s.R) * ka / (2 * np.pi), 0, 1)  # 縁から 1 波長のあいだで、縁に沿う輪へ
+                ring = jv(0, ka * s.R) * np.sqrt(np.maximum(s.R, 1e-3) * ka / 2)
+                h = ((sq * edge + 0.6 * ring * (1 - edge)) * s.mask).astype(np.float32)
+            s.cache[md] = h
         return s.cache[md]
     def frame(s, f, t):
         voiced = s.rn[f] > 0.22 and s.conf[f] > 5
@@ -427,8 +482,9 @@ class Water:
             old = s.prev is not None and s.mix < 0.5; hgt = s.field(s.prev if old else s.cur); fade = abs(1 - 2 * s.mix) if s.prev is not None and s.mix < 1 else 1.0
             hgt = hgt * (0.8 + 0.2 * np.cos(s.ph))  # 水面がゆっくり上下する
             gy, gx = np.gradient(hgt); gp = np.hypot(gx, gy) + 1e-6; m = float(np.abs(hgt).max()) + 1e-9; L = np.zeros_like(hgt)
+            calm = np.clip(gp / (0.012 * gp.max()), 0, 1)  # 水面がほぼ平らな所（中心に集まる節の線など）は映り込みが出ない
             for lv, w in [(0.0, 0.55), (0.45, 0.85), (-0.45, 0.5), (0.8, 0.9)]:  # 明かりが映る線＝水面の等高線（太さを一定に）
-                L += w * np.exp(-(np.abs(hgt - lv * m) / gp / 1.6) ** 2)
+                L += w * np.exp(-(np.abs(hgt - lv * m) / gp / 1.6) ** 2) * calm
             L = np.clip(L + 0.95 * np.clip(hgt / m, 0, 1) ** 4, 0, 1.4) * s.mask * (0.42 + 0.9 * min(1.0, s.amp * 1.6)) * (0.15 + 0.85 * fade)
             col = np.clip(s.base + L[..., None] * np.array([200, 232, 255], np.float32), 0, 255).astype(np.uint8)
         else:

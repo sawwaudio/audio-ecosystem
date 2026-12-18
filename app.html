@@ -30,10 +30,11 @@ a.saeRelease{display:flex;align-items:center;gap:11px;padding:8px 0;margin:6px 0
 .saeRelease small{display:block;font:500 12px/1.6 system-ui,sans-serif;color:#e8c37a}
 .saeRelease:lang(ja) .releaseEn,.saeRelease:not(:lang(ja)) .releaseJa{display:none}
 .saeRelease::after{content:"▶";color:#e8c37a;margin-left:auto;padding:8px}
+/* app.html は明暗どちらの配色もあるので、このページの色変数に合わせる */
+a.saeRelease{color:var(--fg);border-color:var(--line)}.saeRelease small,.saeRelease::after{color:var(--accent)}
 </style>
 </head><body><main>
 <h1>アプリ版</h1>
-<a class="saeRelease" data-i18n-skip href="/saww/sae-20261218/"><img src="/saww/sae-20261218/cover.jpg" width="48" height="48" alt=""><span><strong>SAE 2026.12.18</strong><small class="releaseJa">映像アルバムを聴く · 全15曲</small><small class="releaseEn">Play the film album · 15 tracks</small></span></a>
 <p class="sub">saww audio ecosystem を、ブラウザーのタブではなく、Mac・Windows のアプリとして開けます。中身は Web 版と同じで、更新も自動で届きます。</p>
 
 <h2>いちばん簡単：ブラウザーから入れる（Mac・Windows・Chromebook）</h2>
@@ -60,6 +61,7 @@ a.saeRelease{display:flex;align-items:center;gap:11px;padding:8px 0;margin:6px 0
 <ol><li>Web 版と同じ機能（自然の音・楽器・ペダル・ルーパー・DAWW・書き出し）。</li><li>一度鳴らした音は端末に保存され、電波がなくても鳴ります。</li><li>契約中の PRO・SEMI-PRO は、購入したメールアドレスでログインすればアプリ版でも使えます。</li></ol>
 
 <p class="sub" style="margin-top:22px"><a href="./">アプリに戻る</a> · <a href="terms.html">利用規約</a> · <a href="privacy.html">プライバシーポリシー</a> · <a href="legal.html">特定商取引法に基づく表記</a></p>
+<a class="saeRelease" data-i18n-skip href="/saww/sae-20261218/"><img src="/saww/sae-20261218/cover.jpg" width="48" height="48" alt=""><span><strong>SAE 2026.12.18</strong><small class="releaseJa">映像アルバムを聴く · 全15曲</small><small class="releaseEn">Play the film album · 15 tracks</small></span></a>
 </main>
 <script>
 (()=>{let ev=null;const b=document.getElementById('installBtn');

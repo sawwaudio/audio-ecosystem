@@ -762,8 +762,17 @@ main .appHead{padding:0;margin:0 0 8px;gap:8px}
    return update;
  })();
 </script>
+<style>
+a.saeRelease{display:flex;align-items:center;gap:11px;padding:8px 0;margin:6px 0 12px;border-block:1px solid #e8c37a55;text-decoration:none;color:#f4efe3;line-height:1.3;text-align:left}
+.saeRelease img{width:48px;height:48px;flex:none;border-radius:4px}
+.saeRelease strong{font:700 17px/1.25 system-ui,sans-serif}
+.saeRelease small{display:block;font:500 12px/1.6 system-ui,sans-serif;color:#e8c37a}
+.saeRelease:lang(ja) .releaseEn,.saeRelease:not(:lang(ja)) .releaseJa{display:none}
+.saeRelease::after{content:"▶";color:#e8c37a;margin-left:auto;padding:8px}
+</style>
 </head><body><main><div id="shareBanner" class="shareBanner" hidden role="status"><span>共有された音の組み合わせを開きました</span><button type="button" id="shareBannerPlay">▶ 鳴らす</button><button type="button" id="shareBannerClose" aria-label="閉じる">×</button></div>
 <header class="appHead"><div class="brandRow"><img class="brandLogo" src="assets/app/icon.svg" alt="" width="44" height="44"><div><h1 class="brand">saww audio ecosystem</h1><div class="micro tagline">nature as an instrument. · v1.28</div></div></div><div class="headTools"></div></header>
+<a class="saeRelease" data-i18n-skip href="/saww/sae-20261218/"><img src="/saww/sae-20261218/cover.jpg" width="48" height="48" alt=""><span><strong>SAE 2026.12.18</strong><small class="releaseJa">映像アルバムを聴く · 全15曲</small><small class="releaseEn">Play the film album · 15 tracks</small></span></a>
 
 <nav class="jump" aria-label="ページ内の移動"><a href="#tileSection"><b>01</b>音を選ぶ</a><a href="#playGroup"><b>02</b>演奏</a><a href="#studioGroup"><b>03</b>スタジオ</a><a href="#reelSection"><b>04</b>リール</a><a href="#settingsGroup"><b>05</b>設定</a><a href="#siteSection"><b>06</b>サイト</a><a id="adminEntry" href="?setup=device#planAccount">管理者入口</a></nav>
 

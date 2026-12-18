@@ -183,12 +183,12 @@ class ModePick:
         ms = sorted(modes, key=keyfn); u = []
         for q in ms:
             if not u or abs(keyfn(q) - keyfn(u[-1])) > 1e-6: u.append(q)
-        s.modes = u; s.fm = fm; s.base = min(range(len(u)), key=lambda i: abs(keyfn(u[i]) - mid_key)); s.hist = []; s.cur = None; s.cur_st = None; s.since = 99.0; s.changes = 0
+        s.modes = u; s.fm = fm; s.base = min(range(len(u)), key=lambda i: abs(keyfn(u[i]) - mid_key)); s.hist = []; s.cur = None; s.cur_st = None; s.since = 99.0; s.changes = 0; s.hold = 0.25
     def update(s, f0, voiced, dt):
         s.since += dt
         if not voiced: return s.cur, False
         s.hist = (s.hist + [f0])[-5:]; fs = float(np.median(s.hist)); st = 12 * np.log2(max(30.0, fs) / s.fm)
-        if s.cur is None or (abs(st - s.cur_st) >= 0.6 and s.since >= 0.25):
+        if s.cur is None or (abs(st - s.cur_st) >= 0.6 and s.since >= s.hold):
             i = int(np.clip(s.base + round(st), 0, len(s.modes) - 1)); nm = s.modes[i]; ch = nm != s.cur
             s.cur, s.cur_st, s.since = nm, st, 0.0
             if ch: s.changes += 1
@@ -200,15 +200,19 @@ class Salt:
     G = 300
     def __init__(s, y, f0, conf, rn):
         s.f0, s.conf, s.rn = f0, conf, rn; rng = np.random.default_rng(3); s.rng = rng
-        s.modes = sorted([(n * n + m * m, n, m, sg) for n in range(1, 16) for m in range(0, n) for sg in (1, -1) if n - m >= 1])
+        s.modes = sorted([(n * n + m * m, n, m, 1) for n in range(2, 13) for m in range(0, n) if n - m >= 1])  # 12/19：反対称（sg=-1）は x=y にいつも斜めの節が残るので外す
         voiced = (rn > 0.25) & (conf > 6); fm = float(np.median(f0[voiced])) if voiced.sum() > 5 else float(np.median(f0))
-        s.fbase = fm / 110.0  # 板の大きさ：いちばんよく出る高さが n²+m²≈110 の模様になる
+        s.fbase = fm / 48.0  # 板の大きさ：いちばんよく出る高さが n²+m²≈48 の模様になる（12/19：110 は線が細かすぎた）
         s.N = 130000; s.p = rng.random((s.N, 2)); s.cache = {}; s.cur = None; s.cand = None; s.cnt = 0
         u = np.linspace(0, 1, s.G); s.U, s.V = np.meshgrid(u, u)
         s.S = 860 if not a.square else 900; s.ox = (W - s.S) // 2; s.oy = (H - s.S) // 2 if a.square else 590
         yy, xx = np.mgrid[0:s.S, 0:s.S]; r = np.hypot(xx - s.S * 0.35, yy - s.S * 0.3) / s.S
         s.plate = np.clip(np.stack([34 - 14 * r, 36 - 14 * r, 40 - 14 * r], -1), 8, 60).astype(np.float32)  # 暗い金属の板
-        s.fshow = fm; s.pick = ModePick(s.modes, fm, lambda q: q[0], 110); s.kick = 0
+        s.fshow = fm; s.pick = ModePick(s.modes, fm, lambda q: q[0], 48); s.kick = 0
+        # 12/19：板に細いヘアライン（磨いた金属）と斜めの光、塩粒の明るさのばらつき
+        hl = cv2.GaussianBlur(rng.normal(0, 1, (s.S, 1)).repeat(s.S, 1).astype(np.float32), (0, 0), 0.7) * 1.2
+        s.plate = np.clip(s.plate + hl[..., None] + (18 * np.exp(-((xx + yy - s.S * 0.6) / (s.S * 0.35)) ** 2))[..., None], 6, 80).astype(np.float32)
+        s.gb = (0.75 + 0.5 * rng.random(s.N)).astype(np.float32)
     def field(s, mode):
         if mode not in s.cache:
             _, n, m, sg = mode; z = np.cos(n * np.pi * s.U) * np.cos(m * np.pi * s.V) + sg * np.cos(m * np.pi * s.U) * np.cos(n * np.pi * s.V)
@@ -222,20 +226,25 @@ class Salt:
         voiced = s.rn[f] > 0.22 and s.conf[f] > 5
         md, ch = s.pick.update(float(s.f0[f]), voiced, 1 / FPS)
         if md is not None: s.cur = md
-        if ch: s.kick = 14; s.fshow = float(np.median(s.pick.hist))  # 形が替わったら、しばらく強く揺らして塩を新しい節へ
+        if ch: s.kick = 16; s.fshow = float(np.median(s.pick.hist))  # 形が替わったら、しばらく強く揺らして塩を新しい節へ
         if s.cur is not None:
             az, gx, gy = s.field(s.cur); amp = min(1.3, s.rn[f]) if voiced else 0.04 * min(1, s.rn[f] * 4)
-            if s.kick > 0: amp = max(amp, 0.9); s.kick -= 1
+            if s.kick > 0: amp = max(amp, 0.6 + 0.08 * s.kick); s.kick -= 1  # 替わった直後は強く跳ね、0.5 秒で落ち着く
             for _ in range(5):
                 ix = np.clip((s.p[:, 0] * (s.G - 1)).astype(np.int32), 0, s.G - 1); iy = np.clip((s.p[:, 1] * (s.G - 1)).astype(np.int32), 0, s.G - 1)
                 z = az[iy, ix]; step = 0.016 * amp * z
-                s.p += s.rng.normal(0, 1, s.p.shape) * step[:, None]
-                s.p[:, 0] -= 0.00035 * amp * gx[iy, ix]; s.p[:, 1] -= 0.00035 * amp * gy[iy, ix]
+                s.p += s.rng.normal(0, 1, s.p.shape) * (step[:, None] + 0.0011 * min(1.0, amp + 0.2))  # 12/19：節の上でも少し跳ねて、線に沿って散らばる（数珠つなぎにしない）
+                s.p[:, 0] -= 0.00022 * amp * gx[iy, ix]; s.p[:, 1] -= 0.00022 * amp * gy[iy, ix]
                 s.p = np.abs(s.p); s.p = 1 - np.abs(1 - s.p)  # 板の縁で跳ね返る
     def render(s, f):
         img = np.zeros((s.S, s.S), np.float32); ix = np.clip((s.p[:, 0] * (s.S - 1)).astype(np.int32), 0, s.S - 1); iy = np.clip((s.p[:, 1] * (s.S - 1)).astype(np.int32), 0, s.S - 1)
-        np.add.at(img, (iy, ix), 1.0); img = cv2.GaussianBlur(img, (0, 0), 1.3); v = 1 - np.exp(-img * 1.6)
-        pl = s.plate * (1 - v[..., None]) + np.array([248, 244, 232], np.float32) * v[..., None]
+        np.add.at(img, (iy, ix), s.gb); dens = cv2.GaussianBlur(img, (0, 0), 2.2)
+        v = 1 - np.exp(-(cv2.GaussianBlur(img, (0, 0), 0.8) * 0.9 + dens * 1.2))  # 粒の輪郭＋盛り上がり
+        sh = np.roll(np.roll(1 - np.exp(-dens * 1.5), 5, 0), 4, 1)  # 塩の山の影（右下へ）
+        pl = s.plate * (1 - 0.55 * sh[..., None])
+        hi = np.clip(dens * 0.35, 0, 1)[..., None]  # 盛り上がった所ほど明るい
+        salt = np.array([226, 220, 206], np.float32) * (1 - hi) + np.array([255, 252, 244], np.float32) * hi
+        pl = pl * (1 - v[..., None]) + salt * v[..., None]
         fr = np.zeros((H, W, 3), np.uint8); fr[s.oy:s.oy + s.S, s.ox:s.ox + s.S] = np.clip(pl, 0, 255).astype(np.uint8)
         cv2.rectangle(fr, (s.ox - 2, s.oy - 2), (s.ox + s.S + 1, s.oy + s.S + 1), (90, 92, 98), 2, cv2.LINE_AA)
         cv2.circle(fr, (W // 2, s.oy + s.S // 2), 7, (70, 72, 78), -1, cv2.LINE_AA)  # 板を支える中央のねじ
@@ -355,44 +364,51 @@ class Fractal:
         return glow(rgb, .5)
 
 class Water:
-    """サイマティクス：丸い皿の水面の定在波 J_n(k r)cos(nθ)。表面の傾きを、皿の上に並べた明かりの映り込みとして描く"""
-    G = 640
+    """水面の模様（サイマティクス・ファラデー波）。丸い皿の水を声の高さで揺らすと、水面に S 回対称（4・6・8・10・12）の定在波ができる。
+    12/19：前は 1 つのベッセル関数（同心円が主）をぼかして描いていて、暗くて CG っぽかった。いまは S 方向の波を重ねた定在波で、
+    水面の等高線（明かりの映り込みの線）と波の頂を、くっきり描く。皿の縁の近くは縁に沿う輪の波。高さ → 波の細かさ（k ∝ f^(2/3)）。"""
+    G = 720
     def __init__(s, y, f0, conf, rn):
         s.f0, s.conf, s.rn = f0, conf, rn
-        s.modes = sorted([(float(jn_zeros(n, k)[-1]), n, k) for n in range(0, 13) for k in range(2, 9)])
+        sy = [4, 6, 8, 10, 12]
+        s.modes = sorted([(kk + 0.19 * j, S, kk) for kk in range(6, 30) for j, S in enumerate(sy)])
         voiced = (rn > 0.25) & (conf > 6); fm = float(np.median(f0[voiced])) if voiced.sum() > 5 else float(np.median(f0))
-        s.fbase = fm / (24.0 ** 1.5)  # 表面張力の波は k ∝ f^(2/3)
-        c = np.linspace(-1, 1, s.G); X, Y = np.meshgrid(c, c); s.R = np.hypot(X, Y); s.TH = np.arctan2(Y, X); s.mask = s.R <= 1
-        s.cache = {}; s.cur = None; s.prev = None; s.mix = 1.0; s.cand = None; s.cnt = 0; s.ph = 0.0; s.amp = 0.0
+        c = np.linspace(-1, 1, s.G); s.X, s.Y = np.meshgrid(c, c); s.R = np.hypot(s.X, s.Y); s.mask = (s.R <= 1).astype(np.float32)
+        s.win = np.clip(1 - (s.R / 0.92) ** 8, 0, 1)
+        s.cache = {}; s.cur = None; s.prev = None; s.mix = 1.0; s.ph = 0.0; s.amp = 0.0
         s.S = 880 if not a.square else 920; s.ox = (W - s.S) // 2; s.oy = (H - s.S) // 2 if a.square else 580
-        s.pick = ModePick(s.modes, fm, lambda q: q[0], 24.0)
+        s.pick = ModePick(s.modes, fm, lambda q: q[0], 14.0); s.pick.hold = 0.6  # 水面は模様が細かいので、替わる間隔を長めに
+        s.base = (np.array([9, 13, 20], np.float32)[None, None] * (0.55 + 0.8 * (1 - s.R[..., None]))) * s.mask[..., None]
     def field(s, md):
         if md not in s.cache:
-            kz, n, k = md; s.cache[md] = (jv(n, kz * s.R) * np.cos(n * s.TH) * s.mask, jv(n, kz * s.R) * np.cos(n * (s.TH + np.pi / (2 * max(1, n)))) * s.mask)
+            _, S, kk = md; M = S // 2; h = np.zeros_like(s.X)
+            for j in range(M):
+                th = np.pi * j / M; h += np.cos(kk * np.pi * (s.X * np.cos(th) + s.Y * np.sin(th)))
+            h /= M
+            s.cache[md] = ((h * s.win + 0.55 * jv(0, kk * np.pi * s.R) * (1 - s.win) * np.sqrt(np.maximum(s.R, 1e-3))) * s.mask).astype(np.float32)
         return s.cache[md]
-    def nearest(s, f): k = (f / s.fbase) ** (2 / 3); return min(s.modes, key=lambda q: abs(q[0] - k))
     def frame(s, f, t):
         voiced = s.rn[f] > 0.22 and s.conf[f] > 5
         md, ch = s.pick.update(float(s.f0[f]), voiced, 1 / FPS)
         if s.cur is None and md is not None: s.cur = md
         elif ch: s.prev, s.cur, s.mix = s.cur, md, 0.0
-        s.amp = s.amp * 0.85 + (min(1.2, s.rn[f]) if voiced else 0.0) * 0.15; s.ph += 2 * np.pi * 1.6 / FPS; s.mix = min(1.0, s.mix + 0.2)
-        hgt = np.zeros((s.G, s.G))
+        s.amp = s.amp * 0.85 + (min(1.2, s.rn[f]) if voiced else 0.0) * 0.15; s.ph += 2 * np.pi * 0.7 / FPS; s.mix = min(1.0, s.mix + 0.11)
+        fr = np.zeros((H, W, 3), np.uint8)
         if s.cur is not None:
-            A, B = s.field(s.cur); hgt = (A * np.cos(s.ph) + 0.35 * B * np.sin(s.ph)) * s.mix
-            if s.prev is not None and s.mix < 1: A2, B2 = s.field(s.prev); hgt += (A2 * np.cos(s.ph)) * (1 - s.mix)
-        hgt = hgt * (0.15 + s.amp)
-        gy, gx = np.gradient(hgt); L = np.zeros_like(hgt)
-        for ang in np.linspace(0, 2 * np.pi, 12, endpoint=False):  # 皿の上の 12 個の明かりが水面に映る
-            d = gx * np.cos(ang) + gy * np.sin(ang); L += np.maximum(0, d) ** 2
-        L = np.sqrt(L) * s.mask; pk = np.percentile(L, 99.5) + 1e-9; s.norm = pk if not hasattr(s, 'norm') else max(pk, s.norm * 0.97 + pk * 0.03)
-        light = np.clip(L / s.norm, 0, 1.3) ** 1.4
-        base = np.array([6, 18, 36], np.float32)
-        col = np.clip(base[None, None] * (0.6 + 0.6 * (1 - s.R[..., None])) * s.mask[..., None] + light[..., None] * np.array([170, 220, 255], np.float32), 0, 255)
-        col = cv2.resize(col.astype(np.uint8), (s.S, s.S), interpolation=cv2.INTER_LINEAR)
-        fr = np.zeros((H, W, 3), np.uint8); fr[s.oy:s.oy + s.S, s.ox:s.ox + s.S] = col
+            # 替わる時は混ぜない：前の模様が暗くなって消え、次の模様が浮かぶ（混ぜると対称でない中途半端な形が映る）
+            old = s.prev is not None and s.mix < 0.5; hgt = s.field(s.prev if old else s.cur); fade = abs(1 - 2 * s.mix) if s.prev is not None and s.mix < 1 else 1.0
+            hgt = hgt * (0.8 + 0.2 * np.cos(s.ph))  # 水面がゆっくり上下する
+            gy, gx = np.gradient(hgt); gp = np.hypot(gx, gy) + 1e-6; m = float(np.abs(hgt).max()) + 1e-9; L = np.zeros_like(hgt)
+            for lv, w in [(0.0, 0.55), (0.45, 0.85), (-0.45, 0.5), (0.8, 0.9)]:  # 明かりが映る線＝水面の等高線（太さを一定に）
+                L += w * np.exp(-(np.abs(hgt - lv * m) / gp / 1.6) ** 2)
+            L = np.clip(L + 0.95 * np.clip(hgt / m, 0, 1) ** 4, 0, 1.4) * s.mask * (0.42 + 0.9 * min(1.0, s.amp * 1.6)) * (0.15 + 0.85 * fade)
+            col = np.clip(s.base + L[..., None] * np.array([200, 232, 255], np.float32), 0, 255).astype(np.uint8)
+        else:
+            col = np.clip(s.base, 0, 255).astype(np.uint8)
+        col = cv2.resize(col, (s.S, s.S), interpolation=cv2.INTER_AREA)
+        fr[s.oy:s.oy + s.S, s.ox:s.ox + s.S] = col
         cv2.circle(fr, (W // 2, s.oy + s.S // 2), s.S // 2 + 3, (120, 130, 140), 3, cv2.LINE_AA)
-        return glow(fr, 0.8)
+        return glow(fr, 0.7)
 
 class Print:
     """声紋：対数の高さ軸のスペクトログラム。鳴った所まで描かれ、いまの位置に光る線"""

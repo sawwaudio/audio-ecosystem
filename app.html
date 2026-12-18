@@ -23,8 +23,17 @@ td.missing{color:var(--warn)}.notice{border:1px solid var(--warn);color:var(--wa
 .dl a.card.mine{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 button.install{font:inherit;font-weight:700;min-height:44px;padding:10px 22px;border-radius:22px;border:1px solid var(--accent);background:var(--accent);color:#141812;cursor:pointer}
 ol{padding-left:1.3em}li{margin:.25em 0}
-</style></head><body><main>
+</style><style>
+a.saeRelease{display:flex;align-items:center;gap:11px;padding:8px 0;margin:6px 0 12px;border-block:1px solid #e8c37a55;text-decoration:none;color:#f4efe3;line-height:1.3;text-align:left}
+.saeRelease img{width:48px;height:48px;flex:none;border-radius:4px}
+.saeRelease strong{font:700 17px/1.25 system-ui,sans-serif}
+.saeRelease small{display:block;font:500 12px/1.6 system-ui,sans-serif;color:#e8c37a}
+.saeRelease:lang(ja) .releaseEn,.saeRelease:not(:lang(ja)) .releaseJa{display:none}
+.saeRelease::after{content:"▶";color:#e8c37a;margin-left:auto;padding:8px}
+</style>
+</head><body><main>
 <h1>アプリ版</h1>
+<a class="saeRelease" data-i18n-skip href="/saww/sae-20261218/"><img src="/saww/sae-20261218/cover.jpg" width="48" height="48" alt=""><span><strong>SAE 2026.12.18</strong><small class="releaseJa">映像アルバムを聴く · 全15曲</small><small class="releaseEn">Play the film album · 15 tracks</small></span></a>
 <p class="sub">saww audio ecosystem を、ブラウザーのタブではなく、Mac・Windows のアプリとして開けます。中身は Web 版と同じで、更新も自動で届きます。</p>
 
 <h2>いちばん簡単：ブラウザーから入れる（Mac・Windows・Chromebook）</h2>

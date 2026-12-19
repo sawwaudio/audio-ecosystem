@@ -12,6 +12,10 @@ ALLOWED_ORIGINS = "https://sawwaudio.github.io"
 PRICE_IDS = ""
 # v0.74 SEMI-PRO の価格 ID（月額 US$5・年額 US$50、税込）。書き出し・サンプラーは使えない
 SEMI_PRICE_IDS = "price_1UdW3YIfqi9dWAQIenmwXziF,price_1UdW3fIfqi9dWAQIGb3FQ8ap"
+# 2026-12-19 書き出しの守り：1日の書き出しの上限（PRO はアカウントごと、無料のリール動画・テスト公開中は IP ごと）
+# 人による操作の確認（Cloudflare Turnstile）の秘密の鍵は npx wrangler secret put TURNSTILE_SECRET で入れる（server/README.md の 8）
+EXPORT_DAILY_LIMIT = "200"
+EXPORT_ANON_DAILY_LIMIT = "50"
 
 [[kv_namespaces]]
 binding = "SAWW_KV"

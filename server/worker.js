@@ -241,6 +241,37 @@ async function refresh(req, env) {
 // v0.74 書き出しは PRO 専用。アプリの書き出しボタンを隠すだけでなく、書き出しの直前にここで契約を確かめる。
 // 書き出しの許可は短い（5分）。証明（最長40日）を盗まれても、解約・期限切れ後はここで止まる。
 const EXPORT_TTL = 300, EXPORT_KINDS = new Set(['audio', 'video', 'preset']);
+// 2026-12-19 書き出しの守り（オーナー 2026-12-19「勝手に曲を作って書き出されたら困る」）
+// ・人の操作か：Cloudflare Turnstile（TURNSTILE_SECRET があるときだけ求める。なければ従来どおり）
+// ・回数：アカウントごと（PRO）と、テスト公開中は IP ごとに、1日の上限（EXPORT_DAILY_LIMIT・EXPORT_ANON_DAILY_LIMIT）
+// ・書き出しの番号（xid）：許可に入れ、アプリが書き出したファイルに書き込む。誰の・いつの書き出しかを後から追える
+const TURNSTILE_VERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+export async function verifyHuman(env, token, ip) {
+  if (!env.TURNSTILE_SECRET) return true;
+  if (typeof token !== 'string' || !token || token.length > 2048) return false;
+  const form = new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token });
+  if (ip) form.set('remoteip', ip);
+  try {
+    const r = await fetch(env.TURNSTILE_API || TURNSTILE_VERIFY, { method: 'POST', body: form });
+    const d = await r.json();
+    return d.success === true && (!d.action || d.action === 'export');
+  } catch (e) { return false; }
+}
+function day() { return new Date().toISOString().slice(0, 10); }
+// KV の数え上げ（厳密な同時実行の保証はないが、日々の上限としては十分）
+async function countToday(env, key, limit) {
+  const k = 'xcount:' + day() + ':' + key;
+  const n = Number(await env.SAWW_KV.get(k)) || 0;
+  if (n >= limit) return { ok: false, n };
+  await env.SAWW_KV.put(k, String(n + 1), { expirationTtl: 2 * 86400 });
+  return { ok: true, n: n + 1 };
+}
+function exportId() { return [...crypto.getRandomValues(new Uint8Array(9))].map(x => x.toString(16).padStart(2, '0')).join(''); }
+async function hashIp(ip) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('saww-export:' + ip)));
+  return [...d.slice(0, 12)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+
 async function exportAuthorize(req, env) {
   let body = {};
   try { body = await req.json(); } catch (e) {}
@@ -251,9 +282,32 @@ async function exportAuthorize(req, env) {
   const rec = await freshRec(env, pl.sub, 3600);
   if (!isPro(rec)) return json({ ok: false, plan: 'free', status: rec ? rec.status : 'none', error: 'inactive' }, 403, cors(env, req));
   if (rec.plan === 'semi') return json({ ok: false, plan: 'semi', error: 'plan', token: await issue(env, rec) }, 403, cors(env, req));
-  const t = now();
-  const ticket = await signToken(env, { typ: 'export', sub: rec.cus, plan: 'pro', kind, pe: rec.pe, iat: t, exp: Math.min(rec.pe, t + EXPORT_TTL) });
-  return json({ ok: true, plan: 'pro', ticket, exp: Math.min(rec.pe, t + EXPORT_TTL) }, 200, cors(env, req));
+  if (!(await verifyHuman(env, body.turnstile, req.headers.get('CF-Connecting-IP')))) return json({ ok: false, plan: 'pro', error: 'human' }, 403, cors(env, req));
+  const c = await countToday(env, 'cus:' + rec.cus, Number(env.EXPORT_DAILY_LIMIT) || 200);
+  if (!c.ok) return json({ ok: false, plan: 'pro', error: 'limit' }, 429, cors(env, req));
+  const t = now(), xid = exportId();
+  await env.SAWW_KV.put('xlog:' + xid, JSON.stringify({ cus: rec.cus, kind, at: t }), { expirationTtl: 400 * 86400 });
+  const ticket = await signToken(env, { typ: 'export', sub: rec.cus, plan: 'pro', kind, xid, pe: rec.pe, iat: t, exp: Math.min(rec.pe, t + EXPORT_TTL) });
+  return json({ ok: true, plan: 'pro', ticket, xid, exp: Math.min(rec.pe, t + EXPORT_TTL) }, 200, cors(env, req));
+}
+
+// テスト公開中（全機能が無料の間）の書き出し：人の操作かを確かめ、IP ごとの1日の上限をかけて、書き出しの番号を返す。
+// TURNSTILE_SECRET がない間は使わない（404）。アプリは番号を書き出したファイルに書き込む。
+async function exportHuman(req, env) {
+  if (!env.TURNSTILE_SECRET) return json({ ok: false, error: 'off' }, 404, cors(env, req));
+  let body = {};
+  try { body = await req.json(); } catch (e) {}
+  const kind = String(body.kind || '');
+  if (!EXPORT_KINDS.has(kind)) return json({ ok: false, error: 'kind' }, 400, cors(env, req));
+  const ip = req.headers.get('CF-Connecting-IP') || '';
+  if (!(await verifyHuman(env, body.turnstile, ip))) return json({ ok: false, error: 'human' }, 403, cors(env, req));
+  const who = 'ip:' + (await hashIp(ip || 'unknown'));
+  const c = await countToday(env, who, Number(env.EXPORT_ANON_DAILY_LIMIT) || 50);
+  if (!c.ok) return json({ ok: false, error: 'limit' }, 429, cors(env, req));
+  const xid = exportId();
+  const ref = /^[a-z0-9]{12,40}$/.test(String(body.ref || '')) ? body.ref : '';
+  await env.SAWW_KV.put('xlog:' + xid, JSON.stringify({ who, ref, kind, at: now() }), { expirationTtl: 400 * 86400 });
+  return json({ ok: true, xid }, 200, cors(env, req));
 }
 
 export default {
@@ -275,6 +329,7 @@ export default {
       if (pathname === '/magic' && req.method === 'GET') return await magic(req, env);
       if (pathname === '/refresh' && req.method === 'POST') return await refresh(req, env);
       if (pathname === '/export/authorize' && req.method === 'POST') return await exportAuthorize(req, env);
+      if (pathname === '/export/human' && req.method === 'POST') return await exportHuman(req, env);
       if (pathname === '/public-key' && req.method === 'GET') {
         const { pub, kid } = await privKey(env);
         return json({ ...pub, kid });

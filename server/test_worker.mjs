@@ -178,4 +178,41 @@ ok('old_api_period', JSON.parse(kv.get('cus:cus_3')).pe === subs.sub_3.current_p
   // 管理者の無料 PRO はアプリ側（署名付きの管理者パス）で、このサーバーは関わらない：既存の入口は変わらない
   ok('routes_kept', (await c3('GET', '/')).status === 200 && (await c3('GET', '/public-key')).status === 200);
 }
+// 2026-12-19 書き出しの守り：人の操作（Turnstile）・1日の上限・書き出しの番号（xid）
+{
+  const env5 = { ...env, PRICE_IDS: 'price_pro', TURNSTILE_SECRET: 'ts_secret', TURNSTILE_API: 'https://turnstile.mock/siteverify', EXPORT_DAILY_LIMIT: '3', EXPORT_ANON_DAILY_LIMIT: '2' };
+  const prevFetch = globalThis.fetch, seen = [];
+  globalThis.fetch = async (url, init = {}) => {
+    const u = new URL(url);
+    if (u.host === 'turnstile.mock') { const f = new URLSearchParams(init.body); seen.push(Object.fromEntries(f)); return Response.json({ success: f.get('response') === 'human-ok' && f.get('secret') === 'ts_secret', action: 'export' }) }
+    return prevFetch(url, init);
+  };
+  const c5 = (method, path, body, ip = '203.0.113.7') => worker.fetch(new Request('https://billing.example' + path, { method, headers: { Origin: 'https://app.example', 'Content-Type': 'application/json', 'CF-Connecting-IP': ip }, body }), env5);
+  subs.sub_h = { id: 'sub_h', customer: 'cus_h', status: 'active', items: { data: [{ price: { id: 'price_pro' }, current_period_end: T() + 30 * 86400 }] } };
+  sessions.cs_test_human0000000 = { id: 'cs_test_human0000000', status: 'complete', mode: 'subscription', subscription: 'sub_h', customer_details: { email: 'h@example.com' } };
+  const th = ((await c5('GET', '/activate?session_id=cs_test_human0000000')).headers.get('Location') || '').split('#saww-pro=')[1];
+  const ax = async (turnstile, ip) => { const r = await c5('POST', '/export/authorize', JSON.stringify({ token: th, kind: 'audio', turnstile }), ip); return { status: r.status, body: await r.json() } };
+  // PRO：人の操作の確認がないと拒否（証明は消させない：error human で区別）
+  const h0 = await ax(''), h1 = await ax('bot-guess');
+  ok('human_required_pro', h0.status === 403 && h0.body.error === 'human' && h0.body.plan === 'pro' && h1.status === 403);
+  const h2 = await ax('human-ok');
+  ok('human_ok_pro', h2.status === 200 && h2.body.ok && /^[0-9a-f]{18}$/.test(h2.body.xid) && payload(h2.body.ticket).xid === h2.body.xid && seen.at(-1).remoteip === '203.0.113.7');
+  ok('xid_logged', JSON.parse(kv.get('xlog:' + h2.body.xid)).cus === 'cus_h');
+  // 1日の上限（3回まで）→ 429 limit
+  await ax('human-ok'); await ax('human-ok');
+  const h4 = await ax('human-ok');
+  ok('daily_limit_pro', h4.status === 429 && h4.body.error === 'limit');
+  // テスト公開中の書き出し（/export/human）：人の操作・IP ごとの上限・番号
+  const hx = async (turnstile, ip = '198.51.100.4', kind = 'audio') => { const r = await c5('POST', '/export/human', JSON.stringify({ turnstile, kind, ref: 'abcdefghijkl12' }), ip); return { status: r.status, body: await r.json() } };
+  ok('anon_human_required', (await hx('')).status === 403);
+  const a1 = await hx('human-ok');
+  ok('anon_ok', a1.status === 200 && /^[0-9a-f]{18}$/.test(a1.body.xid) && JSON.parse(kv.get('xlog:' + a1.body.xid)).ref === 'abcdefghijkl12');
+  ok('anon_ip_hashed', !kv.get('xlog:' + a1.body.xid).includes('198.51.100.4'));
+  await hx('human-ok');
+  ok('anon_limit', (await hx('human-ok')).status === 429 && (await hx('human-ok', '198.51.100.9')).status === 200);
+  ok('anon_bad_kind', (await hx('human-ok', '198.51.100.10', 'exe')).status === 400);
+  // Turnstile の鍵がない間は従来どおり（/export/human は使わない・PRO の許可は人の確認なし）
+  ok('anon_off_without_secret', (await worker.fetch(new Request('https://billing.example/export/human', { method: 'POST', headers: { Origin: 'https://app.example' }, body: '{}' }), env)).status === 404);
+  globalThis.fetch = prevFetch;
+}
 console.log(JSON.stringify(R, null, 1)); console.log(fail.length ? 'FAIL: ' + fail.join(', ') : 'ALL PASS'); process.exit(fail.length ? 1 : 0);

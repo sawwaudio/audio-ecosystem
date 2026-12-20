@@ -720,6 +720,12 @@ main .appHead{padding:0;margin:0 0 8px;gap:8px}
 }
 </style><style id="sae-recent-css">
 #quickStart{display:flex;gap:8px}
+#rollMix{flex:none;display:flex;gap:7px;align-items:center;justify-content:center;min-height:44px;padding:8px 13px;border-radius:12px;border:1px solid var(--sun);background:var(--sun);color:var(--paperInk);font-size:13px;white-space:nowrap;scroll-snap-align:start}
+#rollMix span{font-variant-numeric:tabular-nums;font-size:12px}
+#rollMix:active{transform:scale(.98)}
+#rollMix:focus-visible{outline-offset:-3px;outline:2px solid currentColor}
+#mixList{margin:9px 0 12px;line-height:1.65;color:var(--sun);overflow-wrap:anywhere}
+@media(max-width:500px){#rollMix{padding:7px 10px;gap:5px;font-size:12px}#rollMix span{font-size:11px}}
 #quickStart .qsRow{min-width:0;flex:1}
 #quickStart #recentSoundsBtn{min-width:0;align-items:center;color:var(--sun);padding:6px 9px;margin:2px 0 3px}
 #quickStart #recentSoundsBtn + .qsRow{margin-left:0;padding-left:0;scroll-padding-left:0}
@@ -778,9 +784,9 @@ a.saeRelease{display:flex;align-items:center;gap:11px;padding:8px 0;margin:6px 0
 
 <section id="tileSection" class="step" aria-labelledby="tileTitle"><div class="stepHead"><span class="stepNo" aria-hidden="true">01</span><h2 class="stepTitle" id="tileTitle">音を選ぶ</h2><span class="micro stepMeta" id="tileCount" role="status"></span><span class="badge" id="statusBadge">● STANDBY</span></div><div class="soundFind" role="search"><label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 5 5"/></svg><input type="search" id="soundQuery" maxlength="100" enterkeyhint="search" autocomplete="off" aria-controls="tileGrid ambGrid" spellcheck="false"></label><button id="savedOnly" type="button" aria-pressed="false" aria-controls="tileGrid ambGrid"><span aria-hidden="true">★</span><span id="savedN">0</span></button><button id="tileAddUser" type="button"><span aria-hidden="true">＋</span><span class="srAction">自分の音</span></button></div>
 <button type="button" id="guideSwitch" aria-controls="firstGuide" aria-expanded="false"><span data-i18n-skip id="gestureHint"></span><span class="guideLink"><span data-i18n-skip id="guideText"></span> <span aria-hidden="true">⌄</span></span></button>
-<div id="firstGuide" class="firstGuide" role="note" aria-labelledby="firstGuideTitle" hidden><p class="firstGuideTitle" id="firstGuideTitle">はじめての方へ</p><ol class="firstGuideSteps"><li>写真をタップすると、その生き物の実録音が鳴ります（もう一度タップで止まります）。</li><li>「▶ 自律演奏をはじめる」を押すと、選んだ音が休みを挟みながら鳴き続けます。</li><li>写真の長押しか i で、音量と録音の情報（録音地・ライセンス）を見られます。</li></ol><button type="button" id="firstGuideClose" class="firstGuideClose">わかった</button></div><div class="quickStart" id="quickStart"><div class="qsHead srAction" id="quickLabel">すぐ鳴る組み合わせ</div><div class="qsRow" role="group" aria-labelledby="quickLabel"><button type="button" class="qsCard" data-scene="japan" style="--qa:var(--qa0)"><b>日本の生き物</b><span>ウグイス・カエル・蝉</span></button><button type="button" class="qsCard" data-scene="birds" style="--qa:var(--qa1)"><b>鳥のいる風景</b><span>鳥のさえずりを中心に</span></button><button type="button" class="qsCard" data-scene="summer" style="--qa:var(--qa2)"><b>夏の蝉</b><span>蝉の声の午後</span></button><button type="button" class="qsCard" data-scene="autumn" style="--qa:var(--qa0)"><b>秋の虫</b><span>夜の虫の声</span></button><button type="button" class="qsCard" data-scene="allInsects" style="--qa:var(--qa1)"><b>虫をたっぷり</b><span>虫の声をたくさん重ねる</span></button><button type="button" class="qsCard" data-scene="water" style="--qa:var(--qa2)"><b>岩場・引き潮</b><span>水辺の実録音</span></button></div></div><div id="liveSounds" role="group" aria-labelledby="liveLabel" hidden><span id="liveLabel"></span><div id="liveList"></div></div><p id="soundResults" role="status" hidden></p><button id="clearSoundFilters" type="button" hidden></button><div class="soundTabs" role="tablist" aria-label="音の種類"><button id="tabCreatures" type="button" role="tab" aria-selected="true"><span>生き物</span><span class="foundN" id="foundCreatures"></span><span id="tabCreaturesN" class="tabN"></span></button><button id="tabAmbience" type="button" role="tab" aria-selected="false"><span>環境音</span><small>川・雨・波・風</small><span class="foundN" id="foundAmbience"></span><span id="tabAmbienceN" class="tabN"></span></button></div><div id="creaturePane"><div class="tileFilters" id="tileFilters" role="group" aria-label="絞り込み"></div><div class="tileGrid" id="tileGrid"></div></div><div id="ambSection" class="ambSection" hidden><div class="ambHead"><h3 class="ambTitle">環境音</h3><span class="micro">雨・川・波・風・森</span></div><div id="ambGrid" class="ambGrid" role="group" aria-label="環境音"></div></div><details class="sub" id="worldVoices"><summary>World Voices</summary><div id="worldArchive" aria-live="polite">Archive を読み込み中…</div></details><input id="tileUserFile" type="file" accept="audio/*,video/*,.wav,.aif,.aiff,.mp3,.m4a,.flac,.mp4,.mov,.m4v,.webm,.mkv" multiple hidden aria-label="自分の音声・動画ファイルを選択"><input id="tileUserImage" type="file" accept="image/*" hidden aria-label="画像を選択"><p class="micro" id="tileStatus" role="status" aria-live="polite"></p><details class="help"><summary>ⓘ 詳しく</summary><p class="micro">「▶ 自律演奏をはじめる」を押すと、選んでいる写真の生き物が、それぞれ休みを挟みながら鳴き、和音もゆっくり流れます。止めている間は、タップした音がループで鳴り続けます。</p><p class="micro">写真をタップすると実録音が鳴り、もう一度タップで止まります。いくつでも重ねられます。長押しか i で音量・ループ・録音情報。写真は学名が一致する種だけに付け、写真のない音は同じ型の図で表します。</p></details></section>
+<div id="firstGuide" class="firstGuide" role="note" aria-labelledby="firstGuideTitle" hidden><p class="firstGuideTitle" id="firstGuideTitle">はじめての方へ</p><ol class="firstGuideSteps"><li>写真をタップすると、その生き物の実録音が鳴ります（もう一度タップで止まります）。</li><li>「▶ 自律演奏をはじめる」を押すと、選んだ音が休みを挟みながら鳴き続けます。</li><li>写真の長押しか i で、音量と録音の情報（録音地・ライセンス）を見られます。</li></ol><button type="button" id="firstGuideClose" class="firstGuideClose">わかった</button></div><div class="quickStart" id="quickStart"><div class="qsHead srAction" id="quickLabel">すぐ鳴る組み合わせ</div><div class="qsRow" role="group" aria-labelledby="quickLabel"><button type="button" id="rollMix" data-i18n-skip><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 4-2 5-3.6M14 9.5C15.5 7 17 6 19 6h2m-3-3 3 3-3 3"/></svg><b>ランダム</b><span>5–8音</span></button><button type="button" class="qsCard" data-scene="japan" style="--qa:var(--qa0)"><b>日本の生き物</b><span>ウグイス・カエル・蝉</span></button><button type="button" class="qsCard" data-scene="birds" style="--qa:var(--qa1)"><b>鳥のいる風景</b><span>鳥のさえずりを中心に</span></button><button type="button" class="qsCard" data-scene="summer" style="--qa:var(--qa2)"><b>夏の蝉</b><span>蝉の声の午後</span></button><button type="button" class="qsCard" data-scene="autumn" style="--qa:var(--qa0)"><b>秋の虫</b><span>夜の虫の声</span></button><button type="button" class="qsCard" data-scene="allInsects" style="--qa:var(--qa1)"><b>虫をたっぷり</b><span>虫の声をたくさん重ねる</span></button><button type="button" class="qsCard" data-scene="water" style="--qa:var(--qa2)"><b>岩場・引き潮</b><span>水辺の実録音</span></button></div></div><div id="liveSounds" role="group" aria-labelledby="liveLabel" hidden><span id="liveLabel"></span><div id="liveList"></div></div><p id="soundResults" role="status" hidden></p><button id="clearSoundFilters" type="button" hidden></button><div class="soundTabs" role="tablist" aria-label="音の種類"><button id="tabCreatures" type="button" role="tab" aria-selected="true"><span>生き物</span><span class="foundN" id="foundCreatures"></span><span id="tabCreaturesN" class="tabN"></span></button><button id="tabAmbience" type="button" role="tab" aria-selected="false"><span>環境音</span><small>川・雨・波・風</small><span class="foundN" id="foundAmbience"></span><span id="tabAmbienceN" class="tabN"></span></button></div><div id="creaturePane"><div class="tileFilters" id="tileFilters" role="group" aria-label="絞り込み"></div><div class="tileGrid" id="tileGrid"></div></div><div id="ambSection" class="ambSection" hidden><div class="ambHead"><h3 class="ambTitle">環境音</h3><span class="micro">雨・川・波・風・森</span></div><div id="ambGrid" class="ambGrid" role="group" aria-label="環境音"></div></div><details class="sub" id="worldVoices"><summary>World Voices</summary><div id="worldArchive" aria-live="polite">Archive を読み込み中…</div></details><input id="tileUserFile" type="file" accept="audio/*,video/*,.wav,.aif,.aiff,.mp3,.m4a,.flac,.mp4,.mov,.m4v,.webm,.mkv" multiple hidden aria-label="自分の音声・動画ファイルを選択"><input id="tileUserImage" type="file" accept="image/*" hidden aria-label="画像を選択"><p class="micro" id="tileStatus" role="status" aria-live="polite"></p><details class="help"><summary>ⓘ 詳しく</summary><p class="micro">「▶ 自律演奏をはじめる」を押すと、選んでいる写真の生き物が、それぞれ休みを挟みながら鳴き、和音もゆっくり流れます。止めている間は、タップした音がループで鳴り続けます。</p><p class="micro">写真をタップすると実録音が鳴り、もう一度タップで止まります。いくつでも重ねられます。長押しか i で音量・ループ・録音情報。写真は学名が一致する種だけに付け、写真のない音は同じ型の図で表します。</p></details></section>
 <dialog id="tileSheet" aria-labelledby="sheetName"><div class="sheetTop"><button id="sheetClose" type="button" class="sheetClose" aria-label="閉じる">×</button></div><div class="sheetPhoto" id="sheetPhoto"></div><p class="micro" id="sheetPhotoCredit"></p><h3 id="sheetName"></h3><p class="sheetLatin" id="sheetLatin" data-i18n-skip></p><div class="sheetBy" id="sheetBy" data-i18n-skip hidden></div><div class="buttons"><button id="sheetPlay" type="button" aria-pressed="false">▶ 再生</button></div><div class="control"><div><label for="sheetVol">音量</label><input id="sheetVol" type="range" min="0" max="100" step="1" value="70"></div><output class="value" id="sheetVolVal">70</output></div><div class="control"><div><label for="sheetPan">定位</label><input id="sheetPan" type="range" min="-100" max="100" step="1" value="0"></div><output class="value" id="sheetPanVal">C</output></div><label class="sheetCheck"><input id="sheetLoop" type="checkbox" checked> ループ（切れ目はクロスフェード）</label><div class="control restRow" id="sheetRestRow"><div><label>休み（鳴き終わってから次まで）</label><div id="sheetRestBox"></div></div></div><div class="buttons" id="sheetUser" hidden><button id="sheetSetImage" type="button">画像を設定</button><button id="sheetRemoveUser" type="button">この音を削除</button></div><dl class="sheetInfo" id="sheetInfo" data-i18n-skip></dl><div class="sheetProof" id="sheetProof" data-i18n-skip hidden></div></dialog>
-<div id="playGroup" class="group"><section id="performance" class="step"><div class="stepHead"><span class="stepNo" aria-hidden="true">02</span><h2 class="stepTitle">演奏する</h2><span class="pill stepMeta" id="poolCount"></span></div><p class="lead">自律演奏の和音と、生き物の鳴く量を整えます。</p><div class="harmony"><div class="micro">CURRENT HARMONY</div><div class="name" id="chord">Cmaj9</div><div class="notes" id="notes">C · E · G · B · D</div></div><div id="performLevel"></div><div class="liveRow"><div class="liveLabel micro">いま鳴っている実録音</div><div id="liveSpecies" role="status" aria-live="polite">待機中</div></div><button id="play" class="autoBtn" aria-pressed="false">▶ 自律演奏をはじめる</button><details id="tuningFold" class="sub"><summary data-i18n-skip id="tuningTitle"></summary><div class="keyRow"><label for="harmKey">キー</label><select id="harmKey" aria-label="キー（調）"><option value="0" selected>C</option><option value="1">D♭</option><option value="2">D</option><option value="3">E♭</option><option value="4">E</option><option value="5">F</option><option value="6">F♯</option><option value="7">G</option><option value="8">A♭</option><option value="9">A</option><option value="10">B♭</option><option value="11">B</option></select><select id="harmMode" aria-label="明るさ（メジャー・マイナー）"><option value="major" selected>メジャー（明るい）</option><option value="minor">マイナー（暗い）</option></select></div><div class="keyRow tuneRow"><label for="tuneRef">基準 A4</label><select id="tuneRef" aria-label="基準周波数（A4）"><option value="432" selected>432 Hz</option><option value="440">440 Hz</option><option value="442">442 Hz</option></select><select id="tuneSystem" aria-label="音律"><option value="ji5" selected>5-limit 純正律</option><option value="12tet">12平均律</option></select><label class="micro tuneSamplesLbl"><input type="checkbox" id="tuneSamples"> 楽器サンプルも合わせる（録音の再生速度を変えます）</label></div><div class="micro tuneHz" id="tuneHz" data-i18n-skip role="status" aria-live="polite"></div></details><div class="evolution"><div class="between" style="margin-top:13px"><span class="phase" id="phase">01 / ARRIVAL</span><span class="micro" id="elapsed">00:00</span></div><div class="line"><div id="progress"></div></div><div class="micro" style="text-align:right">30-MINUTE EVOLUTION CYCLE</div></div><div class="buttons three"><button id="change">✧ 和音を変える</button><button id="auto" class="primary">自動作曲 オン</button><button id="quality">音の細かさ：高</button></div><div class="buttons"><button id="reshuffle">↻ 休息のタイミングを変える</button></div><details class="sub"><summary>全体の音量・活動量・同時発音数</summary><div class="mixGrid">
+<div id="playGroup" class="group"><section id="performance" class="step"><div class="stepHead"><span class="stepNo" aria-hidden="true">02</span><h2 class="stepTitle">演奏する</h2><span class="pill stepMeta" id="poolCount"></span></div><p class="lead">自律演奏の和音と、生き物の鳴く量を整えます。</p><div class="harmony"><div class="micro">CURRENT HARMONY</div><div class="name" id="chord">Cmaj9</div><div class="notes" id="notes">C · E · G · B · D</div></div><div id="performLevel"></div><p id="mixList" data-i18n-skip class="micro" role="status" hidden></p><div class="liveRow"><div class="liveLabel micro">いま鳴っている実録音</div><div id="liveSpecies" role="status" aria-live="polite">待機中</div></div><button id="play" class="autoBtn" aria-pressed="false">▶ 自律演奏をはじめる</button><details id="tuningFold" class="sub"><summary data-i18n-skip id="tuningTitle"></summary><div class="keyRow"><label for="harmKey">キー</label><select id="harmKey" aria-label="キー（調）"><option value="0" selected>C</option><option value="1">D♭</option><option value="2">D</option><option value="3">E♭</option><option value="4">E</option><option value="5">F</option><option value="6">F♯</option><option value="7">G</option><option value="8">A♭</option><option value="9">A</option><option value="10">B♭</option><option value="11">B</option></select><select id="harmMode" aria-label="明るさ（メジャー・マイナー）"><option value="major" selected>メジャー（明るい）</option><option value="minor">マイナー（暗い）</option></select></div><div class="keyRow tuneRow"><label for="tuneRef">基準 A4</label><select id="tuneRef" aria-label="基準周波数（A4）"><option value="432" selected>432 Hz</option><option value="440">440 Hz</option><option value="442">442 Hz</option></select><select id="tuneSystem" aria-label="音律"><option value="ji5" selected>5-limit 純正律</option><option value="12tet">12平均律</option></select><label class="micro tuneSamplesLbl"><input type="checkbox" id="tuneSamples"> 楽器サンプルも合わせる（録音の再生速度を変えます）</label></div><div class="micro tuneHz" id="tuneHz" data-i18n-skip role="status" aria-live="polite"></div></details><div class="evolution"><div class="between" style="margin-top:13px"><span class="phase" id="phase">01 / ARRIVAL</span><span class="micro" id="elapsed">00:00</span></div><div class="line"><div id="progress"></div></div><div class="micro" style="text-align:right">30-MINUTE EVOLUTION CYCLE</div></div><div class="buttons three"><button id="change">✧ 和音を変える</button><button id="auto" class="primary">自動作曲 オン</button><button id="quality">音の細かさ：高</button></div><div class="buttons"><button id="reshuffle">↻ 休息のタイミングを変える</button></div><details class="sub"><summary>全体の音量・活動量・同時発音数</summary><div class="mixGrid">
 <label>鳥 <output id="mix-value-birds"></output><input id="mix-birds" type="range" min="0" max="100" aria-label="鳥の混ざり具合"></label>
 <label>虫 <output id="mix-value-insects"></output><input id="mix-insects" type="range" min="0" max="100" aria-label="虫の混ざり具合"></label>
 <label>動物 <output id="mix-value-animals"></output><input id="mix-animals" type="range" min="0" max="100" aria-label="動物の混ざり具合"></label>
@@ -1363,7 +1369,9 @@ function pluckHarp(ev,f,t){
 // v0.51 合成音を鳴らさない（スタジオ側の __synthMuted。試聴とタッチは除く）
 const evByKey={};
 function synthMul(k){return window.__synthMuted&&__synthMuted(k)&&auditionKey!==k?0:1}
-function trigger(k,t,gesture=null){if(window.__instrAllowed&&!__instrAllowed(k))return false;if(window.__real&&__real.is(k))return __real.hit(k,t,gesture);if(!gesture&&!synthMul(k))return;if(!fieldConfig.legacy&&!auditionKey&&['wind','water','trees','rain','river','avalanche','bubbles','fire'].includes(k))return;if((p[k]===0&&auditionKey!==k&&!gesture)||transientSources>=(quality==='high'?68:34)*(window.__boostCap?__boostCap():1))return;const ev=newEvent(k,t,gesture?gesture.pan:R(-.68,.68),k==='harp'?.18:k==='stones'?.2:k==='heart'||k==='kick'?.08:.63),f=gesture?gesture.freq:randomPitch(),hq=quality==='high';
+function trigger(k,t,gesture=null){if(window.__instrAllowed&&!__instrAllowed(k))return false;if(window.__real&&__real.is(k))return __real.hit(k,t,gesture);if(!gesture&&!synthMul(k))return;
+if(saeTransport.mix&&!gesture&&!auditionKey&&['birds','animals','insects'].includes(k))return;
+if(!fieldConfig.legacy&&!auditionKey&&['wind','water','trees','rain','river','avalanche','bubbles','fire'].includes(k))return;if((p[k]===0&&auditionKey!==k&&!gesture)||transientSources>=(quality==='high'?68:34)*(window.__boostCap?__boostCap():1))return;const ev=newEvent(k,t,gesture?gesture.pan:R(-.68,.68),k==='harp'?.18:k==='stones'?.2:k==='heart'||k==='kick'?.08:.63),f=gesture?gesture.freq:randomPitch(),hq=quality==='high';
 if(gesture)ev.out.gain.value=Math.max(.2,p[k]/100)*gesture.velocity;
 if(k==='harp'){ev.dispose();const midi=sampleMidi(f);return playSample('harp',midi,Math.max(.1,p.harp/100),gesture?.pan||0,t,f)}
 if(k==='vibes'){ev.dispose();const midi=sampleMidi(f),meta=nearestSample('vibes',midi);if(!instrumentBuffers.has(meta.id)){instrumentBuffer(meta).catch(e=>$('touchStatus').textContent=e.message);return false}return playSample('vibes',midi,p.vibes/100,gesture?.pan||0,t,f)}
@@ -1399,7 +1407,7 @@ if(k==='kick'){if(!auditionKey&&bassBus){bassBus.gain.cancelScheduledValues(t);b
 if(k==='avalanche'){const s=ctx.createBufferSource(),hp=ctx.createBiquadFilter(),lp=ctx.createBiquadFilter(),g=G(0);s.buffer=noiseBuffer;s.loop=true;hp.type='highpass';hp.frequency.value=42;lp.type='lowpass';lp.frequency.value=280;envelope(g,t,2.8,2.8,7,.062);s.connect(hp);hp.connect(lp);lp.connect(g);g.connect(ev.out);ev.add(s,[s,hp,lp,g]);s.start(t,R(0,2));s.stop(t+12.7)}
 if(ev.count===0){ev.dispose();return false}events++;evByKey[k]=(evByKey[k]||0)+1;point(k);return true}
 const seq=[['vibes',9,20],['harp',7,18],['timpaniRoll',24,60],['gong',28,75],['pianoLow',14,36],['frameDrum',6,18],['cajon',7,20],['darbuka',6,17],['slitDrum',8,22],['conga',7,19],['organ',13,28],['bowl',8,22],['piano',6,19],['birds',14,38],['insects',18,45],['animals',23,58],['stones',13,36],['bubbles',5,15],['fire',8,21],['bells',12,35],['heart',7,17],['kick',14,36],['avalanche',65,155],['kalimba',7,19],['marimba',6,17],['tubularBells',16,42],['glockenspiel',9,24],['didgePhrase',22,55],['mbira',6,16],['balafon',6,15],['danTranh',8,22],['bowedPsaltery',14,36],['handBells',14,40],['contrabass',16,40],['cello',14,36],['tuba',16,42],['bassoon',14,36],['bassRecorder',14,36],['contrabassPizz',6,16],['celloPizz',6,16],['bassDrum',9,26],['violin',10,26],['violinPizz',6,16],['flute',9,24],['clarinet',9,24],['oboe',10,26],['horn',12,30],['uprightPiano',6,17],['handChimes',9,24],['ocarina',9,24],['trombone',16,40],['viola',10,26],['trumpet',12,30],['grandPiano',6,17],['harpsichord',6,16],['xylophone',8,20],['wineGlass',14,34],['folkHarp',6,16],['altoRecorder',9,24],['vibesBowed',12,30],['mbiraLow',6,16]];
-function harmonyChange(){chordIndex=(chordIndex+1)%chords.length;chordUI();lastHarmony=elapsed;if(playing){createDrone();if(!synthMul('bowl')){point('harmony');return}const t=ctx.currentTime,ev=newEvent('bowl',t,.12,.8),c=chords[chordIndex];for(let i=1;i<4;i++)tone(ev,tuneHz(c.root+c.notes[i]+12,c.root),t+.15+(i-1)*.35,.02,.02,4.4,.026);if(ev.count===0)ev.dispose();point('harmony')}}
+function harmonyChange(){chordIndex=(chordIndex+1)%chords.length;chordUI();lastHarmony=elapsed;if(playing){createDrone();if(saeTransport.mix||!synthMul('bowl')){point('harmony');return}const t=ctx.currentTime,ev=newEvent('bowl',t,.12,.8),c=chords[chordIndex];for(let i=1;i<4;i++)tone(ev,tuneHz(c.root+c.notes[i]+12,c.root),t+.15+(i-1)*.35,.02,.02,4.4,.026);if(ev.count===0)ev.dispose();point('harmony')}}
 function cycleDensity(s){const n=(s%1800)/300,i=Math.floor(n),a=phases[i][1],b=phases[(i+1)%6][1],f=n-i,smooth=f*f*(3-2*f);return a+(b-a)*smooth}
 function tick(){if(!playing||!ctx)return;const t=ctx.currentTime;elapsed=Math.max(0,t-startAt);const phase=Math.floor((elapsed%1800)/300);$('phase').textContent=String(phase+1).padStart(2,'0')+' / '+phases[phase][0];$('elapsed').textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(Math.floor(elapsed%60)).padStart(2,'0');$('progress').style.width=((elapsed%1800)/18)+'%';if(auto&&!auditionKey&&elapsed-lastHarmony>48+(100-p.evolve)*.86)harmonyChange();const density=cycleDensity(elapsed)*(.45+.7*p.density/100);if(t>=nextMorphAt){nextMorphAt=t+R(5,9);morphCount++;weatherMorphs++;
 // Correlated but restrained environmental movement: gusts alter leaves and rain,
@@ -1433,7 +1441,7 @@ async function start(){stopPreview();stopSampleVoices();if(playing||starting||pa
  starting=true;saeTransport.notify();
  try{if(!ctx)setup();await ctx.resume();await loadEmbedded();
  if(request!==saeTransport.epoch)return;
- master.gain.value=1;{const harp=Promise.all(instrumentSamples.filter(r=>r.kind==='harp').map(m=>instrumentBuffer(m).catch(()=>null)));$('message').textContent='ハープ実録音を読み込み中（'+SOURCE_LABEL[sourceMode]+'）…';await Promise.race([harp,new Promise(r=>setTimeout(r,6000))]);if(request!==saeTransport.epoch)return;harp.then(()=>{if(request===saeTransport.epoch)$('message').textContent='ハープ実録音：読み込み完了（'+SOURCE_LABEL[sourceMode]+'）'})}updateLevels();playing=true;saeTransport.paused=false;nextBioAt=ctx.currentTime+.1;const t=ctx.currentTime;startAt=t-elapsed;lastHarmony=elapsed;for(const [k,a] of seq)scheduled[k]=t+R(.2,a*.55);if(droneGroups.length===0)createDrone();let due=performance.now()+100;timer=setInterval(()=>{const now=performance.now();jitter=Math.max(0,now-due);due=now+100;tick()},100);tick();$('play').textContent='■ 演奏を一時停止';$('play').setAttribute('aria-pressed','true');$('statusBadge').textContent='● LIVE';$('message').textContent='23レイヤーを自律演奏中。和声・音密度・音響空間が連続的に変化します。'}finally{
+ master.gain.value=1;if(!saeTransport.mix){const harp=Promise.all(instrumentSamples.filter(r=>r.kind==='harp').map(m=>instrumentBuffer(m).catch(()=>null)));$('message').textContent='ハープ実録音を読み込み中（'+SOURCE_LABEL[sourceMode]+'）…';await Promise.race([harp,new Promise(r=>setTimeout(r,6000))]);if(request!==saeTransport.epoch)return;harp.then(()=>{if(request===saeTransport.epoch)$('message').textContent='ハープ実録音：読み込み完了（'+SOURCE_LABEL[sourceMode]+'）'})}updateLevels();playing=true;saeTransport.paused=false;nextBioAt=ctx.currentTime+.1;const t=ctx.currentTime;startAt=t-elapsed;lastHarmony=elapsed;for(const [k,a] of seq)scheduled[k]=t+R(.2,a*.55);if(droneGroups.length===0)createDrone();let due=performance.now()+100;timer=setInterval(()=>{const now=performance.now();jitter=Math.max(0,now-due);due=now+100;tick()},100);tick();saeTransport.enterMix();$('play').textContent='■ 演奏を一時停止';$('play').setAttribute('aria-pressed','true');$('statusBadge').textContent='● LIVE';$('message').textContent=saeTransport.mix?$('mixList').textContent:'23レイヤーを自律演奏中。和声・音密度・音響空間が連続的に変化します。'}finally{
  if(request===saeTransport.epoch){
   starting=false;
   if(!playing)saeTransport.restoreManual();
@@ -1462,9 +1470,9 @@ $('auto').addEventListener('click',()=>{auto=!auto;lastHarmony=elapsed;syncUI()}
 $('quality').addEventListener('click',()=>{quality=quality==='high'?'eco':'high';syncUI();$('diagQuality').textContent=quality==='high'?'High':'Eco';$('message').textContent='音質モードを変更。新しい音の倍音数と最大同時発音数を実際に切り替えます。'});
 $('save').addEventListener('click',()=>{try{localStorage.setItem('audio-ecosystem-v019',JSON.stringify(exportData()));$('message').textContent='このブラウザにプリセットを保存しました。'}catch(e){$('message').textContent='保存できません: '+e.message}});
 $('restore').addEventListener('click',()=>{try{const old=JSON.parse(localStorage.getItem('audio-ecosystem-v019')||localStorage.getItem('audio-ecosystem-v018')||localStorage.getItem('audio-ecosystem-v017')||localStorage.getItem('audio-ecosystem-v016')||localStorage.getItem('audio-ecosystem-v015')||localStorage.getItem('audio-ecosystem-v013')||localStorage.getItem('audio-ecosystem-v012')||localStorage.getItem('audio-ecosystem-v011')||localStorage.getItem('audio-ecosystem-v09')||localStorage.getItem('a8-preset'));if(!old)throw Error('保存データなし');if(old.format==='audio-ecosystem-preset')applyData(old);for(const k in p)if(Number.isFinite(old.p?.[k]))p[k]=clamp(old.p[k],0,100);chordIndex=clamp(old.chordIndex??old.harm??0,0,chords.length-1);auto=old.auto!==false;quality=old.quality==='eco'?'eco':'high';syncUI();chordUI();updateLevels();if(playing)createDrone();$('message').textContent='プリセットを復元しました（v0.8の設定も読み込み可能）。'}catch(e){$('message').textContent='復元できません: '+e.message}});
-$('reset').addEventListener('click',()=>{p={...defaults};syncUI();updateLevels();$('message').textContent='音量・音色の初期値を復元しました。'});
+$('reset').addEventListener('click',()=>{saeTransport.clearMix();p={...defaults};syncUI();updateLevels();$('message').textContent='音量・音色の初期値を復元しました。'});
 // Standalone, validated preset files make the instrument portable when localStorage is blocked.
-function exportData(){return {format:'audio-ecosystem-preset',schema:1,ecosystem:{...ecosystem},engine:'v0.24',sourceMode,field:JSON.parse(JSON.stringify(fieldConfig)),species:JSON.parse(JSON.stringify(speciesSettings)),created:new Date().toISOString(),p:{...p},chordIndex,tuning:{ref:tuning.ref,system:tuning.system,samples:!!tuning.samples},auto,quality,...(typeof presetRightsBlock==='function'?{rightsMode:RIGHTS.mode,rights:presetRightsBlock()}:{}),...presetM5Block(),...(window.__layerPreset?{layers:__layerPreset.get()}:{}),...(window.__pedals?{pedals:__pedals.preset()}:{}),...(window.__tune&&Object.keys(__tune.get()).length?{tune:__tune.get()}:{})}}
+function exportData(){return {format:'audio-ecosystem-preset',schema:1,...(saeTransport.mix?{randomMix:true}:{}),ecosystem:{...ecosystem},engine:'v0.24',sourceMode,field:JSON.parse(JSON.stringify(fieldConfig)),species:JSON.parse(JSON.stringify(speciesSettings)),created:new Date().toISOString(),p:{...p},chordIndex,tuning:{ref:tuning.ref,system:tuning.system,samples:!!tuning.samples},auto,quality,...(typeof presetRightsBlock==='function'?{rightsMode:RIGHTS.mode,rights:presetRightsBlock()}:{}),...presetM5Block(),...(window.__layerPreset?{layers:__layerPreset.get()}:{}),...(window.__pedals?{pedals:__pedals.preset()}:{}),...(window.__tune&&Object.keys(__tune.get()).length?{tune:__tune.get()}:{})}}
 function applyData(data){
  if(!data||typeof data!=='object'||data.format!=='audio-ecosystem-preset'||data.schema!==1||!data.p||typeof data.p!=='object')throw Error('対応していないプリセット形式');
  const next={...p};let valid=0;
@@ -1479,9 +1487,11 @@ function applyData(data){
  const ecoNext={rate:65,overlap:2,realMix:75};if(data.ecosystem!==undefined){if(!data.ecosystem||typeof data.ecosystem!=='object')throw Error('不正な生態系設定');for(const k of Object.keys(ecoNext)){const v=data.ecosystem[k];if(!Number.isFinite(v))throw Error('不正な生態系設定: '+k);ecoNext[k]=k==='overlap'?clamp(Math.round(v),1,16):clamp(v,0,100)}}
  const fieldNextConfig={legacy:false,levels:{...fieldDefaults}};if(data.field!==undefined){if(!data.field||typeof data.field.legacy!=='boolean'||!data.field.levels)throw Error('不正な環境設定');fieldNextConfig.legacy=data.field.legacy;for(const id of Object.keys(fieldDefaults)){const v=data.field.levels[id];if(!Number.isFinite(v))throw Error('不正な環境音量');fieldNextConfig.levels[id]=clamp(v,0,100)}}
  for(const [id,v] of Object.entries(bioNext))Object.assign(speciesSettings[id],v);renderBio();
- stopFieldVoices();Object.assign(fieldConfig,fieldNextConfig);syncFields();Object.assign(ecosystem,ecoNext);resetBioSequence();stopBioVoices();p=next;syncEcosystem();chordIndex=data.chordIndex;auto=data.auto;quality=data.quality;tuning={ref:tuningNext.ref,system:tuningNext.system,samples:tuningNext.samples===true};tuningUI();try{localStorage.setItem('saww.tuning',JSON.stringify(tuning))}catch(e){}
+ saeTransport.clearMix();stopFieldVoices();Object.assign(fieldConfig,fieldNextConfig);syncFields();Object.assign(ecosystem,ecoNext);resetBioSequence();stopBioVoices();p=next;syncEcosystem();chordIndex=data.chordIndex;auto=data.auto;quality=data.quality;tuning={ref:tuningNext.ref,system:tuningNext.system,samples:tuningNext.samples===true};tuningUI();try{localStorage.setItem('saww.tuning',JSON.stringify(tuning))}catch(e){}
  syncUI();chordUI();updateLevels();if(playing)createDrone();
- const notes=typeof presetRightsApply==='function'?presetRightsApply(data):[];notes.push(...presetM5Apply(m5));if(window.__layerPreset)notes.push(...__layerPreset.apply(layersNext));if(window.__tune)__tune.apply(data.tune);if(data.pedals!==undefined&&window.__pedals)__pedals.applyPreset(data.pedals);return notes
+ const notes=typeof presetRightsApply==='function'?presetRightsApply(data):[];notes.push(...presetM5Apply(m5));if(window.__layerPreset)notes.push(...__layerPreset.apply(layersNext));if(window.__tune)__tune.apply(data.tune);if(data.pedals!==undefined&&window.__pedals)__pedals.applyPreset(data.pedals);
+ if(data.randomMix===true)saeTransport.restoreMix();
+ return notes
 }
 $('exportPreset').addEventListener('click',async()=>{if(!(await exportGate('preset',m=>presetMessage([m]))))return;try{
  const blob=new Blob([JSON.stringify(exportData(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
@@ -1680,7 +1690,7 @@ function syncEcosystem(){
  for(const key of ['rate','overlap','realMix']){$('eco-'+key).value=ecosystem[key];$('eco-value-'+key).textContent=ecosystem[key]+(key==='overlap'?'音':'%')}
  for(const key of ['birds','insects','animals','water']){$('mix-'+key).value=p[key];$('mix-value-'+key).textContent=p[key]+'%'}
  const live=activeBio.size?[...activeBio.keys()].map(id=>Object.values(speciesDefinitions).flat().find(r=>r[0]===id)?.[1]||id).join(' ＋ '):playing?'次の声を待っています':'待機中';if($('liveSpecies').textContent!==live)$('liveSpecies').textContent=live;
- $('poolCount').textContent=Object.entries(speciesSettings).filter(([id,v])=>v.enabled).length+'種・素材が参加';
+ $('poolCount').textContent=saeTransport.mix?saeTransport.mix.ids.length+(window.__i18n?.get()==='ja'?'音':' sounds'):Object.entries(speciesSettings).filter(([id,v])=>v.enabled).length+'種・素材が参加';
 }
 function ecosystemWait(){const speed=ecosystem.rate/100;return R(4,11)+(1-speed)*R(12,26)}
 function resetBioSequence(){residentDue.clear();bioCooldown.clear();bioRecent.length=0;lastBioId=null;nextBioAt=ctx?ctx.currentTime+.1:0}
@@ -1862,7 +1872,7 @@ for(const r of recordings){if(!speciesSettings[r.id])speciesSettings[r.id]={leve
  const b=document.createElement('button');b.textContent='▶ '+r.jp;b.title=r.location+' / '+r.license;b.onclick=()=>playSpecies(r.id,true).catch(e=>$('realStatus').textContent=e.message);$('realButtons').append(b);
  const p=document.createElement('p');p.className='micro';p.append(document.createTextNode(r.jp+' / '+r.latin+' — '+r.copyright+' · '+r.license+' · '+r.date+' · '+r.location+' '));const a=document.createElement('a');a.href=r.url;a.textContent=r.title;a.style.color='#b5d6be';a.target='_blank';a.rel='noopener';p.append(a);p.append(document.createTextNode(' / '+(r.notes||'')+' / '+(r.changes||'')));const l=document.createElement('a');l.href=r.licenseURL;l.textContent=' / LICENSE';l.style.color='#b5d6be';p.append(l);$('credits').append(p);}
 const scenes={summer:['higurashi','cicada','niiniizemi','tsukutsukuboshi','minminzemi'],birds:['japanese-bush-warbler','hototogisu','brown-eared-bulbul'],autumn:['autumn-insects','autumn-insects-2'],water:['tide-rocks','rocky-beach'],japan:recordings.filter(r=>r.japanRecording||r.id==='kajika-frog').map(r=>r.id),allInsects:recordings.filter(r=>r.group==='insects').map(r=>r.id)};
-async function setScene(name){if(!scenes[name])throw Error('Unknown scene');for(const [id,v] of Object.entries(speciesSettings)){v.enabled=false;if(!scenes[name].includes(id))fadeResident(id)}for(const id of scenes[name])speciesSettings[id].enabled=true;selectedBioTab=name==='birds'?'birds':name==='water'?'landscape':'insects';resetBioSequence();renderBio();syncEcosystem();for(const b of document.querySelectorAll('[data-scene]'))b.setAttribute('aria-pressed',String(b.dataset.scene===name));$('realStatus').textContent=name==='allInsects'?'日本の虫＋海外のコオロギ類 / 次の出現から反映':name==='water'?'水辺の実録音 / 録音地不明':'選んだ音が次の出現から混ざります';}
+async function setScene(name){if(!scenes[name])throw Error('Unknown scene');saeTransport.clearMix();for(const [id,v] of Object.entries(speciesSettings)){v.enabled=false;if(!scenes[name].includes(id))fadeResident(id)}for(const id of scenes[name])speciesSettings[id].enabled=true;selectedBioTab=name==='birds'?'birds':name==='water'?'landscape':'insects';resetBioSequence();renderBio();syncEcosystem();for(const b of document.querySelectorAll('[data-scene]'))b.setAttribute('aria-pressed',String(b.dataset.scene===name));$('realStatus').textContent=name==='allInsects'?'日本の虫＋海外のコオロギ類 / 次の出現から反映':name==='water'?'水辺の実録音 / 録音地不明':'選んだ音が次の出現から混ざります';}
 $('applyScene').onclick=()=>setScene($('sceneSelect').value).catch(e=>$('realStatus').textContent=e.message);
 $('enableReal').onclick=()=>setScene('japan');
 $('stopBio').onclick=()=>{stopBioVoices();for(const s of Object.values(speciesSettings))s.enabled=false;renderBio();syncEcosystem();$('realStatus').textContent='生物音の自律選択をオフにしました';};
@@ -2050,7 +2060,8 @@ function renderRights(){
 }
 function applyRights(mode){
  if(mode==='all'&&RIGHTS.mode!=='all'&&typeof reelGuard==='function'&&reelGuard())return; // v0.31 リール録画中は BY-SA を戻さない
- if(RIGHTS_MODES[mode])RIGHTS.mode=mode;try{localStorage.setItem('ae-rights',RIGHTS.mode)}catch(e){}
+ if(RIGHTS_MODES[mode])RIGHTS.mode=mode;
+ if(saeTransport.mix?.ids.some(id=>!rightsAllowed(id)))saeTransport.clearMix();try{localStorage.setItem('ae-rights',RIGHTS.mode)}catch(e){}
  for(const id of [...activeBio.keys()])if(!rightsAllowed(id))fadeResident(id);
  for(const v of [...fieldVoices])if(!rightsAllowed(v.id))stopFieldVoices(v.id);
  if(previewVoice&&!rightsAllowed(previewVoice.id))stopPreview();
@@ -2873,6 +2884,7 @@ function renderGeoControls(){for(const k of ['region','basis','habitat','time','
  const lab=geo.region==='japan'?['Japan Native Species — 日本に自然分布','Recorded in Japan — 日本で録音','Japan Endemic — 日本固有種']:['自然分布する種','その地域で録音','固有種のみ（Japanのみ）'];[...$('geoBasis').options].forEach((o,i)=>o.textContent=lab[i]);for(const id of ['geoHabitat','geoTime','geoRole'])$(id).disabled=off}
 function geoMatches(){return recordings.filter(geoMatch)}
 function applyGeo(){
+ saeTransport.clearMix();
  if(geo.basis==='endemic'&&geo.region!=='japan')geo.basis='native';
  try{localStorage.setItem('ae-geo',JSON.stringify(geo))}catch(e){}
  renderGeoControls();
@@ -3241,7 +3253,12 @@ function isOn(id){const s=tileState.get(id);return !!(s&&(s.voice||s.loading))||
 function isSounding(id){const s=tileState.get(id);if(s&&s.voice)return true;if(!autoOn())return false;if(activeBio.has(id))return true;for(const v of fieldVoices)if(v.id===id)return true;return false}
 const lastFieldLevel=new Map();
 function fieldLevelFor(id){return lastFieldLevel.get(id)||fieldDefaults[id]||45}
-function setMember(id,on){if(!on)handedOver=handedOver.filter(key=>key!==id);const k=engineKind(id);
+function setMember(id,on){
+ if(saeTransport.mix&&member(id)!==on){
+  if(on)clearMix();
+  else{saeTransport.mix.ids=saeTransport.mix.ids.filter(key=>key!==id);paintMix()}
+ }
+ if(!on)handedOver=handedOver.filter(key=>key!==id);const k=engineKind(id);
  if(k==='bio'){const v=speciesSettings[id];if(!!v.enabled===on)return;v.enabled=on;if(!on)fadeResident(id);else residentDue.set(id,(ctx?.currentTime||0)+.1);renderBio();syncEcosystem()}
  else if(k==='field'){const cur=fieldConfig.levels[id]||0;if(on===(cur>0))return;if(!on)lastFieldLevel.set(id,cur);setFieldLevel(id,on?fieldLevelFor(id):0)}}
 // 配信の音の入れ替え（本体は自律演奏のスコープにあるのでここに置く。呼び出しは liveDrift）
@@ -3263,7 +3280,7 @@ window.__saeMembers=()=>recordings.map(r=>r.id).filter(member);
 let handedOver=[];
 function handOverToAuto(){
  const ids=handedOver=[...tileState.values()].filter(s=>(s.voice||s.loading)&&engineKind(s.id)).map(s=>s.id);
- if(!ids.length)return;const want=new Set(ids);
+ if(!ids.length)return;clearMix();const want=new Set(ids);
  for(const [id,v] of Object.entries(speciesSettings))if(engineKind(id)==='bio')v.enabled=want.has(id);
  for(const r of recordings)if(r.fieldBed){const cur=fieldConfig.levels[r.id]||0;if(want.has(r.id)){if(!cur)fieldConfig.levels[r.id]=fieldLevelFor(r.id)}else if(cur){lastFieldLevel.set(r.id,cur);fieldConfig.levels[r.id]=0}}
  syncFields();renderBio();syncEcosystem();for(const id of ids)tileStop(id,true);
@@ -3287,15 +3304,27 @@ function tileToggle(id){const s=tst(id);
 // v0.49：下のバーの「鳴っている音」：鳴っている音をまとめて見て、音量・休みを変えたり、✕ で外したりする
 let dockPanelOpen=false,dockPanelKey='';
 function removeSound(id){const s=tileState.get(id);if(s&&(s.voice||s.loading))tileStop(id);else if(autoOn()&&member(id))setMember(id,false);renderTile(id);renderCount();renderDockPanel(true)}
+function mixInstruments(){return playing&&saeTransport.mix?saeTransport.mix.instrument:[]}
 function renderDockPanel(force){const box=$('dockPanel'),btn=$('dockList');if(!box)return;box.hidden=!dockPanelOpen;if(btn)btn.setAttribute('aria-expanded',String(dockPanelOpen));if(!dockPanelOpen)return;
- const ids=onIds(),key=ids.join('|')+'#'+lang();if(!force&&key===dockPanelKey)return;dockPanelKey=key;const list=$('dockPanelList');list.textContent='';
- if(!ids.length){list.append(el('p',{class:'micro',text:L('いまは何も鳴っていません。写真や環境音をタップしてください。','Nothing is playing. Tap a photo or an ambience.')}));return}
+ const ids=onIds(),instruments=mixInstruments(),key=ids.concat(instruments).join('|')+'#'+lang();if(!force&&key===dockPanelKey)return;dockPanelKey=key;const list=$('dockPanelList');list.textContent='';
+ if(!ids.length&&!instruments.length){list.append(el('p',{class:'micro',text:L('いまは何も鳴っていません。写真や環境音をタップしてください。','Nothing is playing. Tap a photo or an ambience.')}));return}
  for(const id of ids){const g=groupOf(id),s=tst(id),p=photoFor(id);const thumb=p?el('img',{src:p.small,alt:'',class:'dpThumb',referrerpolicy:'no-referrer'}):el('span',{class:'dpThumb ph',html:placeholderSVG(id,g)});
   if(p)thumb.addEventListener('error',()=>thumb.replaceWith(el('span',{class:'dpThumb ph',html:placeholderSVG(id,g)})),{once:true});
   const vol=el('input',{type:'range',min:'0',max:'100',step:'1',value:String(s.vol),'aria-label':nameOf(id)+L('の音量',' volume')});const vv=el('output',{class:'value',text:String(s.vol)});
   vol.addEventListener('input',()=>{setSoundVol(id,vol.value);vv.textContent=vol.value});
   const x=el('button',{type:'button',class:'dpRemove','aria-label':nameOf(id)+L('を外す',' — remove'),text:'✕'});x.addEventListener('click',()=>removeSound(id));
-  const row=el('div',{class:'dpRow','data-id':id,'data-group':g},thumb,el('div',{class:'dpMain'},el('div',{class:'dpName',text:nameOf(id)}),el('div',{class:'dpCtl'},el('label',{class:'dpVol'},vol,vv),g==='ambience'?null:restSelect(id))),x);list.append(row)}}
+  const row=el('div',{class:'dpRow','data-id':id,'data-group':g},thumb,el('div',{class:'dpMain'},el('div',{class:'dpName',text:nameOf(id)}),el('div',{class:'dpCtl'},el('label',{class:'dpVol'},vol,vv),g==='ambience'?null:restSelect(id))),x);list.append(row)}
+ for(const k of instruments){
+  const name=instrumentName(k),input=$('param-'+k);
+  const vol=el('input',{type:'range',min:'0',max:'100',value:String(p[k]),'aria-label':name+L('の音量',' volume')});
+  const vv=el('output',{class:'value',text:String(p[k])});
+  vol.oninput=()=>{input.value=vol.value;input.dispatchEvent(new Event('input',{bubbles:true}));vv.textContent=vol.value};
+  const remove=el('button',{type:'button',class:'dpRemove','aria-label':name+L('を外す',' — remove'),text:'✕'});
+  remove.onclick=()=>{vol.value='0';vol.oninput()};
+  list.append(el('div',{class:'dpRow','data-layer':k},el('span',{class:'dpThumb',text:'♫'}),
+   el('div',{class:'dpMain'},el('div',{class:'dpName',text:name}),el('div',{class:'dpCtl'},el('label',{class:'dpVol'},vol,vv))),remove));
+ }
+}
 
 saeTransport.keepManual=()=>trk.playing||smp.voices.size>0||[...tileState.values()].some(s=>s.voice||s.loading);
 saeTransport.restoreManual=()=>{
@@ -3355,9 +3384,9 @@ function renderDock(on=onIds()){
  const current=on.find(isSounding),id=current||on[0];
  const name=id?nameOf(id):'';
  const title=id?(language==='ja'||userSounds.has(id)?name:window.__i18n?.x(name)||name):trk.playing?tracksLabel:autoLabel;
- const count=on.length;
+ const count=on.length+mixInstruments().length;
  const info=starting||on.some(key=>tileState.get(key)?.loading)?loading:
-   playing?autoLabel+' · '+(!current?rest:count+unit):
+   playing?autoLabel+' · '+(!current&&!mixInstruments().length?rest:count+unit):
    count?manual+' · '+count+unit:
    trk.playing?manual:saeTransport.paused?resume:ready;
  const action=playing?pauseLabel:saeTransport.paused?resume:playLabel;
@@ -3374,7 +3403,7 @@ function renderDock(on=onIds()){
  attr('miniPlayBtn','aria-busy',String(starting||pausing));
  attr('dockIcon','d',playing?'M5 4h5v16H5zM14 4h5v16h-5z':'M7 4.5v15l13-7.5z');
 }
-saeTransport.notify=()=>renderDock();
+saeTransport.notify=()=>{$('rollMix').disabled=pausing;renderDock()};
 function tileStopAll(){for(const id of playingIds())tileStop(id);for(const s of tileState.values()){s.pending=null;s.loading=false}renderAllTiles()}
 function setTileVol(id,v){const s=tst(id);s.vol=clamp(+v,0,100);if(s.voice)s.voice.out.gain.setTargetAtTime(s.vol/100,ctx.currentTime,.05)}
 function setTilePan(id,v){const s=tst(id);s.pan=clamp(+v,-1,1);if(s.voice&&s.voice.pan.pan)s.voice.pan.pan.setTargetAtTime(s.pan,ctx.currentTime,.05)}
@@ -4790,6 +4819,7 @@ window.__recAllowed=recAllowed;
 let recTierPlan=null;
 function markRecLocks(){for(const tile of document.querySelectorAll('.tile[data-id]')){const lk=!recAllowed(tile.dataset.id);if(tile.classList.contains('locked')!==lk)tile.classList.toggle('locked',lk)}}
 function applyRecTier(){const free=ENTITLEMENT.plan==='free',changed=recTierPlan!==null&&recTierPlan!==ENTITLEMENT.plan;recTierPlan=ENTITLEMENT.plan;
+ if(changed&&saeTransport.mix?.ids.some(id=>REC.has(id)?!recAllowed(id):!instrAllowed(id)))clearMix();
  if(changed&&typeof buildTiles==='function')buildTiles();markRecLocks();
  renderRecNote();
  // 使えなくなった生き物は止める（自律演奏の参加中の声もフェードアウト）
@@ -4933,7 +4963,7 @@ function realLayerHit(k,t,gesture){const d=REAL_DEF[k];if(!ctx||d.mode==='loop'|
   else{const pk=realPick(k);if(pk)realPlay(k,pk.meta,when,lvl,R(-.25,.25),pk.rate)}};
  const need=realSamples(k).filter(m=>!instrumentBuffers.has(m.id));
  if(!need.length){go(t);return true}
- Promise.all(need.map(m=>instrumentBuffer(m))).then(()=>{if(playing&&instrAllowed(k)&&(auditionKey===k||(!auditionKey&&ctx.currentTime<t+1.5)))go(Math.max(t,ctx.currentTime+.03))}).catch(e=>{$('message').textContent='楽器の読み込みに失敗しました: '+e.message});return true}
+ const pendingMix=saeTransport.mix;Promise.all(need.map(m=>instrumentBuffer(m))).then(()=>{if(playing&&pendingMix===saeTransport.mix&&(p[k]>0||auditionKey===k)&&instrAllowed(k)&&(auditionKey===k||(!auditionKey&&ctx.currentTime<t+1.5)))go(Math.max(t,ctx.currentTime+.03))}).catch(e=>{$('message').textContent='楽器の読み込みに失敗しました: '+e.message});return true}
 // 持続音（ディジュリドゥ・オルガンのペダル・自然の低音）。本体の tick() から100ミリ秒ごとに呼ばれる。
 const realLoops=new Map();
 function realLoopTick(){if(!ctx)return;const t=ctx.currentTime;for(const [k,d] of Object.entries(REAL_DEF)){if(d.mode!=='loop')continue;
@@ -4966,6 +4996,199 @@ window.__realDebug={def:REAL_DEF,loops:()=>[...realLoops.keys()],voices:()=>[...
 window.studioActive=()=>playingIds().length>0;
 window.studioSeed=fn=>{realSeed(fn);for(const id of playingIds())noteTile(id,fn);for(const v of trk.voices)noteTile(v.t.src,fn)};
 window.studioNow=()=>playingIds().filter(id=>!userSounds.has(id));
+// The autonomous player treats field beds as one pool. Split place recordings
+// from individual natural phenomena so that a single bed never fills both slots.
+const naturalBeds=new Set([
+ 'river-esk','forest-leaves','rain-field','fire-field','kyoto-rain','takayama-river',
+ 'california-stream','rock-tide-northumberland','stormy-night','forest-drips-after-storm',
+ 'waves-deadmans-cove','yamanushi-river','ice-lake-sweden','waves-big-lagoon','rain-rapids-nz',
+ 'waterfall-hexenklamm','typhoon-hagibis-mitaka','yellowstone-fumarole','yellowstone-black-growler',
+ 'yellowstone-dragons-mouth','yellowstone-black-sand-pool','yellowstone-old-faithful',
+ 'yellowstone-lake-sings','yellowstone-ear-spring','yellowstone-maple-fire'
+]);
+const mixWords={
+ ja:['ランダム','音','生き物・環境音・自然音・楽器から5〜8音を選んで演奏'],
+ en:['Shuffle',' sounds','Play 5–8 sounds with wildlife, ambience, nature and instruments'],
+ es:['Mezclar',' sonidos','Combinar 5–8 sonidos de fauna, ambiente, naturaleza e instrumentos'],
+ pt:['Sortear',' sons','Tocar 5–8 sons de animais, ambientes, natureza e instrumentos'],
+ de:['Zufall',' Klänge','5–8 Klänge aus Tierwelt, Umgebung, Natur und Instrumenten spielen'],
+ fr:['Aléatoire',' sons','Jouer 5 à 8 sons de faune, ambiance, nature et instruments'],
+ ko:['랜덤','개','동물, 환경, 자연, 악기에서 5~8개를 선택해 재생'],
+ zh:['随机','种声音','随机播放 5 至 8 种动物、环境、自然和乐器声音']
+};
+const rollButton=$('rollMix'),mixList=$('mixList');
+const layerKeys=['low','music','rhythm'].flatMap(g=>groups[g].map(row=>row[0]));
+function instrumentName(k){
+ const row=$('param-'+k).closest('.control');
+ return row.querySelector('label').firstChild.textContent;
+}
+function paintMix(){
+ const [label,unit,hint]=mixWords[window.__i18n?.get()||"ja"]||mixWords.en;
+ const mix=saeTransport.mix;
+ rollButton.querySelector('b').textContent=label;
+ rollButton.title=hint;rollButton.setAttribute('aria-label',hint);
+ rollButton.querySelector('span').textContent=(mix?mix.ids.length:'5–8')+unit;
+ mixList.hidden=!mix;
+ if(!mix)return;
+ const names=mix.ids.map(id=>REC.has(id)?nameOf(id):instrumentName(id));
+ mixList.textContent=names.map(s=>lang()==='ja'?s:window.__i18n.x(s)).join('  ·  ');
+}
+function clearMix(){
+ if(saeTransport.mix){saeTransport.mix=null;paintMix();syncEcosystem();renderDock()}
+}
+function restoreMix(){
+ const instrument=layerKeys.filter(k=>p[k]>0&&layerIsReal(k)&&instrAllowed(k));
+ const ids=window.__saeMembers().filter(id=>rightsAllowed(id)&&recAllowed(id));
+ for(const id of ids){
+  const bio=engineKind(id)==='bio';
+  tst(id).vol=clamp(Math.round(bio?speciesSettings[id].level*2:fieldConfig.levels[id]/.65),0,100);
+ }
+ if(!instrument.length||!ids.length)return;
+ saeTransport.mix={instrument,ids:ids.concat(instrument)};
+ paintMix();syncEcosystem();renderAllTiles();
+ if(playing)enterMix();
+}
+saeTransport.restoreMix=restoreMix;
+function chooseMix(){
+ const pools={bio:[],place:[],nature:[],instrument:[]};
+ for(const r of recordings){
+  const id=r.id;
+  if(!recAllowed(id)||!rightsAllowed(id)||!sourceCandidates('recordings',id).length)continue;
+  if(r.fieldBed)pools[naturalBeds.has(id)?'nature':'place'].push(id);
+  else if(r.kind!=='landscape'&&speciesDefinitions[r.group]?.some(row=>row[0]===id))pools.bio.push(id);
+ }
+ pools.instrument=layerKeys.filter(k=>layerIsReal(k)&&!REAL_DEF[k]?.rec&&instrAllowed(k)&&realSamples(k).length);
+ const pick=a=>a[Math.floor(Math.random()*a.length)];
+ const take=(a,id=pick(a))=>a.splice(a.indexOf(id),1)[0];
+ const keys=Object.keys(pools);
+ if(keys.some(k=>!pools[k].length))return null;
+ const count=5+Math.floor(Math.random()*4);
+ const voices=pools.bio.filter(id=>REC.get(id).kind==='species');
+ const mix={bio:[take(pools.bio,pick(voices.length?voices:pools.bio))],place:[take(pools.place)],
+            nature:[take(pools.nature)],instrument:[take(pools.instrument)]};
+ const ids=()=>keys.flatMap(k=>mix[k]);
+ while(ids().length<count){
+  const available=keys.filter(k=>pools[k].length&&mix[k].length<3&&
+   (!['nature','place'].includes(k)||mix.nature.length+mix.place.length<3));
+  if(!available.length)return null;
+  const k=pick(available);
+  mix[k].push(take(pools[k]));
+ }
+ const old=saeTransport.mix;
+ if(old&&old.ids.length===count&&ids().every(id=>old.ids.includes(id))){
+  const k=keys.find(k=>pools[k].length);
+  if(k)mix[k][mix[k].length-1]=pick(pools[k]);
+ }
+ return {...mix,ids:ids()};
+}
+// Introduce each non-looping instrument on the current chord. The ordinary
+// scheduler may otherwise wait a minute for a sparse gong or string part.
+function enterMix(){
+ const mix=saeTransport.mix;
+ if(!mix||!playing)return;
+ const epoch=saeTransport.epoch,now=ctx.currentTime;
+ mix.instrument.filter(k=>!isRealLoop(k)).forEach((k,i)=>{
+  const d=REAL_DEF[k],when=now+.45+i*.85;
+  scheduled[k]=when+R(4,8);
+  const f=randomPitch();
+  let m=sampleMidi(f);
+  if(d?.range){while(m<d.range[0])m+=12;while(m>d.range[1])m-=12}
+  const pk=d&&!d.range?realPick(k):null;
+  const meta=pk?pk.meta:nearestSample(k,m);
+  instrumentBuffer(meta).then(()=>{
+   if(mix!==saeTransport.mix||epoch!==saeTransport.epoch||!playing||!p[k]||!instrAllowed(k)||auditionKey)return;
+   const at=realGridSnap(Math.max(ctx.currentTime+.045,when),false);
+   if(!d)playSample(k,m,p[k]/100,R(-.3,.3),at,f);
+   else realPlay(k,meta,at,realLevel(k),R(-.3,.3),pk?pk.rate:sampleRateFor(m,meta.midi,f*2**((m-sampleMidi(f))/12)));
+  }).catch(e=>status(e.message));
+ });
+}
+function savedParts(){
+ const mix=saeTransport.mix;
+ if(!mix||!playing)return;
+ return Object.fromEntries([...mix.instrument,'birds','insects','animals'].map(k=>[k,p[k]]));
+}
+function validParts(parts){
+ return layerKeys.filter(k=>layerIsReal(k)&&instrAllowed(k)&&Number.isInteger(parts?.[k])&&parts[k]>0&&parts[k]<=100);
+}
+function releaseMixVoices(){
+ const t=ctx.currentTime;
+ function release(src,param){
+  if(param.cancelAndHoldAtTime)param.cancelAndHoldAtTime(t);
+  else{const v=param.value;param.cancelScheduledValues(t);param.setValueAtTime(v,t)}
+  param.setTargetAtTime(0,t,.08);src.stop(t+.5);
+ }
+ for(const v of realVoices)release(v.src,v.env.gain);
+ for(const v of sampleVoices)release(v.source,v.gain.gain);
+ for(const v of fieldVoices)if(!fieldConfig.levels[v.id]){
+  release(v.source,v.volume.gain);fieldNext.delete(v.id);
+ }
+}
+function rollMix(playNow){
+ const mix=chooseMix();
+ if(!mix){status(L('現在の条件では4種類の音を揃えられません。','Not enough available sounds for all four groups.'));return}
+ if(playNow){
+  document.dispatchEvent(new Event('sae:cancel-scene'));
+  document.querySelectorAll('.qsCard[data-scene]').forEach(b=>b.setAttribute('aria-pressed','false'));
+  handedOver=[];tileStopAll();stopPreview();
+ }
+ saeTransport.mix=mix;
+ const scale=Math.sqrt(5/mix.ids.length);
+ const level=(lo,hi)=>Math.round(R(lo,hi)*scale);
+ for(const key of layerKeys)p[key]=0;
+ for(const k of mix.instrument){
+  const bright=/bells|chimes|glocken|vibes|harp|wineGlass/i.test(k);
+  p[k]=bright?level(32,47):isRealLoop(k)?level(39,55):level(44,65);
+ }
+ for(const k of ['birds','animals','insects'])p[k]=Math.round(R(50,63));
+ ecosystem.rate=Math.round(R(55,78));ecosystem.realMix=75;
+ ecosystem.overlap=Math.max(ecosystem.overlap,mix.bio.length);
+ fieldConfig.legacy=false;
+ for(const id in fieldConfig.levels)fieldConfig.levels[id]=0;
+ for(const [id,v] of Object.entries(speciesSettings))v.enabled=mix.bio.includes(id);
+ for(const id of mix.bio){
+  const v=level(66,90);
+  speciesSettings[id].level=Math.round(v*.5);tst(id).vol=v;
+ }
+ for(const id of [...mix.place,...mix.nature]){
+  const v=mix.place.includes(id)?level(45,65):level(55,76);
+  fieldConfig.levels[id]=Math.round(v*.65);tst(id).vol=v;
+  lastFieldLevel.set(id,fieldConfig.levels[id]);
+ }
+ resetBioSequence();
+ if(ctx){
+  releaseMixVoices();updateBioMix();
+  for(const id of activeBio.keys())if(!mix.bio.includes(id))fadeResident(id);
+ }
+ syncUI();syncFields();syncEcosystem();renderBio();updateLevels();paintMix();renderAllTiles();
+ if(playing){realLoopTick();fieldTick();enterMix();$('message').textContent=mixList.textContent}
+ else if(playNow&&!starting)start().catch(e=>status(e.message));
+}
+saeTransport.enterMix=enterMix;
+saeTransport.rollMix=rollMix;
+saeTransport.clearMix=clearMix;
+rollButton.onclick=()=>rollMix(true);
+document.addEventListener('saww:lang',paintMix);
+document.addEventListener('DOMContentLoaded',()=>{paintMix();syncEcosystem()});
+document.addEventListener('input',e=>{
+ if(!saeTransport.mix)return;
+ const k=e.target.id?.replace(/^param-/,'');
+ const mix=saeTransport.mix;
+ if(!layerKeys.includes(k))return;
+ if(!mix.instrument.includes(k)){
+  if(p[k]>0)clearMix();
+  return;
+ }
+ if(p[k]===0){
+  mix.instrument=mix.instrument.filter(id=>id!==k);
+  mix.ids=mix.ids.filter(id=>id!==k);
+  paintMix();syncEcosystem();renderCount();
+ }
+ const slider=$('dockPanelList').querySelector('[data-layer="'+k+'"] input');
+ if(slider){slider.value=p[k];slider.nextElementSibling.textContent=p[k]}
+ if(playing)captureRecentSounds(onIds());
+});
+
 /* <sae-recent> */
 // Keep at most five distinct mixes on this device. Local audio and filenames stay in memory.
 let captureRecentSounds = () => {};
@@ -5000,7 +5223,7 @@ document.addEventListener('DOMContentLoaded', () => {
  } catch {}
  if (mixes.length) host.before(shortcut);
  let previous = '', pending = null, timer;
- const signature = m => JSON.stringify(m.map(s=>s.id).sort());
+ const signature = m => JSON.stringify(m.map(s=>s.id).concat(validParts(m[0].parts)).sort());
  function save() {
   clearTimeout(timer);
   if (!pending) return;
@@ -5028,6 +5251,7 @@ document.addEventListener('DOMContentLoaded', () => {
    const auto = automatic ? (engineKind(id)==='bio' ? speciesSettings[id].level : fieldConfig.levels[id]) : null;
    return {id:keyOf(id),vol:tst(id).vol,auto};
   });
+  if (saeTransport.mix && playing) next[0].parts = savedParts();
   const state = JSON.stringify(next);
   if (state===previous) return;
   previous = state;
@@ -5045,6 +5269,9 @@ document.addEventListener('DOMContentLoaded', () => {
   return starting || playing || pausing || trk.playing || [...tileState.values()].some(s=>s.voice || s.loading);
  }
  function playMix(mix) {
+  clearMix();
+  const parts=mix[0].parts;
+  const instruments=validParts(parts);
   const sounds = mix.map(s=>({...s,id:resolve(s)})).filter(s=>s.id);
   const members = new Map(sounds.filter(s=>s.auto!=null && engineKind(s.id)).map(s=>[s.id,s.auto]));
   if (members.size) {
@@ -5056,6 +5283,13 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (r.fieldBed) fieldConfig.levels[id] = members.get(id) || 0;
    }
    fieldConfig.legacy = false;
+   if (instruments.length) {
+    for (const k of layerKeys) p[k]=instruments.includes(k)?parts[k]:0;
+    for (const k of ['birds','insects','animals']) if (Number.isInteger(parts[k])&&parts[k]>0&&parts[k]<=100) p[k]=parts[k];
+    ecosystem.realMix=75;
+    if (!ecosystem.rate) ecosystem.rate=65;
+    syncUI();restoreMix();
+   }
    syncFields(); renderBio(); syncEcosystem();
   }
   for (const s of sounds) setTileVol(s.id,s.vol);
@@ -5084,6 +5318,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const name = (userSounds.has(id) || window.__i18n?.get()==='ja') ? nameOf(id) : window.__i18n?.x(nameOf(id)) || nameOf(id);
     return name+' '+s.vol+'%';
    });
+   for (const k of validParts(mix[0].parts)) names.push(instrumentName(k)+' '+mix[0].parts[k]+'%');
    const kind = mix.some(s=>s.auto!=null) ? tr('自律演奏','Auto','Auto','Auto','Auto','Auto','자동','自动') : tr('手動','Manual','Manual','Manual','Manuell','Manuel','수동','手动');
    const badge = el('small',{text:kind});
    button.append(badge,el('span',{text:names.join(' ＋ ')}));
@@ -5764,6 +5999,9 @@ async function boot(){initBase();wire();const h=location.hash;if(!h.startsWith('
 // リールのクレジット（説明欄用）に「この音をアプリで鳴らす」を足す
 window.reelShareLine=async()=>{try{return await link()}catch(e){return ''}};
 window.__share={link,open,pack,unpack,snapshot,expand};
+// Keep the same reference preset on both ends of a compact share link.
+initBase();
+if(!location.hash.startsWith('#p=')&&!new URLSearchParams(location.search).has('live'))saeTransport.rollMix(false);
 if(document.readyState==='complete')setTimeout(boot,0);else window.addEventListener('load',()=>setTimeout(boot,0));
 })();
 /*</ae-share>*/

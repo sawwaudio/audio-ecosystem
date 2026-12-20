@@ -52,5 +52,8 @@ async function boot(){initBase();wire();const h=location.hash;if(!h.startsWith('
 // リールのクレジット（説明欄用）に「この音をアプリで鳴らす」を足す
 window.reelShareLine=async()=>{try{return await link()}catch(e){return ''}};
 window.__share={link,open,pack,unpack,snapshot,expand};
+// Keep the same reference preset on both ends of a compact share link.
+initBase();
+if(!location.hash.startsWith('#p=')&&!new URLSearchParams(location.search).has('live'))saeTransport.rollMix(false);
 if(document.readyState==='complete')setTimeout(boot,0);else window.addEventListener('load',()=>setTimeout(boot,0));
 })();

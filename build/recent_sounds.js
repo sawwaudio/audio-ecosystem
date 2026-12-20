@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
  } catch {}
  if (mixes.length) host.before(shortcut);
  let previous = '', pending = null, timer;
- const signature = m => JSON.stringify(m.map(s=>s.id).sort());
+ const signature = m => JSON.stringify(m.map(s=>s.id).concat(validParts(m[0].parts)).sort());
  function save() {
   clearTimeout(timer);
   if (!pending) return;
@@ -59,6 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
    const auto = automatic ? (engineKind(id)==='bio' ? speciesSettings[id].level : fieldConfig.levels[id]) : null;
    return {id:keyOf(id),vol:tst(id).vol,auto};
   });
+  if (saeTransport.mix && playing) next[0].parts = savedParts();
   const state = JSON.stringify(next);
   if (state===previous) return;
   previous = state;
@@ -76,6 +77,9 @@ document.addEventListener('DOMContentLoaded', () => {
   return starting || playing || pausing || trk.playing || [...tileState.values()].some(s=>s.voice || s.loading);
  }
  function playMix(mix) {
+  clearMix();
+  const parts=mix[0].parts;
+  const instruments=validParts(parts);
   const sounds = mix.map(s=>({...s,id:resolve(s)})).filter(s=>s.id);
   const members = new Map(sounds.filter(s=>s.auto!=null && engineKind(s.id)).map(s=>[s.id,s.auto]));
   if (members.size) {
@@ -87,6 +91,13 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (r.fieldBed) fieldConfig.levels[id] = members.get(id) || 0;
    }
    fieldConfig.legacy = false;
+   if (instruments.length) {
+    for (const k of layerKeys) p[k]=instruments.includes(k)?parts[k]:0;
+    for (const k of ['birds','insects','animals']) if (Number.isInteger(parts[k])&&parts[k]>0&&parts[k]<=100) p[k]=parts[k];
+    ecosystem.realMix=75;
+    if (!ecosystem.rate) ecosystem.rate=65;
+    syncUI();restoreMix();
+   }
    syncFields(); renderBio(); syncEcosystem();
   }
   for (const s of sounds) setTileVol(s.id,s.vol);
@@ -115,6 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const name = (userSounds.has(id) || window.__i18n?.get()==='ja') ? nameOf(id) : window.__i18n?.x(nameOf(id)) || nameOf(id);
     return name+' '+s.vol+'%';
    });
+   for (const k of validParts(mix[0].parts)) names.push(instrumentName(k)+' '+mix[0].parts[k]+'%');
    const kind = mix.some(s=>s.auto!=null) ? tr('自律演奏','Auto','Auto','Auto','Auto','Auto','자동','自动') : tr('手動','Manual','Manual','Manual','Manuell','Manuel','수동','手动');
    const badge = el('small',{text:kind});
    button.append(badge,el('span',{text:names.join(' ＋ ')}));

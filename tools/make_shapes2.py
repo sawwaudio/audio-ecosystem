@@ -109,25 +109,56 @@ def loudnorm(x, wav, I=-14):
     os.remove(raw); return decode(wav)
 
 def pitch_track(m, band, n):
-    """1コマごとの主な高さ（Hz）・その確かさ・音量。
-    12/19（オーナー「実際に聞こえてる音の周波数と対応してない」）：前は 8192 点（0.17 秒）の窓＋前後 5 コマの中央値で、速い鳴き声では高さがずれて遅れた。
-    いまは 2048 点（43 ms）の窓をそのコマの時刻に合わせ、山の位置を放物線で補間。半分の高さにも同じくらいの山があれば（倍音を拾った時）半分に直す。なめらかにするのは前後 1 コマだけ。"""
-    hop = SR // FPS; N = 2048; win = np.hanning(N); pad = np.concatenate([np.zeros(N), m, np.zeros(N)]); fq = np.fft.rfftfreq(N, 1 / SR); df = fq[1]
-    sel = np.where((fq >= band[0]) & (fq <= band[1]))[0]; f0 = np.zeros(n); conf = np.zeros(n); rms = np.zeros(n)
+    """1コマごとの「聞こえる高さ」（Hz）・その確かさ・音量。
+    12/23（オーナー「出てる周波数と声の音が合ってない。適当やるのはやめて」）：
+    前は窓ごとにいちばん強い山を取り、半分の高さに山があれば半分にしていた。倍音の重なった声（オオカミ・ホトトギス）では
+    倍音へ跳び、2 つの帯で鳴く声（ヒグラシ）では帯の間を行き来して、聞こえる高さと合わなかった。
+    いま：
+      1. 4096 点の窓（85 ms、コマの時刻が中心）で、帯の中の候補の高さ f ごとに「f・2f・3f…の強さの重み付きの和」を出す（倍音の和）。
+         基音が弱くても倍音がそろっていれば基音を選び、倍音へ跳ばない。
+      2. コマをまたいで、高さの飛び（半音あたりの罰）と強さの釣り合いが最もよい 1 本の線を動的計画法で選ぶ（帯の行き来をしない）。
+      3. 選んだ高さの近くの山で放物線補間して Hz を出す。
+      4. 「鳴っている」は音量と、山のとがり具合（その高さの強さ÷帯の中央値）で決める。鳴っていないコマは形を替えない。
+    確かめ方：tools/check_pitch.py が、録音のスペクトログラムに選んだ高さを重ねた画像を出す。"""
+    hop = SR // FPS; N = 4096; win = np.hanning(N); pad = np.concatenate([np.zeros(N), m, np.zeros(N)])
+    fq = np.fft.rfftfreq(N, 1 / SR); df = fq[1]
+    lo, hi = float(band[0]), float(band[1]); K = int(np.ceil(12 * 8 * np.log2(hi / lo))) + 1
+    cand = lo * 2 ** (np.arange(K) / 96.0)  # 1/8 半音きざみ
+    H = 5; wts = 0.8 ** np.arange(H)
+    mag = np.zeros((n, len(fq)), np.float32); rms = np.zeros(n)
     for f in range(n):
-        c = N + f * hop; fr = pad[c - N // 2:c + N // 2]; rms[f] = np.sqrt((fr ** 2).mean())
-        spf = np.abs(np.fft.rfft(fr * win)); sp = spf[sel]; k = int(np.argmax(sp)); kk = sel[k]
-        if 0 < kk < len(spf) - 1:
-            a_, b_, c_ = np.log(spf[kk - 1] + 1e-12), np.log(spf[kk] + 1e-12), np.log(spf[kk + 1] + 1e-12); d = 0.5 * (a_ - c_) / (a_ - 2 * b_ + c_ + 1e-12)
-        else: d = 0.0
-        hz = (kk + float(np.clip(d, -0.5, 0.5))) * df
-        h2 = int(round(kk / 2))
-        if hz / 2 >= band[0] and h2 > 1 and spf[h2 - 1:h2 + 2].max() > 0.5 * spf[kk]: hz /= 2  # 倍音を拾った時は基音へ
-        f0[f] = hz; conf[f] = sp[k] / (np.median(sp) + 1e-9)
-    rn = rms / (np.percentile(rms, 97) + 1e-9)
-    f0s = f0.copy()
-    for f in range(1, n - 1): f0s[f] = np.median(f0[f - 1:f + 2])
-    return f0s, conf, rn
+        c = N + f * hop; fr = pad[c - N // 2:c + N // 2]; rms[f] = np.sqrt((fr ** 2).mean()); mag[f] = np.abs(np.fft.rfft(fr * win))
+    lm = np.log1p(mag / (np.median(mag[:, (fq >= lo) & (fq <= hi)]) + 1e-9))
+    def at(mult):
+        idx = cand * mult / df; ok = idx < len(fq) - 2; i0 = np.floor(idx).astype(int).clip(0, len(fq) - 2); fr_ = (idx - i0)[None, :]
+        v = lm[:, i0] * (1 - fr_) + lm[:, i0 + 1] * fr_; v[:, ~ok] = 0; return v
+    # 基音そのものに強さがある候補だけ、倍音の和で後押しする（基音の場所が空の「半分の高さ」を選ばない）
+    s1 = at(1); hs = sum(wts[h - 1] * at(h) for h in range(2, H + 1)); g = np.clip(s1 / (s1.max(1, keepdims=True) + 1e-6), 0, 1) ** 4
+    sal = ((s1 + 0.5 * g * hs) / (1 + 0.5 * wts[1:].sum())).astype(np.float32)
+    # 動的計画法：コマごとの強さ − 半音あたり 0.35 の罰（8 半音を超える飛びは 1 コマでは許さない）
+    lam = 0.35 / 8.0; R = 64; D = np.zeros((n, K), np.float32); B = np.zeros((n, K), np.int32); D[0] = sal[0]
+    offs = np.arange(-R, R + 1)
+    for f in range(1, n):
+        prev = D[f - 1]; best = np.full(K, -1e9, np.float32); arg = np.zeros(K, np.int32)
+        for o in offs:
+            j = np.arange(K) - o; okj = (j >= 0) & (j < K); val = np.full(K, -1e9, np.float32); val[okj] = prev[j[okj]] - lam * abs(o)
+            upd = val > best; best[upd] = val[upd]; arg[upd] = j[upd]
+        D[f] = best + sal[f]; B[f] = arg
+    path = np.zeros(n, int); path[-1] = int(np.argmax(D[-1]))
+    for f in range(n - 1, 0, -1): path[f - 1] = B[f, path[f]]
+    f0 = np.zeros(n); conf = np.zeros(n)
+    for f in range(n):
+        hz = cand[path[f]]; k = int(round(hz / df)); lo_k, hi_k = max(1, k - 2), min(len(fq) - 2, k + 2); kk = lo_k + int(np.argmax(mag[f, lo_k:hi_k + 1]))
+        a_, b_, c_ = np.log(mag[f, kk - 1] + 1e-12), np.log(mag[f, kk] + 1e-12), np.log(mag[f, kk + 1] + 1e-12); d = 0.5 * (a_ - c_) / (a_ - 2 * b_ + c_ + 1e-12)
+        hz2 = (kk + float(np.clip(d, -0.5, 0.5))) * df
+        f0[f] = hz2 if abs(12 * np.log2(hz2 / hz)) < 0.6 else hz
+        conf[f] = sal[f, path[f]] / (np.median(sal[f]) + 1e-9)
+    rn = rms / (np.percentile(rms, 97) + 1e-9); conf = conf * 5.0
+    # 小さくてもはっきりした音（ナイチンゲールの口笛のような音）も「鳴っている」に入れる：
+    # とがり具合がこの録音の中央値の 1.5 倍以上で、音量が上位の 6% 以上なら、音量を「鳴っている」の下限（0.23）まで持ち上げる
+    clear = (conf > 1.5 * np.median(conf[conf > 0]) if (conf > 0).any() else conf > 0) & (rn > 0.06)
+    rn = np.where(clear & (rn < 0.23), 0.23, rn); conf = np.where(clear, np.maximum(conf, 5.01), conf)
+    return f0, conf, rn
 
 def pick_start(x2, band, sec):
     """声の高さがはっきりしていて、よく鳴っている区間を選ぶ"""
@@ -203,15 +234,20 @@ class HzPick:
     key(Hz) にいちばん近い形を選ぶ。同じ候補が 2 コマ続き、いまの形を hold 秒以上見せていたら替える。"""
     def __init__(s, modes, keyfn, hzkey, hold):
         s.modes = sorted(modes, key=keyfn); s.keys = np.array([keyfn(q) for q in s.modes]); s.hzkey = hzkey; s.hold = hold
-        s.cur = None; s.cand = None; s.n = 0; s.since = 99.0; s.changes = 0; s.hist = [0.0]
+        s.cur = None; s.cand = None; s.n = 0; s.since = 99.0; s.changes = 0; s.hist = [0.0]; s.cur_hz = 1.0; s.cand_hz = 0.0
     def update(s, f0, voiced, dt):
         s.since += dt
         if not voiced: s.n = 0; return s.cur, False
-        s.hist = [f0]; q = s.modes[int(np.argmin(np.abs(s.keys - s.hzkey(f0))))]
-        if q == s.cur: s.n = 0; return s.cur, False
-        s.n = s.n + 1 if q == s.cand else 1; s.cand = q
+        s.hist = [f0]
+        # 12/23（オーナー「声の音と合ってない」）：耳で同じ高さ（0.75 半音未満の違い）なら形を替えない。
+        # 前は 14 Hz の違いでも形の候補が替わり、同じ音に聞こえるのに模様が入れ替わっていた（板の共鳴は 40 Hz ごとに並ぶため）。
+        if s.cur is not None and abs(12 * np.log2(max(f0, 1.0) / s.cur_hz)) < 0.75: s.n = 0; return s.cur, False
+        q = s.modes[int(np.argmin(np.abs(s.keys - s.hzkey(f0))))]
+        s.n = s.n + 1 if (s.cand_hz and abs(12 * np.log2(max(f0, 1.0) / s.cand_hz)) < 0.75) else 1; s.cand_hz = f0
         if s.cur is None or (s.n >= 2 and s.since >= s.hold):
-            s.cur, s.since, s.n = q, 0.0, 0; s.changes += 1; return s.cur, True
+            ch = q != s.cur; s.cur, s.cur_hz, s.since, s.n = q, f0, 0.0, 0
+            if ch: s.changes += 1
+            return s.cur, ch
         return s.cur, False
 
 class ModePick:
@@ -235,6 +271,29 @@ class ModePick:
             if ch: s.changes += 1
             return s.cur, ch
         return s.cur, False
+
+class SpecStrip:
+    """12/23（オーナー「出てる周波数と声の音が合ってない」）：模様の下に、録音のスペクトログラム（直近 3 秒、縦が高さ）を流し、
+    いま形を決めている高さに印を付ける。見ている人が「この線の高さで形が決まっている」と確かめられるようにする。"""
+    def __init__(s, y, band, n, w=860, h=84):
+        m = y.mean(1); hop = SR // FPS; N = 2048; s.w, s.h = w, h; s.lo, s.hi = band[0] * 0.7, band[1] * 1.3
+        win = np.hanning(N); pad = np.concatenate([np.zeros(N), m, np.zeros(N)]); fq = np.fft.rfftfreq(N, 1 / SR)
+        ys = np.geomspace(s.lo, s.hi, h)[::-1]; idx = np.searchsorted(fq, ys).clip(1, len(fq) - 1)
+        cols = np.zeros((h, n), np.float32)
+        for f in range(n):
+            c = N + f * hop; cols[:, f] = np.abs(np.fft.rfft(pad[c - N // 2:c + N // 2] * win))[idx]
+        db = 20 * np.log10(cols + 1e-6); db = np.clip((db - np.percentile(db, 99.5) + 55) / 55, 0, 1)
+        s.cols = (db ** 1.4 * 255).astype(np.uint8); s.n = n; s.span = int(3 * FPS)
+    def yof(s, hz): return int(np.clip((s.h - 1) * (1 - np.log(max(hz, s.lo) / s.lo) / np.log(s.hi / s.lo)), 0, s.h - 1))
+    def draw(s, fr, f, hz, voiced, x0, y0):
+        a0 = f - s.span + 1; idx = np.arange(a0, f + 1) % s.n; strip = s.cols[:, idx]
+        strip = cv2.resize(strip, (s.w, s.h), interpolation=cv2.INTER_LINEAR)
+        st = np.clip(strip.astype(np.float32) * 1.25 + 14, 0, 255); rgb = np.stack([st * 0.80, st * 0.88, st], -1).astype(np.uint8)
+        fr[y0:y0 + s.h, x0:x0 + s.w] = rgb; cv2.rectangle(fr, (x0 - 1, y0 - 1), (x0 + s.w, y0 + s.h), (70, 74, 80), 1)
+        cv2.line(fr, (x0 + s.w - 1, y0), (x0 + s.w - 1, y0 + s.h), (90, 90, 90), 1)
+        if voiced and hz > 0:
+            yy = y0 + s.yof(hz); cv2.line(fr, (x0 + s.w - 40, yy), (x0 + s.w + 6, yy), (120, 220, 255), 3, cv2.LINE_AA)
+            cv2.circle(fr, (x0 + s.w - 1, yy), 6, (120, 220, 255), -1, cv2.LINE_AA)
 
 class Salt:
     """クラドニ図形：正方形の板（縁は自由）の振動の形 z=cos(nπx)cos(mπy) ± cos(mπx)cos(nπy)。塩は揺れの大きい所で跳ね、節（z=0）に集まる"""
@@ -262,6 +321,7 @@ class Salt:
         hl = cv2.GaussianBlur(rng.normal(0, 1, (s.S, 1)).repeat(s.S, 1).astype(np.float32), (0, 0), 0.7) * 1.2
         s.plate = np.clip(s.plate + hl[..., None] + (18 * np.exp(-((xx + yy - s.S * 0.6) / (s.S * 0.35)) ** 2))[..., None], 6, 80).astype(np.float32)
         s.gb = (0.75 + 0.5 * rng.random(s.N)).astype(np.float32)
+        s.strip = SpecStrip(y, CUR_BAND, len(f0), s.S) if not a.square else None; s.vo = False
     def phi(s, n, m, sg):
         k = ('phi', n, m, sg)
         if k not in s.cache: s.cache[k] = (np.cos(n * np.pi * s.U) * np.cos(m * np.pi * s.V) + sg * np.cos(m * np.pi * s.U) * np.cos(n * np.pi * s.V)).astype(np.float32)
@@ -290,6 +350,7 @@ class Salt:
             dm = s.field(s.cur)[3]
             if dm != s.dom: s.kick = 16  # いちばん強く鳴る固有の形が替わった：塩が跳ねて新しい節へ
             s.dom = dm
+        s.vo = voiced
         if voiced: s.fshow = float(s.f0[f])  # 表示の Hz はいま聞こえている高さ  # 形が替わったら、しばらく強く揺らして塩を新しい節へ
         if s.cur is not None:
             az, gx, gy, _ = s.field(s.cur); amp = min(1.3, s.rn[f]) if voiced else 0.04 * min(1, s.rn[f] * 4)
@@ -302,7 +363,11 @@ class Salt:
                 s.p = np.abs(s.p); s.p = 1 - np.abs(1 - s.p)  # 板の縁で跳ね返る
     def render(s, f):
         img = np.zeros((s.S, s.S), np.float32); ix = np.clip((s.p[:, 0] * (s.S - 1)).astype(np.int32), 0, s.S - 1); iy = np.clip((s.p[:, 1] * (s.S - 1)).astype(np.int32), 0, s.S - 1)
-        np.add.at(img, (iy, ix), s.gb); dens = cv2.GaussianBlur(img, (0, 0), 2.2)
+        wgt = s.gb
+        if s.cur is not None:  # 12/23：大きく揺れている所の粒は跳ねて宙にあるので薄く（中央に煙のような雲が出ないように）
+            az = s.field(s.cur)[0]; gx_ = np.clip((s.p[:, 0] * (s.G - 1)).astype(np.int32), 0, s.G - 1); gy_ = np.clip((s.p[:, 1] * (s.G - 1)).astype(np.int32), 0, s.G - 1)
+            wgt = s.gb * (1 - 0.85 * np.clip(az[gy_, gx_] * 3, 0, 1))
+        np.add.at(img, (iy, ix), wgt); dens = cv2.GaussianBlur(img, (0, 0), 2.2)
         v = 1 - np.exp(-(cv2.GaussianBlur(img, (0, 0), 0.8) * 0.9 + dens * 1.2))  # 粒の輪郭＋盛り上がり
         sh = np.roll(np.roll(1 - np.exp(-dens * 1.5), 5, 0), 4, 1)  # 塩の山の影（右下へ）
         pl = s.plate * (1 - 0.55 * sh[..., None])
@@ -312,8 +377,9 @@ class Salt:
         fr = np.zeros((H, W, 3), np.uint8); fr[s.oy:s.oy + s.S, s.ox:s.ox + s.S] = np.clip(pl, 0, 255).astype(np.uint8)
         cv2.rectangle(fr, (s.ox - 2, s.oy - 2), (s.ox + s.S + 1, s.oy + s.S + 1), (90, 92, 98), 2, cv2.LINE_AA)
         cv2.circle(fr, (W // 2, s.oy + s.S // 2), 7, (70, 72, 78), -1, cv2.LINE_AA)  # 板を支える中央のねじ
-        if not a.square and s.cur is not None:
-            cv2.putText(fr, f'{int(round(s.fshow)):,} Hz', (s.ox + s.S - 210, s.oy + s.S + 52), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (200, 200, 200), 2, cv2.LINE_AA)
+        if s.strip is not None:
+            y0 = s.oy - s.strip.h - 22; s.strip.draw(fr, f, s.fshow, s.vo, s.ox, y0)
+            if s.cur is not None: cv2.putText(fr, f'{int(round(s.fshow)):,} Hz', (s.ox + s.S - 150, y0 + s.strip.h - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (230, 230, 230), 2, cv2.LINE_AA)
         return fr
 
 
@@ -448,7 +514,7 @@ class Water:
         s.cache = {}; s.cur = None; s.prev = None; s.mix = 1.0; s.ph = 0.0; s.amp = 0.0
         s.S = 880 if not a.square else 920; s.ox = (W - s.S) // 2; s.oy = (H - s.S) // 2 if a.square else 580
         s.pick = HzPick(s.modes, lambda q: q[0], lambda hz: water_ka(hz), 0.25)  # 皿は固定（半径 5 mm の水）。ka は波の式から
-        s.fshow = fm
+        s.fshow = fm; s.strip = SpecStrip(y, CUR_BAND, len(f0), s.S) if not a.square else None
         s.base = (np.array([9, 13, 20], np.float32)[None, None] * (0.55 + 0.8 * (1 - s.R[..., None]))) * s.mask[..., None]
     def mode_field(s, j, n):
         k = ('m', j, n)
@@ -464,10 +530,13 @@ class Water:
             if ka < 15:
                 j, n = min(s.dm, key=lambda q: abs(q[0] - ka)); h = s.mode_field(j, n)
             else:
-                sq = (np.cos(ka * s.X) + np.cos(ka * s.Y)) / 2
-                edge = np.clip((1 - s.R) * ka / (2 * np.pi), 0, 1)  # 縁から 1 波長のあいだで、縁に沿う輪へ
-                ring = jv(0, ka * s.R) * np.sqrt(np.maximum(s.R, 1e-3) * ka / 2)
-                h = ((sq * edge + 0.6 * ring * (1 - edge)) * s.mask).astype(np.float32)
+                # 12/23：格子（点の並び）をやめ、丸い皿の固有の形のうち、いまの ka のごく近く（±0.6）にあるものを重ねる。
+                # 皿の中の定在波は、その周波数で立てる固有の形の重ね合わせなので、物理の範囲を出ない。同じ位相で重ねるので左右対称の曼荼羅になる。
+                near = [(j, n) for j, n in s.dm if abs(j - ka) < 0.6 and n % 2 == 0]
+                if not near: near = [min(s.dm, key=lambda q: abs(q[0] - ka))]
+                h = np.zeros_like(s.R, dtype=np.float32)
+                for j, n in near: h += np.float32(np.exp(-((j - ka) / 0.35) ** 2)) * s.mode_field(j, n)
+                h = (h / (np.abs(h).max() + 1e-9) * s.mask).astype(np.float32)
             s.cache[md] = h
         return s.cache[md]
     def frame(s, f, t):
@@ -481,21 +550,25 @@ class Water:
             # 替わる時は混ぜない：前の模様が暗くなって消え、次の模様が浮かぶ（混ぜると対称でない中途半端な形が映る）
             old = s.prev is not None and s.mix < 0.5; hgt = s.field(s.prev if old else s.cur); fade = abs(1 - 2 * s.mix) if s.prev is not None and s.mix < 1 else 1.0
             hgt = hgt * (0.8 + 0.2 * np.cos(s.ph))  # 水面がゆっくり上下する
-            gy, gx = np.gradient(hgt); gp = np.hypot(gx, gy) + 1e-6; m = float(np.abs(hgt).max()) + 1e-9; L = np.zeros_like(hgt)
-            calm = np.clip(gp / (0.012 * gp.max()), 0, 1)  # 水面がほぼ平らな所（中心に集まる節の線など）は映り込みが出ない
-            for lv, w in [(0.0, 0.55), (0.45, 0.85), (-0.45, 0.5), (0.8, 0.9)]:  # 明かりが映る線＝水面の等高線（太さを一定に）
-                L += w * np.exp(-(np.abs(hgt - lv * m) / gp / 1.6) ** 2) * calm
-            L = np.clip(L + 0.95 * np.clip(hgt / m, 0, 1) ** 4, 0, 1.4) * s.mask * (0.42 + 0.9 * min(1.0, s.amp * 1.6)) * (0.15 + 0.85 * fade)
-            col = np.clip(s.base + L[..., None] * np.array([200, 232, 255], np.float32), 0, 255).astype(np.uint8)
+            # 12/23（オーナー「質感を改善」）：等高線を線で描くのをやめ、水面に「輪の形の照明」が映り込む見え方にする（サイマスコープの撮り方）。
+            # 水面の傾き |∇h| が、照明の輪の角度に合う所だけ光る。傾きの大きさだけで決まるので、波の頂・谷の両側に細い光の輪が 2 本ずつ出る。
+            gy, gx = np.gradient(hgt * (0.35 + 0.65 * min(1.0, s.amp * 1.6))); sl = np.hypot(gx, gy); smax = float(np.percentile(sl[s.mask > 0], 99.5)) + 1e-9; sl = sl / smax
+            ring1 = np.exp(-((sl - 0.55) / 0.07) ** 2); ring2 = 0.55 * np.exp(-((sl - 0.25) / 0.05) ** 2); top = 0.35 * np.exp(-(sl / 0.03) ** 2) * np.clip(hgt / (np.abs(hgt).max() + 1e-9), 0, 1)
+            L = (ring1 + ring2 + top) * s.mask * s.win * (0.15 + 0.85 * fade)
+            warm = np.array([255, 236, 205], np.float32); cool = np.array([170, 205, 255], np.float32)
+            col = s.base + (ring1 * s.mask * s.win * (0.15 + 0.85 * fade))[..., None] * warm + ((ring2 + top) * s.mask * s.win * (0.15 + 0.85 * fade))[..., None] * cool
+            col = np.clip(col, 0, 255).astype(np.uint8)
         else:
             col = np.clip(s.base, 0, 255).astype(np.uint8)
         col = cv2.resize(col, (s.S, s.S), interpolation=cv2.INTER_AREA)
         fr[s.oy:s.oy + s.S, s.ox:s.ox + s.S] = col
         cv2.circle(fr, (W // 2, s.oy + s.S // 2), s.S // 2 + 3, (120, 130, 140), 3, cv2.LINE_AA)
         if voiced: s.fshow = float(s.f0[f])
-        if not a.square and s.cur is not None:  # いま聞こえている高さ（塩と同じ位置）
-            cv2.putText(fr, f'{int(round(s.fshow)):,} Hz', (s.ox + s.S - 210, s.oy + s.S + 52), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (200, 200, 200), 2, cv2.LINE_AA)
-        return glow(fr, 0.7)
+        fr = glow(fr, 0.7)
+        if s.strip is not None:
+            y0 = s.oy - s.strip.h - 22; s.strip.draw(fr, f, s.fshow, voiced, s.ox, y0)
+            if s.cur is not None: cv2.putText(fr, f'{int(round(s.fshow)):,} Hz', (s.ox + s.S - 150, y0 + s.strip.h - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (230, 230, 230), 2, cv2.LINE_AA)
+        return fr
 
 class Print:
     """声紋：対数の高さ軸のスペクトログラム。鳴った所まで描かれ、いまの位置に光る線"""
@@ -526,8 +599,10 @@ class Print:
 def make(style, rid):
     r = recs[rid]; assert allowed(r), rid; nj, ne, pj, pe, band = SP[rid]; sec = a.sec
     od = os.path.join(a.out, f'{style}{a.tag}_{rid}{SUF}'); os.makedirs(od, exist_ok=True)
-    x2 = decode(src(rid)); st = pick_start(x2, band, sec); y = loudnorm(loopcut(x2, st, sec), os.path.join(od, 'audio.wav'))
-    n = int(sec * FPS); f0, conf, rn = pitch_track(y.mean(1), band, n)
+    x2 = decode(src(rid))
+    if len(x2) / SR < sec + 0.5: sec = max(5.0, round(len(x2) / SR - 0.5, 1)); a.sec = sec  # 録音が短い時は、無音で埋めずに動画を短くする（12/23）
+    st = pick_start(x2, band, sec); y = loudnorm(loopcut(x2, st, sec), os.path.join(od, 'audio.wav'))
+    n = int(sec * FPS); f0, conf, rn = pitch_track(y.mean(1), band, n); global CUR_BAND; CUR_BAND = band
     V = {'phase': Phase, 'salt': Salt, 'water': Water, 'scene': Scene, 'fractal': Fractal, 'warp': Warp}.get(style)
     vis = V(y, f0, conf, rn) if V else Print(y, f0, conf, rn, band)
     vj, ve, how_j, how_e = VERB[style]; q = T(nj + vj, ne + ve); place = T(pj, pe)

@@ -3,7 +3,7 @@ import sys,runpy,numpy as np,os,librosa,cv2
 sys.argv=['x','--app','/home/claude/sae-app/index.html','--out','/tmp/dg','--make','']
 g=runpy.run_path('/home/claude/l52/tools/make_shapes2.py')
 SR,FPS=g['SR'],g['FPS'];os.makedirs('/tmp/dg',exist_ok=True)
-rids=sys.argv_r if hasattr(sys,'argv_r') else ['hototogisu','nightingale-vendee','humpback','wolf','song-thrush','higurashi']
+rids=os.environ['RIDS'].split(',') if os.environ.get('RIDS') else ['hototogisu','nightingale-vendee','humpback','wolf','song-thrush','higurashi']
 for rid in rids:
     if rid not in g['SP']: print('skip',rid);continue
     nj,ne,pj,pe,band=g['SP'][rid];x2=g['decode'](g['src'](rid));st=g['pick_start'](x2,band,g['a'].sec);y=g['loopcut'](x2,st,g['a'].sec);m=y.mean(1);n=int(g['a'].sec*FPS)

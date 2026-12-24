@@ -14,3 +14,6 @@ def run(freqs,band=(800,4000)):
     return ch,round(float(err),3)
 print('same note wobble (12 x 0.5s, ±0.2 st):',run(1900*2**(np.array([0,.2,-.2,.1,-.1,.2,0,-.2,.1,0,.2,-.1])/12)))
 print('steps of 2 st (12 x 0.5s):',run(1000*2**(np.arange(12)*2/12)))
+# 12/24：雑音だけ（川や風のような、低い方が強い雑音）では「鳴っている」コマがほぼ出ないこと
+rng=np.random.default_rng(0);w=rng.standard_normal(SR*6);sp=np.fft.rfft(w);fr=np.fft.rfftfreq(len(w),1/SR);sp/=np.sqrt(np.maximum(fr,20));nz=np.fft.irfft(sp,len(w)).astype(np.float32);nz*=0.2/np.abs(nz).max()
+f0,conf,rn=g['pitch_track'](nz,(800,4000),6*FPS);print('noise only: voiced frames',int(((rn>0.22)&(conf>5)).sum()),'of',6*FPS)

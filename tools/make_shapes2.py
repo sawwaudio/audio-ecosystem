@@ -108,6 +108,8 @@ def loudnorm(x, wav, I=-14):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', f"loudnorm=I={I}:TP=-1.5:LRA=11:measured_I={j['input_i']}:measured_TP={j['input_tp']}:measured_LRA={j['input_lra']}:measured_thresh={j['input_thresh']}:offset={j['target_offset']}:linear=true,alimiter=limit=0.6:attack=0.5:release=30:level=false", '-ar', str(SR), wav], check=True)
     os.remove(raw); return decode(wav)
 
+SHARP_MIN = 4.0
+
 def pitch_track(m, band, n):
     """1コマごとの「聞こえる高さ」（Hz）・その確かさ・音量。
     12/23（オーナー「出てる周波数と声の音が合ってない。適当やるのはやめて」）：
@@ -146,17 +148,25 @@ def pitch_track(m, band, n):
         D[f] = best + sal[f]; B[f] = arg
     path = np.zeros(n, int); path[-1] = int(np.argmax(D[-1]))
     for f in range(n - 1, 0, -1): path[f - 1] = B[f, path[f]]
-    f0 = np.zeros(n); conf = np.zeros(n)
+    f0 = np.zeros(n); conf = np.zeros(n); sharp = np.zeros(n); kpk = np.zeros(n, int)
     for f in range(n):
         hz = cand[path[f]]; k = int(round(hz / df)); lo_k, hi_k = max(1, k - 2), min(len(fq) - 2, k + 2); kk = lo_k + int(np.argmax(mag[f, lo_k:hi_k + 1]))
         a_, b_, c_ = np.log(mag[f, kk - 1] + 1e-12), np.log(mag[f, kk] + 1e-12), np.log(mag[f, kk + 1] + 1e-12); d = 0.5 * (a_ - c_) / (a_ - 2 * b_ + c_ + 1e-12)
         hz2 = (kk + float(np.clip(d, -0.5, 0.5))) * df
         f0[f] = hz2 if abs(12 * np.log2(hz2 / hz)) < 0.6 else hz
         conf[f] = sal[f, path[f]] / (np.median(sal[f]) + 1e-9)
+        sharp[f] = mag[f, kk] / (np.median(mag[f, max(1, kk - 20):kk + 21]) + 1e-12); kpk[f] = kk
     rn = rms / (np.percentile(rms, 97) + 1e-9); conf = conf * 5.0
+    # 12/24：雑音（川・風・遠くの車）の中の小さな盛り上がりを声と取り違えない。選んだ高さの山が、前後 ±230 Hz の中央値より
+    # SHARP_MIN 倍（12 dB）以上とがっていなければ「鳴っていない」にする（ウグイス・横浜の録音で、声のない所の雑音を追っていた）
+    # ただし、高さが速く動く口笛（ナイチンゲール・ミソサザイ）は窓の中で山がにじんでとがり具合が下がるので、
+    # その高さ（±3 本）の強さが、録音のその高さのいちばん静かな所（下から 20%）より 16 dB 以上大きければ「鳴っている」に入れる
+    sm = np.maximum.reduce([np.roll(mag, o, axis=1) for o in range(-3, 4)]); floor = np.percentile(sm, 20, axis=0)
+    above = sm[np.arange(n), kpk] / (floor[kpk] + 1e-12)
+    tonal = (sharp >= SHARP_MIN) | (above >= 6.3); conf = np.where(tonal, conf, np.minimum(conf, 4.99))
     # 小さくてもはっきりした音（ナイチンゲールの口笛のような音）も「鳴っている」に入れる：
     # とがり具合がこの録音の中央値の 1.5 倍以上で、音量が上位の 6% 以上なら、音量を「鳴っている」の下限（0.23）まで持ち上げる
-    clear = (conf > 1.5 * np.median(conf[conf > 0]) if (conf > 0).any() else conf > 0) & (rn > 0.06)
+    clear = (conf > 1.5 * np.median(conf[conf > 0]) if (conf > 0).any() else conf > 0) & (rn > 0.06) & tonal
     rn = np.where(clear & (rn < 0.23), 0.23, rn); conf = np.where(clear, np.maximum(conf, 5.01), conf)
     return f0, conf, rn
 
@@ -511,6 +521,7 @@ class Water:
         voiced = (rn > 0.25) & (conf > 6); fm = float(np.median(f0[voiced])) if voiced.sum() > 5 else float(np.median(f0))
         c = np.linspace(-1, 1, s.G); s.X, s.Y = np.meshgrid(c, c); s.R = np.hypot(s.X, s.Y); s.mask = (s.R <= 1).astype(np.float32)
         s.win = np.clip(1 - (s.R / 0.92) ** 8, 0, 1)
+        s.vis = (s.mask * s.win) > 0.5  # 12/24：光の強さは見えている所の傾きで決める（縁の傾きに合わせると J0 の輪が暗くなって何も見えなかった・お寺の鐘）
         s.cache = {}; s.cur = None; s.prev = None; s.mix = 1.0; s.ph = 0.0; s.amp = 0.0
         s.S = 880 if not a.square else 920; s.ox = (W - s.S) // 2; s.oy = (H - s.S) // 2 if a.square else 580
         s.pick = HzPick(s.modes, lambda q: q[0], lambda hz: water_ka(hz), 0.25)  # 皿は固定（半径 5 mm の水）。ka は波の式から
@@ -552,7 +563,7 @@ class Water:
             hgt = hgt * (0.8 + 0.2 * np.cos(s.ph))  # 水面がゆっくり上下する
             # 12/23（オーナー「質感を改善」）：等高線を線で描くのをやめ、水面に「輪の形の照明」が映り込む見え方にする（サイマスコープの撮り方）。
             # 水面の傾き |∇h| が、照明の輪の角度に合う所だけ光る。傾きの大きさだけで決まるので、波の頂・谷の両側に細い光の輪が 2 本ずつ出る。
-            gy, gx = np.gradient(hgt * (0.35 + 0.65 * min(1.0, s.amp * 1.6))); sl = np.hypot(gx, gy); smax = float(np.percentile(sl[s.mask > 0], 99.5)) + 1e-9; sl = sl / smax
+            gy, gx = np.gradient(hgt * (0.35 + 0.65 * min(1.0, s.amp * 1.6))); sl = np.hypot(gx, gy); smax = float(np.percentile(sl[s.vis], 99.5)) + 1e-9; sl = sl / smax
             ring1 = np.exp(-((sl - 0.55) / 0.07) ** 2); ring2 = 0.55 * np.exp(-((sl - 0.25) / 0.05) ** 2); top = 0.35 * np.exp(-(sl / 0.03) ** 2) * np.clip(hgt / (np.abs(hgt).max() + 1e-9), 0, 1)
             L = (ring1 + ring2 + top) * s.mask * s.win * (0.15 + 0.85 * fade)
             warm = np.array([255, 236, 205], np.float32); cool = np.array([170, 205, 255], np.float32)
@@ -629,6 +640,11 @@ def make(style, rid):
     if style == 'salt':
         for f in range(min(n, 90)): vis.frame(f % n, 0)
         vis.cur = vis.cur  # そのまま
+    # 12/24：水面も最初のコマから模様を見せる（前は最初の声まで暗い皿だった）。最初に声のあるコマの高さの形を、静かに立てておく
+    if style == 'water':
+        vv = np.where((vis.rn > 0.22) & (vis.conf > 5))[0]
+        if len(vv):
+            md, _ = vis.pick.update(float(vis.f0[vv[0]]), True, 1.0); vis.cur = md; vis.amp = min(1.2, float(vis.rn[vv[0]])); vis.pick.changes = 0
     for f in range(n):
         t = f / FPS; fr = vis.frame(f, t); ff.stdin.write(np.ascontiguousarray(comp(fr, ov(t, f))).tobytes())
     ff.stdin.close(); ff.wait()
